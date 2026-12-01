@@ -5,7 +5,7 @@ BatchBench is a local productivity tool. Optimize for speed, clarity, and low fr
 ## Tag Editor task 004 polishing
 
 Use **Staging Workspace** consistently for the optional staged-image panel. Its counted
-Workspace toggle belongs beside Dataset Browser Refresh; selection actions stay together.
+collapsed edge shelf replaces the old header toggle; selection actions stay together.
 Browser filters are local to loaded images and retain selections outside the view.
 Batch target counts use paired captions, not staged image totals; empty captions count,
 missing sidecars follow the existing explicit creation/skip rules. A successful zero-tag
@@ -235,10 +235,16 @@ completed steps remain revisitable. Progress counts resolved steps independently
 the active view. Save & Next requires all guided steps to be resolved. Free tagging
 of completed captions retains its existing navigation.
 
-The Dataset Browser fills the workspace until Open Batch Workspace is selected or
-files are staged. Hiding the workspace only hides UI. Visibility and divider ratio
-persist locally; keyboard arrows resize and Home/double-click restore 55:45. Below
-1100px the panels stack. Both browsers provide previews and independent filters.
+The unified Dataset Workspace uses a persistent right-edge Staging shelf. The shelf
+has minimized, peek, and expanded states, with peek as the wide-desktop default
+and minimized for narrow containers. Peek shows up to three actual staged thumbnails
+and the real staged total. Click the shelf to expand; collapse restores the last
+collapsed state. Staging from the shelf or browser selection updates counts without
+automatically expanding. The full panel retains independent filters and scrolling.
+Layout mode and divider ratio persist locally; keyboard arrows resize and Home or
+double-click restores 60:40. End minimizes. The divider snaps to collapsed states;
+when the available container is too narrow, expanded panels stack. Hiding the panel
+never moves or deletes files.
 Tag Explorer scans staged captions only, renders 40 chips initially, keeps a removable
 selection area, and separates selection from optional Danbooru inspection. Manual
 composer input pauses auto-sync until Sync to Tags. Batch tools and Dataset Export
@@ -260,3 +266,19 @@ and cheat-sheet requests require project readiness. Initialization still uses
 preview and explicit confirmation; partial failures retain a visible error and
 initialization log. A successful check unlocks the existing workspace and moves
 project settings back into the drawer. No automatic initialization is performed.
+
+
+## Adaptive Dataset Workspace shelf
+
+Use a single shared workspace surface, compact browser controls, and a subtle amber
+staging accent. The edge shelf accepts internal image-card drops through the existing
+pair-move handler; external files are copied through the existing dataset upload
+handler on the Dataset Browser only. Empty staging shows an actionable drop area
+instead of disabled filters and batch controls. A failed inventory scan is not an empty
+result. Return-all, move-all-to-new-folder and selected-destination operations keep
+their original scopes. Keep selected actions at the bottom of the staging panel;
+all-pair actions retain existing confirmation and file safety. Browser settings
+(recursive, load limit, grid density) live in an expandable View Settings control;
+manual column selections are maximums and adapt to panel width. Thumbnails preserve
+aspect ratio with contain, and caption summaries are available through an explicit
+inspection control. No new network or frontend dependencies.
