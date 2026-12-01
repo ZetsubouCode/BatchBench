@@ -203,6 +203,7 @@
     <div class="bb-context-item"><span>Project</span><strong tabindex="0" id="bb-context-project">No project selected</strong><button type="button" class="btn btn-sm btn-outline-light" data-context-copy="project" title="Copy project path" aria-label="Copy project path"><i class="bi bi-copy" aria-hidden="true"></i></button><button type="button" class="btn btn-sm btn-outline-secondary" data-context-change="project" aria-label="Change project">Change</button></div>
     <div class="bb-context-item"><span>Dataset</span><strong tabindex="0" id="bb-context-dataset">No dataset selected</strong><button type="button" class="btn btn-sm btn-outline-light" data-context-copy="dataset" title="Copy dataset path" aria-label="Copy dataset path"><i class="bi bi-copy" aria-hidden="true"></i></button><button type="button" class="btn btn-sm btn-outline-secondary" data-context-change="dataset" aria-label="Change dataset">Change</button></div>
     <span class="small text-warning" id="bb-context-note" role="status"></span>
+    <span class="small text-warning" id="bb-folder-picker-status" role="status" hidden></span>
   </div>
 
   <main class="container-fluid bb-shell bb-main-content pb-5">
@@ -260,6 +261,13 @@
     // Shared state for folder picker
     let bbTargetInput = null;
     let bbPath = "";
+    let bbNativePickerPending = false;
+
+    function bbPickerStatus(message = ""){
+      const status = document.getElementById("bb-folder-picker-status");
+      status.textContent = message;
+      status.hidden = !message;
+    }
 
     async function bbGet(url){ const r = await fetch(url); return await r.json(); }
 
@@ -311,9 +319,57 @@
     document.addEventListener("click", async (e)=>{
       const btn = e.target.closest(".btn-browse");
       if(!btn) return;
+      e.preventDefault();
+      if(btn.disabled || bbNativePickerPending) return;
       const targetId = btn.getAttribute("data-target");
-      bbTargetInput = document.getElementById(targetId);
-      const role = bbTargetInput?.dataset.pathRole || 'source';
+      const input = document.getElementById(targetId);
+      if(!input || input.disabled) return;
+      const role = input.dataset.pathRole || 'source';
+      const inputPath = (input.value || "").trim();
+      const configuredStart = (btn.getAttribute("data-browse-start") || "").trim();
+      const initialPath = inputPath || window.bbPathContext?.readRole(role) || configuredStart;
+      bbPickerStatus();
+
+      // Native selection returns the full filesystem path to the local Flask
+      // process, unlike browser directory-upload controls.
+      if(!btn.hasAttribute("data-browse-web-only")){
+        bbNativePickerPending = true;
+        btn.setAttribute("aria-busy", "true");
+        bbPickerStatus("Choose a folder in the operating system dialog…");
+        try{
+          const response = await fetch("/api/native-folder-picker", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({initial_dir: initialPath})
+          });
+          const data = await response.json();
+          if(response.ok && data.ok){
+            bbPickerStatus();
+            if(!data.cancelled && typeof data.path === "string" && data.path && input.isConnected && !input.disabled){
+              input.value = data.path;
+              bbNotifyInputChange(input);
+            }
+            return;
+          }
+          if(data.fallback_allowed !== true){
+            bbPickerStatus(data.error || "Folder selection was rejected.");
+            return;
+          }
+        }catch(_){
+          // An unavailable endpoint or native UI uses the existing browser picker.
+        }finally{
+          bbNativePickerPending = false;
+          btn.removeAttribute("aria-busy");
+        }
+        if(!input.isConnected || input.disabled){
+          bbPickerStatus();
+          return;
+        }
+      }
+
+      bbPickerStatus();
+      bbTargetInput = input;
+      bbPath = "";
       document.getElementById('bb-picker-role').textContent = window.bbPathContext?.roleName(role) || 'Folder';
       document.getElementById('bb-picker-validity').textContent = '';
       const recentWrap = document.getElementById('bb-picker-recent');
@@ -328,11 +384,8 @@
         recentButton.addEventListener('click', () => bbOpen(path));
         recentWrap.appendChild(recentButton);
       });
-      const modal = new bootstrap.Modal(document.getElementById("folderPicker"));
+      const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById("folderPicker"));
       modal.show();
-      const inputPath = (bbTargetInput?.value || "").trim();
-      const configuredStart = (btn.getAttribute("data-browse-start") || "").trim();
-      const initialPath = inputPath || window.bbPathContext?.readRole(role) || configuredStart;
       const opened = initialPath ? await bbOpen(initialPath) : false;
       if(!opened){
         document.getElementById('bb-picker-validity').textContent = initialPath ? '· Saved folder unavailable' : '';

@@ -202,6 +202,7 @@ The application is desktop-first, with intentional tablet and mobile task views.
 ## Shared workspace behavior
 
 - Keep project, dataset, source, output, and working paths distinct. Only Tag Editor understands `<project>/dataset` as a project convention.
+- Browse prefers the operating system's native folder dialog for local Windows sessions, starts at the current or remembered path when possible, and preserves the input on cancellation. Non-Windows, remote, or unavailable native environments keep the existing BatchBench folder dialog as a fallback. The selected path still passes existing allowed-root and tool validation.
 - The home workspace exposes Tag Editor, Dataset Health, and recent tools directly. Heavy Tag Editor, Workflow, Settings, and Glossary panes load when opened.
 - Auto Tag Assist starts with read-only proposals; only reviewed selections may write captions.
 - Normalization Apply must use a current server-validated preview token. Any changed option or relevant file invalidates it.

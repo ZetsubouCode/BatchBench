@@ -38,7 +38,7 @@ class NativeFolderPickerTests(unittest.TestCase):
     def test_successful_native_selection_returns_selected_path(self):
         with tempfile.TemporaryDirectory() as td:
             tk_module, filedialog_module = _mock_tk_modules(selected=td)
-            with mock.patch.object(app_module.os, "name", "nt"), mock.patch.dict(
+            with mock.patch.object(app_module, "os", types.SimpleNamespace(name="nt")), mock.patch.dict(
                 "sys.modules",
                 {"tkinter": tk_module, "tkinter.filedialog": filedialog_module},
             ):
@@ -49,10 +49,44 @@ class NativeFolderPickerTests(unittest.TestCase):
         self.assertTrue(data.get("ok"), msg=data)
         self.assertFalse(data.get("cancelled"))
         self.assertEqual(Path(data.get("path")).resolve(), Path(td).resolve())
+        options = filedialog_module.askdirectory.call_args.kwargs
+        self.assertEqual(options["title"], "Choose a folder")
+        self.assertTrue(options["mustexist"])
+        self.assertEqual(Path(options["initialdir"]).resolve(), Path(td).resolve())
+
+    def test_remote_request_uses_web_fallback_without_opening_desktop_dialog(self):
+        with mock.patch.object(app_module, "_native_folder_picker") as picker:
+            resp = self.client.post("/api/native-folder-picker", json={},
+                                    environ_overrides={"REMOTE_ADDR": "192.0.2.10"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.get_json()["fallback_allowed"])
+        picker.assert_not_called()
+
+    def test_busy_picker_does_not_open_a_second_picker_or_fallback(self):
+        with mock.patch.object(app_module, "os", types.SimpleNamespace(name="nt")), mock.patch.object(
+            app_module, "_NATIVE_FOLDER_PICKER_LOCK"
+        ) as lock:
+            lock.acquire.return_value = False
+            data = app_module._native_folder_picker()
+        self.assertFalse(data["ok"])
+        self.assertFalse(data["fallback_allowed"])
+
+    def test_stale_start_opens_existing_ancestor(self):
+        with tempfile.TemporaryDirectory() as td:
+            missing = str(Path(td) / "missing")
+            tk_module, filedialog_module = _mock_tk_modules()
+            with mock.patch.object(app_module, "os", types.SimpleNamespace(name="nt")), mock.patch.dict(
+                "sys.modules",
+                {"tkinter": tk_module, "tkinter.filedialog": filedialog_module},
+            ):
+                data = app_module._native_folder_picker(missing)
+            self.assertTrue(data["cancelled"])
+            self.assertEqual(Path(filedialog_module.askdirectory.call_args.kwargs["initialdir"]).resolve(),
+                             Path(td).resolve())
 
     def test_cancel_returns_cancelled_with_empty_path(self):
         tk_module, filedialog_module = _mock_tk_modules(selected="")
-        with mock.patch.object(app_module.os, "name", "nt"), mock.patch.dict(
+        with mock.patch.object(app_module, "os", types.SimpleNamespace(name="nt")), mock.patch.dict(
             "sys.modules",
             {"tkinter": tk_module, "tkinter.filedialog": filedialog_module},
         ):
@@ -63,7 +97,7 @@ class NativeFolderPickerTests(unittest.TestCase):
         self.assertEqual(data.get("path"), "")
 
     def test_non_windows_returns_fallback_allowed(self):
-        with mock.patch.object(app_module.os, "name", "posix"):
+        with mock.patch.object(app_module, "os", types.SimpleNamespace(name="posix")):
             data = app_module._native_folder_picker()
 
         self.assertFalse(data.get("ok"))
@@ -72,7 +106,7 @@ class NativeFolderPickerTests(unittest.TestCase):
     def test_strict_browse_mode_rejects_selection_outside_allowed_roots(self):
         with tempfile.TemporaryDirectory() as allowed, tempfile.TemporaryDirectory() as outside:
             tk_module, filedialog_module = _mock_tk_modules(selected=outside)
-            with mock.patch.object(app_module.os, "name", "nt"), mock.patch.object(
+            with mock.patch.object(app_module, "os", types.SimpleNamespace(name="nt")), mock.patch.object(
                 app_module, "BROWSE_STRICT_MODE", True
             ), mock.patch.object(
                 app_module, "BROWSE_ALLOWED_ROOTS", [Path(allowed)]
@@ -92,7 +126,7 @@ class NativeFolderPickerTests(unittest.TestCase):
                 raise RuntimeError("boom")
 
         tk_module, filedialog_module = _mock_tk_modules(tk_factory=BrokenRoot)
-        with mock.patch.object(app_module.os, "name", "nt"), mock.patch.dict(
+        with mock.patch.object(app_module, "os", types.SimpleNamespace(name="nt")), mock.patch.dict(
             "sys.modules",
             {"tkinter": tk_module, "tkinter.filedialog": filedialog_module},
         ):

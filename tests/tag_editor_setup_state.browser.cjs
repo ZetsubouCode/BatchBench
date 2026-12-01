@@ -41,6 +41,33 @@ const path = require('node:path');
       }
       assert.equal(await page.locator('#workspace-lock-banner').isVisible(),true);
     };
+    // Mock only the OS dialog; keep the real project validation and path events.
+    let nativeCalls = 0;
+    let nativeResult = {ok:true,cancelled:true,path:''};
+    await page.route('**/api/native-folder-picker', route=>{
+      nativeCalls++;
+      return route.fulfill({json:nativeResult});
+    });
+    await choose(path.join(root,'missing'));
+    await status('Needs attention');
+    const browse = page.locator('.btn-browse[data-target="folder_tags"]');
+    await browse.click();
+    await page.waitForFunction(()=>!document.querySelector('.btn-browse[data-target="folder_tags"]').hasAttribute('aria-busy'));
+    assert.equal(nativeCalls,1);
+    assert.equal(await page.locator('#folder_tags').inputValue(),path.join(root,'missing'));
+    assert.equal(await page.locator('#folderPicker').isVisible(),false);
+    nativeResult = {ok:true,cancelled:false,path:incomplete};
+    await browse.click();
+    await status('Setup required');
+    assert.equal(nativeCalls,2);
+    assert.equal(await page.locator('#folder_tags').inputValue(),incomplete);
+    assert.equal(await page.locator('#folderPicker').isVisible(),false);
+    nativeResult = {ok:false,fallback_allowed:true,error:'Native picker unavailable'};
+    await browse.click();
+    await page.locator('#folderPicker').waitFor({state:'visible'});
+    assert.equal(nativeCalls,3);
+    await page.locator('#folderPicker .btn-close').click();
+    await page.locator('#folderPicker').waitFor({state:'hidden'});
     await choose(path.join(root,'missing'));
     await status('Needs attention');
     await locked();

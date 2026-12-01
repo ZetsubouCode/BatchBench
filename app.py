@@ -441,7 +441,7 @@ def _is_allowed_path(path: Path) -> bool:
 
 
 def _native_folder_picker(initial_dir: str = "") -> Dict[str, Any]:
-    """Open a local Windows folder dialog for Color Brush.
+    """Open a local Windows folder dialog for BatchBench tools.
 
     The native dialog opens on the machine running the Flask server. This is
     correct for local BatchBench use and is not intended for remote-hosted
@@ -458,7 +458,7 @@ def _native_folder_picker(initial_dir: str = "") -> Dict[str, Any]:
         return {
             "ok": False,
             "error": "Native Windows folder picker is already open.",
-            "fallback_allowed": True,
+            "fallback_allowed": False,
         }
 
     root = None
@@ -477,7 +477,15 @@ def _native_folder_picker(initial_dir: str = "") -> Dict[str, Any]:
         raw_initial = str(initial_dir or "").strip()
         if raw_initial:
             candidate = readable_path(raw_initial)
-            if candidate.exists() and candidate.is_dir():
+            # A stale saved path can be a deleted folder or disconnected drive.
+            # Open at a permitted existing ancestor when possible.
+            for parent in (candidate, *candidate.parents):
+                if _is_allowed_path(parent) and parent.exists() and parent.is_dir():
+                    picker_initial = parent
+                    break
+        if picker_initial is None:
+            candidate = default_browse_root()
+            if _is_allowed_path(candidate) and candidate.exists() and candidate.is_dir():
                 picker_initial = candidate
 
         root = tk.Tk()
@@ -491,7 +499,7 @@ def _native_folder_picker(initial_dir: str = "") -> Dict[str, Any]:
         except Exception:
             pass
 
-        options: Dict[str, Any] = {"title": "Choose Color Brush image folder", "parent": root}
+        options: Dict[str, Any] = {"title": "Choose a folder", "parent": root, "mustexist": True}
         if picker_initial is not None:
             options["initialdir"] = str(picker_initial)
 
@@ -936,6 +944,10 @@ def api_list_dir():
 
 @app.post("/api/native-folder-picker")
 def api_native_folder_picker():
+    # A desktop dialog belongs to the machine running BatchBench, not a
+    # remote browser. Keep remote clients on the existing server folder UI.
+    if request.remote_addr not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+        return jsonify({"ok": False, "error": "Native folder selection is local only.", "fallback_allowed": True})
     payload = request.get_json(silent=True) or {}
     initial_dir = str(payload.get("initial_dir") or "").strip()
     result = _native_folder_picker(initial_dir)
