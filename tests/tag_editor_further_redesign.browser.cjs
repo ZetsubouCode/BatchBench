@@ -43,6 +43,14 @@ for rel in ['a','b','nested/c','nested/d','_temp/staged']:
     assert.equal(await page.locator('#tag-editor-sidebar').isVisible(),false);
     await page.waitForFunction(()=>document.querySelector('#te-staged-count').textContent==='1');
     await page.locator('#bb-rail-toggle').click(); // Use the workspace's available desktop width.
+    await page.waitForFunction(()=>document.querySelector('.tag-editor-content').dataset.stagingMode==='peek');
+    assert.equal(await page.locator('#te-staging-shelf #te-workspace-toggle').count(),1);
+    assert.equal(await page.locator('#te-shelf-preview img').count(),1);
+    await page.locator('#te-shelf-mode').click();
+    await page.waitForFunction(()=>document.querySelector('.tag-editor-content').dataset.stagingMode==='mini');
+    assert.equal(await page.locator('#te-shelf-preview').isVisible(),false);
+    await page.locator('#te-shelf-mode').click();
+    await page.waitForFunction(()=>document.querySelector('.tag-editor-content').dataset.stagingMode==='peek');
     await page.locator('#te-workspace-toggle').click();await page.locator('.te-temp-card').waitFor();
     assert.equal(await page.locator('#tagviz-cloud .tag-chip').count(),40);
     await page.locator('.te-tags-more').click();assert.equal(await page.locator('#tagviz-cloud .tag-chip').count(),80);
@@ -110,7 +118,14 @@ for rel in ['a','b','nested/c','nested/d','_temp/staged']:
     await page.waitForFunction(()=>document.querySelector('#workdir-temp-count').textContent.includes('1 staged'));
     assert.ok(fs.existsSync(path.join(root,'dataset/nested/d.png')));
     await page.waitForFunction(()=>document.querySelector('#tag-editor-layout').getAttribute('aria-busy')!=='true');
-    await drop('.workdir-panel',['a.png','b.png']);
+    await page.locator('#te-staging-collapse').click();
+    await drop('#te-staging-shelf',['a.png','b.png']);
+    await page.waitForFunction(()=>document.querySelector('#te-staged-count').textContent==='3');
+    assert.equal(await page.locator('#tag-editor-sidebar').isVisible(),false);
+    assert.equal(await page.locator('#te-shelf-preview img').count(),3);
+    assert.ok(fs.existsSync(path.join(root,'dataset/_temp/a.txt')));
+    assert.ok(fs.existsSync(path.join(root,'dataset/_temp/b.txt')));
+    await page.locator('#te-workspace-toggle').click();
     await page.waitForFunction(()=>document.querySelectorAll('.te-temp-card').length===3);
     const external=await page.evaluateHandle(()=>{const dt=new DataTransfer();dt.setData('text/plain','file:_temp/staged.png');return dt;});
     await page.locator('.gallery-section').dispatchEvent('drop',{dataTransfer:external});
@@ -140,6 +155,9 @@ for rel in ['a','b','nested/c','nested/d','_temp/staged']:
     // Return All handles staged files only and export still omits session/staging files.
     await page.locator('#workdir-return-temp').click();await page.locator('#tags-confirm-ok').click();
     await page.waitForFunction(()=>document.querySelector('#workdir-temp-count').textContent.includes('0 staged'));
+    assert.equal(await page.locator('.te-staging-empty-content').isVisible(),true);
+    assert.equal(await page.locator('.te-temp-tools').isVisible(),false);
+    assert.equal(await page.locator('#te-staging-footer').isVisible(),false);
     assert.equal(fs.readFileSync(path.join(root,'database/untouched.bin'),'utf8'),'original');
     await page.locator('#btn-dataset-zip').click();await page.locator('#dataset-zip-download-wrap:not(.d-none)').waitFor();
     // Start a ten-step session through the ordinary setup API.
