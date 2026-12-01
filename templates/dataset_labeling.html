@@ -909,9 +909,9 @@
               <span class="input-group-text">Grid</span>
               <select class="form-select" id="gallery-grid-cols" aria-label="Thumbnail columns">
                 <option value="auto" selected>Auto fit</option>
-                <option value="2">2 / row</option>
-                <option value="3">3 / row</option>
-                <option value="4">4 / row</option>
+                <option value="2">Up to 2 / row</option>
+                <option value="3">Up to 3 / row</option>
+                <option value="4">Up to 4 / row</option>
               </select>
             </div>
             <span class="small text-muted" id="gallery-count">0 images</span>
@@ -6819,7 +6819,10 @@
 
   function setGalleryStatus(msg){
     const el = get(GALLERY.status);
-    if (el) el.textContent = msg || '';
+    if (el) {
+      el.textContent = msg || '';
+      el.classList.toggle('te-gallery-status-redundant', !msg || /^Loaded \d+ image\(s\)\.$/.test(msg));
+    }
   }
 
   function setGalleryCount(total, shown){
@@ -6851,7 +6854,7 @@
     if (sel) sel.value = mode;
     if (grid) {
       grid.dataset.gridMode = mode;
-      grid.style.setProperty('--gallery-template', auto ? 'repeat(auto-fill,minmax(min(100%,180px),1fr))' : `repeat(${cols},minmax(0,1fr))`);
+      grid.style.setProperty('--gallery-template', auto ? 'repeat(auto-fill,minmax(min(100%,180px),1fr))' : `repeat(auto-fill,minmax(min(100%,max(165px,calc((100% - ${(cols-1)*0.5}rem) / ${cols}))),1fr))`);
     }
     try{
       localStorage.setItem(GALLERY_GRID_COLS_KEY, mode);
@@ -7930,26 +7933,22 @@
 
       const meta = document.createElement('div');
       meta.className = 'gallery-meta';
-      meta.textContent = item.has_txt ? (item.tag_count ? 'Caption present' : 'Empty caption') : 'Missing caption';
+      meta.dataset.captionState = item.has_txt ? (item.tag_count ? 'present' : 'empty') : 'missing';
+      meta.textContent = item.has_txt ? (item.tag_count ? `${item.tag_count} tags` : 'Empty caption') : 'Missing caption';
       meta.title = `${item.rel || item.name} · ${formatCreatedLabel(item.created_ts)}`;
       card.append(meta);
+      const details = document.createElement('details');
+      details.className = 'te-caption-details';
+      details.dataset.galleryInteractive = '1';
+      details.innerHTML = '<summary title="Inspect loaded caption tags" aria-label="Inspect loaded caption tags"><i class="bi bi-info-circle" aria-hidden="true"></i></summary>';
       const summary = document.createElement('div');
       summary.className = 'te-gallery-summary';
       const tags = item.tags || [];
-      const remaining = Math.max(0, (item.tag_count ?? tags.length) - Math.min(4, tags.length));
-      summary.textContent = tags.slice(0, 4).join(', ');
-      summary.title = tags.join(', ');
-      const captionPreview = document.createElement('div');
-      captionPreview.className = 'te-gallery-caption';
-      captionPreview.append(summary);
-      if (remaining) {
-        const more = document.createElement('span');
-        more.className = 'te-gallery-more';
-        more.textContent = `+${remaining}`;
-        more.title = `${remaining} more tags. Open the image to inspect its full caption.`;
-        captionPreview.append(more);
-      }
-      card.append(captionPreview);
+      const remaining = Math.max(0, (item.tag_count ?? tags.length) - tags.length);
+      summary.textContent = tags.join(', ') || (item.has_txt ? 'Empty caption' : 'Missing caption');
+      if (remaining) summary.append(document.createTextNode(` · +${remaining} more; open preview for full caption.`));
+      details.append(summary);
+      card.append(details);
 
       frag.appendChild(card);
     });
@@ -8522,7 +8521,10 @@
       workdirState.tempItems = Array.isArray(data.images) ? data.images : [];
       renderTempItems();
     } catch (err) {
-      setWorkdirStatus(`Staging browser failed: ${err.message}. Use Rescan files to retry.`);
+      if (qRootKey(root) === qRootKey(qProjectRoot())) {
+        window.BatchBenchTagWorkspace?.tempFailed?.(err.message);
+        setWorkdirStatus(`Staging browser failed: ${err.message}. Use Rescan files to retry.`);
+      }
     } finally { get(WORKDIR.tempList)?.setAttribute('aria-busy','false'); }
   }
 
@@ -8904,7 +8906,7 @@
         ? `${actionVerb} ${movedItems.length} file(s) to ${targetLabel}.`
         : `${actionVerb} file to ${targetLabel}.`);
     }
-    if (isTempTarget && movedItems.some(item => item.moved)) window.BatchBenchTagWorkspace?.open(true);
+    // Staging updates the shelf inventory without unexpectedly changing the layout.
     window.BatchBenchTagWorkspace?.moved(movedItems.filter(item => item.moved));
     removeGallerySelection(movedItems.filter(item => item.moved).map(item => item.src).filter(Boolean));
     await loadGallery();
@@ -11671,7 +11673,7 @@
     qInstallMobileBridge();
     window.BatchBenchTagWorkspace?.install({tagging:get('tagging-quiz-start').closest('.col-md-12'),
       management:document.querySelector('.tag-editor-content'), rail:document.querySelector('.tag-editor-left-rail'), bridge:window.BatchBenchDatasetTagEditor,
-      move:moveFileToFolder, renderTags:renderTagViz, refreshTemp:loadTempItems,
+      move:moveFileToFolder, renderTags:renderTagViz, refreshTemp:loadTempItems, uploadImages:uploadGalleryFiles,
       moveFolder:moveWorkdirFolder, selectedFolder:() => workdirState.selected, refreshBatch:updateBatchReadiness,
       previewBatch:() => runTagsForm(form,{preview:true,createMissingTxt:getModeValue()==='insert' && tagVizState.meta.tag_files===0})});
     renderProjectState();
