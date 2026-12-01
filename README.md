@@ -337,13 +337,14 @@ Watch out:
 
 #### Combine Dataset
 How to use:
-- Add at least two source folders in the folder list, choose Output Folder, then click **Combine datasets**.
-- Copy is the default. For Move pairs, click **Preview move pairs**, review the pair count, skipped images without captions, destination, and predicted renames, then click **Move reviewed pairs**. If a source or destination changes, preview again.
+- Add at least two source folders in the folder list and choose a destination. Paths remain editable; folder controls browse, reorder, or remove entries.
+- Copy is the default. Click **Preview** to inspect pair counts, missing/ambiguous pairs, actual base and suffixes, collision renames, and sample filenames without writing files. Copy can also run directly via **Combine datasets**.
+- For Move, preview is required. Review the destination and counts, click **Move reviewed pairs**, and confirm. Changing a source, destination, or setting invalidates the review.
 Parameters:
 - Source folders: at least two dataset folders.
 - Suffix for non-base sets: added to file names from non-base datasets to avoid collisions; with more than two datasets, suffixes auto-increment as `_B`, `_C`, `_D`.
 - Image ext: extensions treated as image and caption pairs.
-- Move pairs: moves image + `.txt` pairs instead of copying them.
+- Transfer mode: Copy keeps source files; Move removes successfully transferred image + `.txt` pairs.
 Watch out:
 - Only top-level image and `.txt` pairs are processed.
 - The base set is the source with the most pairs; ties follow input order.

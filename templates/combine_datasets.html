@@ -1,99 +1,299 @@
-<div class="card p-4">
-    <form method="post" data-tool-label="Combine dataset" data-no-busy="true">
-      <input type="hidden" name="tool" value="combine">
-      <input type="hidden" name="move_plan_token" id="combine-move-token">
-      <div class="row g-3">
-        <div class="col-md-6">
-          <label class="form-label" for="combine-source-0">Source folders</label>
-          <div id="combine-source-list" class="d-grid gap-2"></div>
-          <button type="button" class="btn btn-sm btn-outline-light mt-2" id="combine-add-source">+ Add folder</button>
-          <textarea id="source_folders" name="source_folders" class="visually-hidden" tabindex="-1" aria-hidden="true" data-no-persist></textarea>
-        </div>
-        <div class="col-md-6">
-          <label class="form-label" for="out_dir">Output Folder</label>
-          <div class="input-group">
-            <input id="out_dir" name="out_dir" type="text" class="form-control" placeholder="D:\path\to\merged_output" data-bs-toggle="tooltip" data-bs-title="All combined files will be placed here" data-path-role="output">
-            <button class="btn btn-outline-light btn-browse" type="button" data-target="out_dir" data-bs-toggle="tooltip" data-bs-title="Browse folders">Browse</button>
+<style>
+  .combine-workspace { --combine-surface: var(--bb-input-bg); }
+  .combine-workspace .combine-grid { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:1rem; align-items:start; }
+  .combine-workspace .combine-panel { min-width:0; background:var(--bb-card); border:1px solid var(--bb-border); border-radius:.65rem; padding:1rem; }
+  .combine-workspace .combine-title-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:.6rem; background:rgba(59,130,246,.15); color:var(--bb-link); font-size:1.3rem; flex:none; }
+  .combine-workspace .combine-list { display:grid; gap:.5rem; max-height:420px; overflow:auto; padding:2px; }
+  .combine-workspace .combine-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.65rem; padding:.65rem; background:var(--combine-surface); border:1px solid var(--bb-border); border-radius:.5rem; transition:background .15s,border-color .15s; }
+  .combine-workspace .combine-row:hover { background:rgba(59,130,246,.07); border-color:var(--bb-input-bd); }
+  .combine-workspace .combine-row.is-base { border-color:rgba(59,130,246,.5); }
+  .combine-workspace .combine-row.is-invalid { border-color:var(--bs-danger); }
+  .combine-workspace .combine-row > div { min-width:0; }
+  .combine-workspace .combine-folder-name { font-size:.93rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .combine-workspace .combine-path { display:block; width:100%; padding:.25rem .3rem; min-width:0; border:1px solid transparent; border-radius:.3rem; background:transparent; color:var(--bb-muted); font-size:.75rem; text-overflow:ellipsis; }
+  .combine-workspace .combine-path:focus { background:var(--bb-input-bg); border-color:var(--bb-focus); color:var(--bb-text); }
+  .combine-workspace .combine-icon-btn { width:34px; height:34px; padding:0; display:inline-grid; place-items:center; border:1px solid transparent; color:var(--bb-muted); border-radius:.4rem; background:transparent; transition:background .15s,color .15s; }
+  .combine-workspace .combine-icon-btn:hover:not(:disabled) { background:rgba(59,130,246,.14); color:var(--bb-link); }
+  .combine-workspace .combine-remove:hover:not(:disabled) { background:rgba(220,53,69,.14); color:#ff9da5; }
+  .combine-workspace .combine-icon-btn:disabled { opacity:.35; }
+  .combine-workspace .combine-actions { display:flex; align-items:center; gap:.15rem; flex-wrap:wrap; justify-content:flex-end; }
+  .combine-workspace .combine-mode { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+  .combine-workspace .combine-mode .btn { background:var(--combine-surface); color:var(--bb-muted); border:1px solid var(--bb-border); }
+  .combine-workspace .combine-mode .btn-check:checked + .btn { background:rgba(59,130,246,.15); color:var(--bb-link); border-color:var(--bb-primary); }
+  .combine-workspace .combine-mode #combine-mode-move:checked + .btn { background:rgba(245,184,76,.10); border-color:#b88740; color:#f5cc8a; }
+  .combine-workspace .combine-mode .btn-check:focus-visible + .btn { outline:2px solid var(--bb-focus); outline-offset:2px; }
+  .combine-workspace .combine-advanced > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:.5rem; padding:.7rem .75rem; background:var(--combine-surface); border-radius:.5rem; }
+  .combine-workspace .combine-advanced > summary::-webkit-details-marker { display:none; }
+  .combine-workspace .combine-advanced .bi-chevron-down { transition:transform .15s; }
+  .combine-workspace .combine-advanced[open] .bi-chevron-down { transform:rotate(180deg); }
+  .combine-workspace .combine-summary { padding:.75rem; border-radius:.5rem; background:var(--combine-surface); }
+  .combine-workspace .combine-summary dl { display:grid; grid-template-columns:1fr auto; gap:.35rem .6rem; margin:0; font-size:.85rem; }
+  .combine-workspace .combine-summary dt { font-weight:400; color:var(--bb-muted); }
+  .combine-workspace .combine-summary dd { text-align:right; margin:0; overflow-wrap:anywhere; }
+  .combine-workspace .combine-path-error { color:#ff9da5; font-size:.75rem; overflow-wrap:anywhere; }
+  .combine-workspace .combine-move-note { color:#f5cc8a; }
+  .combine-workspace .combine-copy-note { color:#9bd6bb; }
+  .combine-workspace .combine-tag { font-size:.7rem; color:var(--bb-muted); background:rgba(148,163,184,.09); padding:.16rem .4rem; border-radius:.3rem; white-space:nowrap; }
+  .combine-workspace .is-base .combine-tag { color:var(--bb-link); background:rgba(59,130,246,.14); }
+  .combine-workspace .combine-preview-table { max-height:230px; overflow:auto; }
+  .combine-workspace .combine-preview-table td { overflow-wrap:anywhere; }
+  .combine-workspace .combine-footer { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; padding:.8rem 0 0; }
+  @media(max-width:1100px) { .combine-workspace .combine-grid { grid-template-columns:minmax(0,1fr); } }
+  @media(max-width:575px) { .combine-workspace .combine-panel { padding:.75rem; } .combine-workspace .combine-row { grid-template-columns:auto minmax(0,1fr); } .combine-workspace .combine-actions { grid-column:2; justify-content:flex-start; } .combine-workspace .combine-icon-btn { width:44px; height:44px; } .combine-workspace .combine-list { max-height:360px; } }
+  @media(prefers-reduced-motion:reduce) { .combine-workspace * { transition:none!important; } }
+</style>
+
+<section class="combine-workspace" aria-labelledby="combine-title">
+  <header class="d-flex align-items-center gap-3 mb-3">
+    <span class="combine-title-icon"><i class="bi bi-collection" aria-hidden="true"></i></span>
+    <div class="flex-grow-1">
+      <h2 class="h4 mb-1" id="combine-title">Combine Dataset</h2>
+      <div class="small text-muted">Merge datasets while preserving image + caption pairs.</div>
+    </div>
+    <button type="button" class="combine-icon-btn" data-bs-toggle="tooltip" data-bs-title="The largest paired dataset becomes the base. Ties follow source order. Only top-level image + caption pairs are combined." aria-label="How combining works"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
+  </header>
+  <form method="post" data-tool-label="Combine dataset" data-no-busy="true" data-no-persist>
+    <input type="hidden" name="tool" value="combine">
+    <input type="hidden" name="move_plan_token" id="combine-move-token">
+    <input type="hidden" name="move_instead" id="move_instead" value="0">
+    <textarea id="source_folders" name="source_folders" hidden></textarea>
+    <div class="combine-grid">
+      <section class="combine-panel" aria-labelledby="combine-sources-title">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h3 class="h6 mb-1" id="combine-sources-title">Source folders</h3>
+            <span id="combine-source-count" class="small text-muted">0 folders selected</span>
           </div>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="combine-add-source"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add folder</button>
         </div>
-        <div class="col-md-3">
-          <div class="form-check" data-bs-toggle="tooltip" data-bs-title="Move image + caption pairs instead of copying">
-            <input class="form-check-input" type="checkbox" id="move_instead" name="move_instead">
-            <label class="form-check-label" for="move_instead">Move pairs</label>
+        <div id="combine-source-list" class="combine-list"></div>
+        <div class="small text-muted mt-3"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Base and naming suffixes are determined by Preview. Reorder to resolve ties.</div>
+      </section>
+      <section class="combine-panel" aria-label="Destination and settings">
+        <h3 class="h6 mb-2"><label for="out_dir">Destination</label></h3>
+        <div class="combine-row mb-3">
+          <i class="bi bi-folder2-open fs-5 text-info" aria-hidden="true"></i>
+          <div>
+            <div class="combine-folder-name" id="combine-output-name">Choose output folder</div>
+            <input id="out_dir" name="out_dir" type="text" class="combine-path" placeholder="Paste destination path" aria-label="Output folder path" data-path-role="output" required>
           </div>
+          <button class="combine-icon-btn btn-browse" type="button" data-target="out_dir" data-bs-toggle="tooltip" data-bs-title="Browse output folder" aria-label="Browse output folder"><i class="bi bi-folder2-open" aria-hidden="true"></i></button>
         </div>
-        <div class="col-12"><details><summary>Advanced naming and scan options</summary><div class="row g-2 mt-1">
-        <div class="col-md-6">
-          <label class="form-label">Suffix for non-base sets</label>
-          <input class="form-control" name="suffix_combine" value="_B" data-bs-toggle="tooltip" data-bs-title="Applied to non-base dataset filenames to avoid collisions. Auto increments for multiple sets (_B, _C, _D...)">
+        <fieldset class="mb-3">
+          <legend class="h6 mb-2">Transfer mode</legend>
+          <div class="combine-mode">
+            <input class="btn-check" type="radio" name="combine_mode_ui" id="combine-mode-copy" value="copy" checked>
+            <label class="btn" for="combine-mode-copy"><i class="bi bi-files me-1" aria-hidden="true"></i>Copy</label>
+            <input class="btn-check" type="radio" name="combine_mode_ui" id="combine-mode-move" value="move">
+            <label class="btn" for="combine-mode-move"><i class="bi bi-folder-symlink me-1" aria-hidden="true"></i>Move</label>
+          </div>
+          <div class="small combine-copy-note mt-2" id="combine-mode-note" role="status"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Source files remain unchanged.</div>
+        </fieldset>
+        <details class="combine-advanced mb-3">
+          <summary><i class="bi bi-sliders" aria-hidden="true"></i><span class="flex-grow-1">Advanced settings</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+          <div class="mt-3">
+            <label class="form-label small" for="combine-suffix">Starting suffix <i class="bi bi-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Non-base datasets receive automatically incremented suffixes. Conflicts may add a numeric suffix." tabindex="0"></i></label>
+            <input class="form-control form-control-sm" name="suffix_combine" id="combine-suffix" value="_B">
+            <div class="combine-summary small font-monospace mt-2 mb-3" id="combine-naming-example"></div>
+            <label class="form-label small" for="combine-exts">Image extensions <i class="bi bi-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Comma-separated image extensions to scan. Captions are paired by basename." tabindex="0"></i></label>
+            <input class="form-control form-control-sm" name="exts_combine" id="combine-exts" value=".jpg,.jpeg,.png,.webp">
+            <div class="text-end mt-2"><button class="btn btn-sm btn-outline-secondary" type="button" id="combine-reset"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset defaults</button></div>
+          </div>
+        </details>
+        <div class="combine-summary">
+          <h3 class="h6 mb-2">Operation summary</h3>
+          <dl>
+            <dt>Source folders</dt><dd id="combine-summary-count">0</dd>
+            <dt>Transfer</dt><dd id="combine-summary-mode">Copy pairs</dd>
+            <dt>Naming suffixes</dt><dd id="combine-summary-suffix">Preview to determine</dd>
+            <dt>Valid pairs</dt><dd id="combine-summary-pairs">Not scanned</dd>
+          </dl>
         </div>
-        <div class="col-md-6">
-          <label class="form-label">Image ext (comma)</label>
-          <input class="form-control" name="exts_combine" value=".jpg,.jpeg,.png,.webp" data-bs-toggle="tooltip" data-bs-title="Image types to treat as pairs with .txt">
-        </div>
-        </div></details></div>
+      </section>
+    </div>
+    <section class="combine-panel mt-3" id="combine-preview-panel" hidden aria-labelledby="combine-preview-title">
+      <h3 class="h6 mb-2" id="combine-preview-title">Preview results</h3>
+      <div id="combine-move-preview" class="small" role="status"></div>
+      <details class="mt-2" id="combine-examples" hidden><summary>Sample output filenames</summary>
+        <div class="combine-preview-table mt-2"><table class="table table-sm mb-0"><thead><tr><th>Source</th><th>Output image</th><th>Output caption</th></tr></thead><tbody id="combine-example-rows"></tbody></table></div>
+      </details>
+    </section>
+    <footer class="combine-footer">
+      <div>
+        <div id="combine-safety" class="small combine-copy-note"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Non-destructive copy</div>
+        <div id="combine-scope" class="small text-muted" role="status">Choose at least two source folders and a destination.</div>
       </div>
-      <div class="small mt-2" id="combine-scope" role="status">Image + caption pairs are copied by default.</div>
-      <div class="small mt-2" id="combine-move-preview" role="status"></div>
-      <div class="mt-3"><button class="btn btn-primary" id="combine-submit">Combine datasets</button></div>
-    </form>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-secondary" id="combine-preview"><i class="bi bi-eye me-1" aria-hidden="true"></i>Preview</button>
+        <button type="submit" class="btn btn-primary" id="combine-submit"><i class="bi bi-collection me-1" aria-hidden="true"></i>Combine datasets</button>
+      </div>
+    </footer>
+  </form>
+  {% if log and tab=='combine' and tool_result.get('output_path') %}
+  <div class="mt-3 d-flex align-items-center gap-2 flex-wrap">
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="combine-open-output" data-output="{{ tool_result.output_path }}"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Open output folder</button>
+    <span class="small text-muted" id="combine-open-status" role="status"></span>
   </div>
+  {% endif %}
+</section>
+
 <script>
 (() => {
-  const form = document.querySelector('form[data-tool-label="Combine dataset"]');
-  const list = document.getElementById('combine-source-list');
-  const hidden = document.getElementById('source_folders');
-  const move = document.getElementById('move_instead');
-  const scope = document.getElementById('combine-scope');
-  const token = document.getElementById('combine-move-token');
-  const preview = document.getElementById('combine-move-preview');
-  const submit = document.getElementById('combine-submit');
-  if (!form || !list) return;
-  let nextId = 0;
-  function sync() {
-    const values = [...list.querySelectorAll('input')].map(input => input.value.trim()).filter(Boolean);
-    hidden.value = values.join('\n');
-    try { localStorage.setItem('bb-combine-sources', JSON.stringify(values)); } catch (_) {}
-    scope.textContent = `${values.length} source folder${values.length === 1 ? '' : 's'} · ${move.checked ? 'Move' : 'Copy'} image + caption pairs to ${form.querySelector('#out_dir').value.trim() || 'the output folder'}.`;
+  const q = id => document.getElementById(id);
+  const form = q('combine-source-list')?.closest('form');
+  if (!form) return;
+  const list = q('combine-source-list'), hidden = q('source_folders'), output = q('out_dir');
+  const move = q('move_instead'), token = q('combine-move-token'), submit = q('combine-submit');
+  const previewButton = q('combine-preview'), suffix = q('combine-suffix'), exts = q('combine-exts');
+  const previewPanel = q('combine-preview-panel'), previewText = q('combine-move-preview');
+  const defaults = {suffix:'_B', exts:'.jpg,.jpeg,.png,.webp'};
+  let nextId = 0, revision = 0, busy = false, submitting = false, plan = null, pathErrors = {};
+  const rows = () => [...list.querySelectorAll('.combine-row')];
+  const inputs = () => rows().map(row => row.querySelector('input'));
+  const basename = value => value.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || value;
+  const pathKey = value => {
+    let path = value.trim().replace(/^["']|["']$/g,'').replace(/[\\/]+$/, '');
+    if (/^[a-z]:|^\\\\/i.test(path)) path = path.replace(/\//g,'\\').toLowerCase();
+    return path;
+  };
+  const moving = () => move.value === '1';
+  const icon = name => '<i class="bi bi-' + name + '" aria-hidden="true"></i>';
+  function button(label, name, handler, extra = '') {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'combine-icon-btn ' + extra;
+    btn.innerHTML = icon(name); btn.setAttribute('aria-label',label);
+    btn.dataset.bsToggle = 'tooltip'; btn.dataset.bsTitle = label;
+    if (handler) btn.addEventListener('click', handler);
+    return btn;
   }
-  function invalidate() {
-    token.value = '';
-    preview.textContent = '';
-    submit.textContent = move.checked ? 'Preview move pairs' : 'Combine datasets';
-  }
-  function add(value = '') {
-    const row = document.createElement('div'); row.className = 'input-group';
-    const input = document.createElement('input'); input.id = `combine-source-${nextId++}`; input.name = input.id; input.type = 'text'; input.className = 'form-control'; input.placeholder = 'Dataset folder'; input.value = value; input.addEventListener('input', sync);
-    const browse = document.createElement('button'); browse.type = 'button'; browse.className = 'btn btn-outline-light btn-browse'; browse.dataset.target = input.id; browse.textContent = 'Browse';
-    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-outline-secondary'; remove.textContent = 'Remove'; remove.setAttribute('aria-label', 'Remove source folder'); remove.addEventListener('click', () => {row.remove(); sync(); invalidate();});
-    row.append(input, browse, remove); list.appendChild(row); sync(); invalidate();
-  }
-  let saved = [];
-  try { saved = JSON.parse(localStorage.getItem('bb-combine-sources') || '[]'); } catch (_) {}
-  if (!Array.isArray(saved) || saved.length < 2) saved = [...(Array.isArray(saved) ? saved : []), '', ''].slice(0, 2);
-  saved.forEach(value => add(String(value || '')));
-  document.getElementById('combine-add-source').addEventListener('click', () => add());
-  move.addEventListener('change', sync);
-  form.querySelector('#out_dir').addEventListener('input', sync);
-  form.addEventListener('input', invalidate);
-  form.addEventListener('change', invalidate);
-  form.addEventListener('submit', async event => {
-    sync();
-    if (!move.checked || token.value) return;
-    event.preventDefault();
-    submit.disabled = true;
-    submit.textContent = 'Preparing move preview…';
+  function save() {
     try {
-      const response = await fetch('/api/combine/preview-move', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.fromEntries(new FormData(form)))});
-      const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error(data.error || 'Move preview failed.');
-      token.value = data.plan_token;
-      preview.textContent = `${data.pairs} image + caption pairs will move from ${data.sources.length} folders to ${data.output_path}. ${data.conflicts} name conflicts will be renamed. ${data.missing_sidecars_skipped} images without captions will be skipped.`;
-      submit.textContent = 'Move reviewed pairs';
-    } catch (error) { preview.textContent = error.message; submit.textContent = 'Preview move pairs'; }
-    finally { submit.disabled = false; }
+      localStorage.setItem('bb-combine-sources', JSON.stringify(inputs().map(input => input.value)));
+      const saved = JSON.parse(localStorage.getItem('bb-form-combine') || '{}');
+      localStorage.setItem('bb-form-combine', JSON.stringify({...saved, out_dir:output.value, suffix_combine:suffix.value, exts_combine:exts.value, move_instead:false}));
+    } catch (_) {}
+  }
+  function clearPlan() {
+    revision++; plan = null; pathErrors = {}; token.value = ''; previewPanel.hidden = true; previewText.textContent = '';
+    q('combine-examples').hidden = true; q('combine-example-rows').replaceChildren();
+  }
+  function refresh(persist = true) {
+    const entries = rows(), values = inputs().map(input => input.value.trim()).filter(Boolean);
+    hidden.value = values.join('\n');
+    const keys = values.map(pathKey);
+    const duplicate = new Set(keys).size !== keys.length;
+    const outputMatches = !!output.value.trim() && keys.includes(pathKey(output.value));
+    let filledIndex = 0;
+    entries.forEach((row,i) => {
+      const input = row.querySelector('input'), value = input.value.trim(), key = pathKey(value);
+      const duplicateRow = !!value && keys.filter(k => k === key).length > 1;
+      const detail = value ? plan?.source_details?.[filledIndex++] : null;
+      row.querySelector('.combine-folder-name').textContent = value ? basename(value) : 'Choose dataset folder';
+      const pathError = duplicateRow ? 'Folder already added.' : (Object.prototype.hasOwnProperty.call(pathErrors,key) ? pathErrors[key] : '');
+      input.title = value; input.setAttribute('aria-invalid', String(!!pathError));
+      row.classList.toggle('is-invalid', !!pathError);
+      row.classList.toggle('is-base', !!detail?.base);
+      row.querySelector('.combine-tag').textContent = detail ? (detail.base ? 'BASE' : detail.suffix) : (value ? 'Not scanned' : 'Empty');
+      row.querySelector('.combine-row-detail').textContent = detail ? detail.pairs + ' pairs · ' + (detail.missing + detail.ambiguous) + ' skipped' : '';
+      row.querySelector('.combine-path-error').textContent = pathError;
+      row.querySelector('[data-order="up"]').disabled = i === 0 || submitting;
+      row.querySelector('[data-order="down"]').disabled = i === entries.length-1 || submitting;
+    });
+    q('combine-output-name').textContent = output.value.trim() ? basename(output.value.trim()) : 'Choose output folder';
+    output.title = output.value.trim();
+    output.setCustomValidity(outputMatches ? 'Output must not be the same as a source folder.' : '');
+    q('combine-source-count').textContent = values.length + ' folders selected';
+    q('combine-summary-count').textContent = String(values.length);
+    q('combine-summary-mode').textContent = moving() ? 'Move pairs' : 'Copy pairs';
+    const suffixes = plan?.source_details?.filter(d=>!d.base).map(d=>d.suffix) || [];
+    q('combine-summary-suffix').textContent = plan ? suffixes.join(', ') || 'None' : 'Preview to determine';
+    q('combine-summary-pairs').textContent = plan ? String(plan.pairs) : 'Not scanned';
+    const firstSuffix = suffix.value.trim() || defaults.suffix;
+    q('combine-naming-example').textContent = '001.png → 001' + firstSuffix + '.png | 001.txt → 001' + firstSuffix + '.txt';
+    const note = q('combine-mode-note'), safety = q('combine-safety');
+    note.className = 'small mt-2 ' + (moving()?'combine-move-note':'combine-copy-note');
+    note.textContent = moving() ? 'Transferred pairs are removed from source folders. Review is required.' : 'Source files remain unchanged.';
+    safety.className = 'small ' + (moving()?'combine-move-note':'combine-copy-note');
+    safety.innerHTML = icon(moving()?'exclamation-triangle':'shield-check') + (moving()?' Move requires review':' Non-destructive copy');
+    const valid = values.length >= 2 && !!output.value.trim() && !duplicate && !outputMatches;
+    q('combine-scope').textContent = duplicate ? 'Remove duplicate source folders.' : outputMatches ? 'Choose a separate output folder.' : !valid ? 'Choose at least two source folders and a destination.' : values.length + ' sources · 1 destination';
+    submit.disabled = !valid || busy || submitting || Object.keys(pathErrors).length > 0 || (!!plan && !plan.pairs);
+    previewButton.disabled = !valid || busy || submitting;
+    submit.classList.toggle('btn-warning',moving() && !!token.value); submit.classList.toggle('btn-primary',!(moving() && token.value));
+    submit.innerHTML = submitting ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Combining…' : icon(moving()?'folder-symlink':'collection') + ' ' + (moving() ? (token.value ? 'Move reviewed pairs' : 'Preview move pairs') : 'Combine datasets');
+    previewButton.innerHTML = busy ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Scanning…' : icon('eye') + ' Preview';
+    if (persist) save();
+  }
+  function changed() { clearPlan(); refresh(); }
+  function add(value = '', focus = false) {
+    const row = document.createElement('div'); row.className = 'combine-row';
+    const folder = document.createElement('i'); folder.className = 'bi bi-folder2 fs-5 text-muted'; folder.setAttribute('aria-hidden','true');
+    const body = document.createElement('div');
+    body.innerHTML = '<div class="d-flex align-items-center gap-2"><span class="combine-folder-name flex-grow-1"></span><span class="combine-tag"></span></div><div class="combine-row-detail small text-muted"></div><div class="combine-path-error"></div>';
+    const input = document.createElement('input'); input.id = 'combine-source-' + nextId++; input.type = 'text'; input.className = 'combine-path'; input.placeholder = 'Paste folder path'; input.value = value; input.setAttribute('aria-label','Source folder path'); input.setAttribute('data-no-persist','');
+    body.insertBefore(input,body.querySelector('.combine-row-detail'));
+    const controls = document.createElement('div'); controls.className = 'combine-actions';
+    const browse = button('Browse source folder','folder2-open',null,'btn-browse'); browse.dataset.target = input.id;
+    const up = button('Move folder up','chevron-up',()=>{if(row.previousElementSibling) {list.insertBefore(row,row.previousElementSibling);changed();}}); up.dataset.order='up';
+    const down = button('Move folder down','chevron-down',()=>{if(row.nextElementSibling) {list.insertBefore(row.nextElementSibling,row);changed();}}); down.dataset.order='down';
+    const remove = button('Remove source folder','trash3',()=>{row.remove();changed();},'combine-remove');
+    controls.append(browse,up,down,remove); row.append(folder,body,controls); list.append(row);
+    if(focus) input.focus();
+  }
+  let saved = [], options = {};
+  try { saved = JSON.parse(localStorage.getItem('bb-combine-sources') || '[]'); options = JSON.parse(localStorage.getItem('bb-form-combine') || '{}') || {}; } catch (_) {}
+  if (!Array.isArray(saved)) saved = [];
+  while (saved.length < 2) saved.push('');
+  saved.forEach(value=>add(String(value||'')));
+  output.value = typeof options.out_dir === 'string' ? options.out_dir : '';
+  suffix.value = typeof options.suffix_combine === 'string' ? options.suffix_combine : defaults.suffix;
+  exts.value = typeof options.exts_combine === 'string' ? options.exts_combine : defaults.exts;
+  q('combine-add-source').addEventListener('click',()=>{add('',true);changed();});
+  q('combine-reset').addEventListener('click',()=>{suffix.value=defaults.suffix;exts.value=defaults.exts;changed();});
+  form.addEventListener('input',changed);
+  form.addEventListener('change',event=>{
+    if (event.target.name === 'combine_mode_ui') move.value = q('combine-mode-move').checked ? '1' : '0';
+    changed();
   });
-  invalidate();
+  async function scan() {
+    if (busy || submitting) return;
+    clearPlan(); const requested = revision;
+    busy = true; refresh();
+    try {
+      const response = await fetch('/api/combine/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+      const data = await response.json();
+      if (requested !== revision) return;
+      if (!response.ok || !data.ok) {
+        pathErrors = Object.fromEntries(Object.entries(data.source_errors || {}).map(([path,error])=>[pathKey(path),error]));
+        throw new Error(data.error || 'Preview failed.');
+      }
+      if (data.source_details.length !== inputs().filter(input=>input.value.trim()).length) throw new Error('Some source paths resolve to the same folder. Remove duplicates and preview again.');
+      plan = data; token.value = data.plan_token || '';
+      previewPanel.hidden = false; previewText.className = 'small';
+      previewText.textContent = data.pairs + ' valid pairs · ' + data.missing_sidecars_skipped + ' missing captions · ' + data.ambiguous_skipped + ' ambiguous pairs skipped · ' + data.conflicts + ' collision renames. Destination: ' + data.output_path + (data.pairs ? '' : ' No valid pairs to combine.');
+      for (const sample of data.examples) {
+        const tr = document.createElement('tr');
+        for (const value of [sample.source,sample.image,sample.caption]) {const td=document.createElement('td');td.textContent=value;tr.append(td);}
+        q('combine-example-rows').append(tr);
+      }
+      q('combine-examples').hidden = !data.examples.length;
+    } catch(error) {
+      if (requested === revision) {previewPanel.hidden=false;previewText.className='small text-danger';previewText.textContent=error.message;}
+    } finally {busy=false;refresh();}
+  }
+  previewButton.addEventListener('click',scan);
+  form.addEventListener('submit',event=>{
+    refresh();
+    if (submitting || busy || submit.disabled) {event.preventDefault();return;}
+    if (moving() && !token.value) {event.preventDefault();scan();return;}
+    if (moving() && !window.confirm('Move '+plan.pairs+' reviewed image + caption pairs into '+plan.output_path+'? Source pairs will be removed.')) {event.preventDefault();return;}
+    submitting = true; refresh(); window.bbBusy?.show('Combining dataset pairs…');
+  });
+  q('combine-open-output')?.addEventListener('click',async event=>{
+    const btn=event.currentTarget,status=q('combine-open-status');btn.disabled=true;status.textContent='';
+    try {const response=await fetch('/api/pipeline/open-path',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:btn.dataset.output})});const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Could not open folder.');status.textContent='Output folder opened.';}catch(error){status.textContent=error.message;}finally{btn.disabled=false;}
+  });
+  refresh(false);
+  window.addEventListener('pageshow',event=>{if(event.persisted){submitting=false;busy=false;clearPlan();refresh(false);window.bbBusy?.hide();}});
 })();
 </script>
-  

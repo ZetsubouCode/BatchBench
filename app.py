@@ -3183,9 +3183,21 @@ def api_tags_move_files_preview():
         return _json_error(str(exc), 400)
 
 
+@app.post("/api/combine/preview")
+def api_combine_preview():
+    return _combine_preview_response(False)
+
+
 @app.post("/api/combine/preview-move")
 def api_combine_preview_move():
-    result = combine_datasets.preview_move(request.get_json(silent=True) or {})
+    return _combine_preview_response(True)
+
+
+def _combine_preview_response(force_move):
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({'ok': False, 'error': 'Invalid preview request.'}), 400
+    result = combine_datasets.preview_move(payload) if force_move else combine_datasets.preview(payload)
     return jsonify(result), (200 if result.get('ok') else 400)
 
 

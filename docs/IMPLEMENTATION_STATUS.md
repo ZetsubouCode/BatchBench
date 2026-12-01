@@ -320,3 +320,9 @@ case-insensitive image/caption collisions and rollback. Explicit dataset flatten
 remains separate. Existing uncommitted draft-save/reporting changes were retained.
 
 Task-002 validation: 80 focused Python tests and 10 subtests passed. The Chromium workflow suite passed at 1920, 1440, 1024, 768, and 375px. See `docs/TAG_EDITOR_FURTHER_REDESIGN.md` for scope, files, screenshots, and limits.
+
+
+## Combine Dataset workspace refinement
+
+- Added compact ordered folder management, editable paths, duplicate cues, explicit Copy/Move selection, collapsed advanced settings, and operation summary.
+- Copy and Move share a read-only planner with actual base/suffix assignments, skipped missing/ambiguous pairs, collision counts, and sample output names. Move retains one-time fingerprinted review and explicit confirmation. Structured results report changed/skipped/error counts and provide output-folder access.

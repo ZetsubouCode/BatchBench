@@ -282,3 +282,8 @@ all-pair actions retain existing confirmation and file safety. Browser settings
 manual column selections are maximums and adapt to panel width. Thumbnails preserve
 aspect ratio with contain, and caption summaries are available through an explicit
 inspection control. No new network or frontend dependencies.
+
+
+## Combine Dataset workspace
+
+Use a compact two-column source/destination layout that stacks on narrow screens. Display folder names above editable paths, native browse and reorder/remove controls, and Copy/Move as explicit choices. Base and suffix labels are populated only after a read-only preview, using largest valid pair count and source order for ties. Preview is optional for Copy and required with a fresh token and confirmation for Move. Keep project context independent, advanced naming controls collapsed, and reuse the shared operation result.
