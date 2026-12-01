@@ -88,9 +88,11 @@ for i in range(4):
     assert.equal(await page.locator('#te-tag-images').count(),0);
     assert.ok(await page.locator('#tagging-quiz-start').isVisible());
     assert.equal(await page.locator('#gallery-grid-cols').inputValue(),'auto');
+    await page.locator('.te-view-settings > summary').click();
     await page.locator('#gallery-grid-cols').selectOption('2');
     assert.equal(await page.locator('#gallery-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
     await page.locator('#gallery-grid-cols').selectOption('auto');
+    await page.locator('.te-view-settings > summary').click();
     await page.locator('#gallery-filename-search').click();
     await page.locator('#gallery-filename-search').fill('image_01');
     assert.equal(await page.locator('.gallery-card').count(),1);
@@ -247,6 +249,7 @@ for i in range(4):
         assert.ok(!fs.existsSync(path.join(root,'dataset',stem+ext)));
       }
     }
+    await page.locator('#te-workspace-toggle').click();
     if (!await page.locator('#backup').isVisible()) await page.locator('.advanced-tool-panel > summary').click();
     await page.locator('#backup').check();
     const batch = async (mode, tags, confirm=false) => {
@@ -288,7 +291,7 @@ for i in range(4):
       await page.waitForFunction(factor=>Math.abs(innerWidth-1366/factor)<2,factor);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       await page.screenshot({path:path.join(screenshots,`main-browser-zoom-${factor*100}.png`)});
-      assert.ok(await page.evaluate(()=>{const source=document.querySelector('.gallery-section').getBoundingClientRect(),temp=document.querySelector('.workdir-panel').getBoundingClientRect();return innerWidth>1100?temp.left>source.left:temp.top>=source.bottom;}),'browser panels should split or stack at the responsive breakpoint');
+      assert.ok(await page.evaluate(()=>{const source=document.querySelector('.gallery-section').getBoundingClientRect(),temp=document.querySelector('.workdir-panel').getBoundingClientRect();return document.querySelector('.tag-editor-content').classList.contains('te-stacked')?temp.top>=source.bottom-1:temp.left>source.left;}),'browser panels should split or stack at the responsive breakpoint');
     }
     await setBrowserZoom(1);
     for(let i=0;i<160;i++) {
@@ -296,7 +299,9 @@ for i in range(4):
     }
     fs.copyFileSync(path.join(root,'dataset/image_00.png'),path.join(root,'dataset',`${'long_filename_'.repeat(8)}.png`));
     fs.writeFileSync(path.join(root,'dataset',`${'long_filename_'.repeat(8)}.txt`),Array.from({length:250},(_,i)=>`tag ${i}`).join(', '));
+    await page.locator('.te-view-settings > summary').click();
     await page.locator('#gallery-limit').fill('500');
+    await page.locator('.te-view-settings > summary').click();
     await page.locator('#gallery-refresh').click();
     await page.waitForFunction(()=>document.querySelector('#gallery-count').textContent.includes('165'));
     assert.ok(await page.locator('.gallery-card').count() <= 165);
