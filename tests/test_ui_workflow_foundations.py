@@ -31,6 +31,22 @@ class UiWorkflowFoundationTests(unittest.TestCase):
         self.assertNotIn('data-lazy-tool="tags"', direct)
         self.assertEqual(self.client.get('/tool-pane/settings').status_code, 200)
 
+    def test_lazy_tool_templates_compile_and_render(self):
+        # CSS ID selectors immediately after an opening brace can be parsed
+        # as a Jinja comment opener. Compile every template, including lazy panes.
+        for name in app.jinja_env.list_templates(extensions=["html"]):
+            with self.subTest(template=name):
+                app.jinja_env.get_template(name)
+
+        for tool in ("tags", "pipeline", "settings", "tag_wiki"):
+            with self.subTest(tool=tool):
+                response = self.client.get(f"/tool-pane/{tool}")
+                self.assertEqual(response.status_code, 200)
+                if tool == "tags":
+                    html = response.get_data(as_text=True)
+                    self.assertIn('id="tags-form"', html)
+                    self.assertIn("#tag-editor-layout .project-setup-body", html)
+
     def test_path_roles_do_not_share_a_root_attribute(self):
         html = self.client.get('/').get_data(as_text=True)
         self.assertNotIn('data-root-sync', html)
