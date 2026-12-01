@@ -131,6 +131,8 @@ Auto Tag Assist should be designed as assistance. Preview and transparent filter
 
 Guided Tagging Flow session data lives under `dataset/_temp/` and should support safe resume across app restarts and reasonable dataset changes.
 
+When saving in Free Tagging, preserve the existing caption order for retained tags and append new tags at the end.
+
 Current-session decisions should not be discarded merely because images were added later. Missing historical items may remain as history but must not block completion of the current dataset.
 
 Temporary/session files must be excluded from final training exports.

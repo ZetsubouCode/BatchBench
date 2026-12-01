@@ -8,7 +8,7 @@ A desktop dataset editor tagging hundreds of images in repeated sessions, primar
 
 ## 3. Principles
 
-1. Preserve the original neo Guided Tagging panel structure, category context, and direct-access controls when refining the UI.
+1. Keep Guided Tagging's approved two-column composition, labeled steps, recommendation grouping, and direct desktop session actions.
 2. Compact means useful information and actions grouped closely; it does not mean empty pages or hidden primary tools.
 3. Keep the launcher, browser, staging workspace, and batch actions together on one main Tag Editor page.
 4. Distinguish session drafts from caption writes, and preserve image/caption pairs and explicit operation targets.
@@ -29,3 +29,4 @@ Global visual identity changes, frontend framework changes, automatic tag applic
 - 2026-11-15, corrective brief: manual entry and its Add/Clear actions belong together. Recommendation source metadata should be contextual rather than repeated on every chip.
 
 - 2026-11-15, task 002 supersedes free segment navigation: use connected numbered steps, lock future unresolved steps, and preserve choices when revisiting completed steps. Keep optional split browsers, staged-only batch edits, dense explorer chips, and export below the workspace.
+- 2026-11-19, Guided Tagging handoff: show requirement and selection mode together above the step title, use tooltips for explanatory copy and provenance, and reserve More for compact footers. Keep the current-image scope visible and preview filenames before bulk apply.

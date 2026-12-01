@@ -1611,13 +1611,35 @@ def _normalize_segment_state(raw: Any, default_tags: Optional[List[str]] = None)
             return _dedup_tags(parse_tag_list(value))
         return _dedup_tags(fallback or [])
 
-    return {
-        "selected": clean_tags(state.get("selected"), default_tags or []),
+    selected = clean_tags(state.get("selected"), default_tags or [])
+    normalized = {
+        "selected": selected,
         "manual": clean_tags(state.get("manual")),
         "removed_defaults": clean_tags(state.get("removed_defaults")),
         "skipped": bool(state.get("skipped")),
         "updated_at": str(state.get("updated_at") or _utc_now_iso()),
     }
+    selected_keys = {tag_compare_key(tag) for tag in selected}
+    manual_selected = [
+        tag for tag in clean_tags(state.get("manual_selected")) if tag_compare_key(tag) in selected_keys
+    ]
+    if manual_selected:
+        normalized["manual_selected"] = manual_selected
+    origins = state.get("recommendation_origins")
+    if isinstance(origins, dict):
+        origin_by_key = {
+            tag_compare_key(tag): source.strip()
+            for tag, source in origins.items()
+            if isinstance(source, str) and source.strip()
+        }
+        selected_origins = {
+            tag.lower(): origin_by_key[key]
+            for tag in selected
+            if (key := tag_compare_key(tag)) in origin_by_key
+        }
+        if selected_origins:
+            normalized["recommendation_origins"] = selected_origins
+    return normalized
 
 
 def _map_existing_tags_to_segments(
@@ -2411,14 +2433,21 @@ def final_tags_from_segments(
     quiz_segments: List[Dict[str, Any]],
 ) -> List[str]:
     tags: List[str] = []
+    free_tags: List[str] = []
     unsorted = segments.get("__unsorted__") if isinstance(segments.get("__unsorted__"), dict) else None
     if unsorted:
-        tags.extend(_tags_for_segment_state(unsorted))
+        free_keys = {tag_compare_key(tag) for tag in unsorted.get("manual_selected") or []}
+        for tag in unsorted.get("selected") or []:
+            if tag_compare_key(tag) in free_keys:
+                free_tags.append(tag)
+            else:
+                tags.append(tag)
+        free_tags.extend(unsorted.get("manual") or [])
     for segment in _normalize_quiz_segments(quiz_segments):
         state = segments.get(segment["id"])
         if isinstance(state, dict):
             tags.extend(_tags_for_segment_state(state))
-    return _dedup_tags(tags)
+    return _dedup_tags(tags + free_tags)
 
 
 def save_tagging_quiz_image(
@@ -2456,13 +2485,27 @@ def save_tagging_quiz_image(
         final_tags = [trigger if tag_compare_key(tag) == trigger_key else tag for tag in final_tags]
         final_tags = normalize_caption_tags(final_tags, protected_literals=[trigger])
     txt_path = img.with_suffix(".txt")
+    cursor = session.get("current")
+    free_edit = (
+        isinstance(cursor, dict)
+        and cursor.get("free_tagging")
+        and _dataset_path_from_image_rel(paths["project_root"], str(cursor.get("image_rel") or "")) == img
+    )
     old_text = ""
     had_txt = txt_path.exists()
     if had_txt:
         try:
             old_text, _, _ = read_text_best_effort(txt_path)
-        except Exception:
-            old_text = ""
+        except Exception as exc:
+            if free_edit:
+                return {"ok": False, "error": f"Could not read current caption: {exc}", **_make_serializable_path_info(paths)}
+    if free_edit and had_txt:
+        # Preserve the on-disk order of retained tags, including captions written by older versions.
+        caption_tags = {tag_compare_key(tag): tag for tag in final_tags}
+        retained = [
+            caption_tags[key] for tag in parse_tag_list(old_text) if (key := tag_compare_key(tag)) in caption_tags
+        ]
+        final_tags = normalize_caption_tags(retained + final_tags, protected_literals=[trigger] if trigger else None)
     if backup and had_txt:
         try:
             txt_path.with_suffix(txt_path.suffix + ".bak").write_text(old_text, encoding="utf-8")
@@ -2682,10 +2725,12 @@ def list_dataset_images(
         return {"ok": False, "error": f"Folder not found: {folder}", **_make_serializable_path_info(paths)}
     images = _list_images(folder, exts, recursive=recursive, exclude_dir=None if include_temp else paths["temp_root"])
     total = len(images)
+    # Export always includes subfolders, independently of the browser's recursion filter.
+    export_image_count = total if recursive and not include_temp else len(_list_images(folder, exts, recursive=True, exclude_dir=paths["temp_root"]))
     if limit and limit > 0:
         images = images[:limit]
     items = [_serialize_image_item(folder, img, tag_limit, area="dataset") for img in images]
-    return {"ok": True, "folder": str(folder), "total": total, "images": items, "area": "dataset", **_make_serializable_path_info(paths)}
+    return {"ok": True, "folder": str(folder), "total": total, "export_image_count": export_image_count, "images": items, "area": "dataset", **_make_serializable_path_info(paths)}
 
 
 def list_temp_images(project_root: Path, exts: List[str], recursive: bool, limit: int, tag_limit: int) -> Dict[str, Any]:

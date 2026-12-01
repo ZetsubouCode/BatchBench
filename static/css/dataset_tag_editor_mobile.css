@@ -1,7 +1,5 @@
 #tag-editor-layout .dataset-mobile-dock,
-#tag-editor-layout .quiz-mobile-image-controls,
 #tag-editor-layout .quiz-mobile-segment-selector,
-#tagging-quiz-modal .quiz-mobile-image-controls,
 #tagging-quiz-modal .quiz-mobile-segment-selector,
 #tagging-quiz-modal .quiz-mobile-image-progress,
 #tagging-quiz-modal .quiz-mobile-footer {
@@ -141,20 +139,8 @@
     max-height: 100%;
   }
 
-  #tagging-quiz-modal .quiz-mobile-image-controls,
   #tagging-quiz-modal .quiz-mobile-segment-selector {
     display: flex;
-  }
-
-  #tagging-quiz-modal .quiz-mobile-image-controls {
-    gap: .35rem;
-    margin-top: .4rem;
-  }
-
-  #tagging-quiz-modal .quiz-mobile-image-controls .btn {
-    flex: 1 1 0;
-    min-height: 44px;
-    padding: .4rem;
   }
 
   #tagging-quiz-modal .quiz-mobile-segment-selector {
@@ -190,17 +176,6 @@
   #tagging-quiz-modal .quiz-tag-pane select,
   #tagging-quiz-modal .quiz-tag-pane textarea {
     font-size: 1rem;
-  }
-
-  #tagging-quiz-modal .quiz-manual-apply-all {
-    min-height: 44px;
-    padding-block: .35rem;
-  }
-
-  #tagging-quiz-modal .quiz-manual-apply-all .form-check-input {
-    width: 1.25rem;
-    height: 1.25rem;
-    flex: 0 0 auto;
   }
 
   #tagging-quiz-modal .modal-footer {
@@ -549,14 +524,6 @@
     min-height: 86px;
   }
 
-  #tagging-quiz-modal .quiz-image-pane > .d-flex:first-child {
-    margin-bottom: .2rem !important;
-  }
-
-  #tagging-quiz-modal .quiz-mobile-image-controls {
-    margin-top: .2rem;
-  }
-
   #galleryPreviewModal .gallery-modal-stage {
     height: 34dvh;
     min-height: 120px;
@@ -660,10 +627,6 @@
 
   #tagging-quiz-modal .quiz-image-pane {
     display: contents;
-  }
-
-  #tagging-quiz-modal .quiz-image-pane > .d-flex:first-child {
-    display: none !important;
   }
 
   #tagging-quiz-modal .quiz-image-stage {
@@ -830,23 +793,7 @@
 
   #tagging-quiz-modal .quiz-mobile-more-actions .btn { min-height: 44px; }
 
-  #tagging-quiz-modal .quiz-mobile-more-label,
-  #tagging-quiz-modal .quiz-mobile-image-controls,
-  #tagging-quiz-modal .quiz-mobile-segment-selector,
-  #tagging-quiz-modal .quiz-mobile-exit {
-    grid-column: 1 / -1;
-  }
-
-  #tagging-quiz-modal .quiz-mobile-more-label {
-    margin-top: .3rem;
-    color: var(--bb-muted);
-    font-size: .78rem;
-    font-weight: 600;
-  }
-
-  #tagging-quiz-modal .quiz-mobile-image-controls { margin: 0; }
   #tagging-quiz-modal .quiz-mobile-segment-selector { display: flex; width: 100%; margin: 0; }
-  #tagging-quiz-modal .quiz-mobile-image-controls { display: flex; }
   #tagging-quiz-modal .tagging-quiz-hotkeys { display: none !important; }
   #tagging-quiz-modal .quiz-mobile-more-actions .btn:disabled { opacity: .45; }
 

@@ -65,10 +65,11 @@
     const label = get('tagging-mobile-segment-label');
     const segments = Array.isArray(current.segments) ? current.segments : [];
     const hidden = !!current.freeMode || !segments.length;
-    wrap?.classList.toggle('d-none', hidden);
+    const jump = wrap?.closest('details');
+    if (jump) jump.hidden = hidden;
     const index = Math.max(0, Math.min(segments.length - 1, Number(current.segmentIndex || 0)));
     get('tagging-mobile-prev-segment')?.toggleAttribute('disabled', hidden || index <= 0);
-    get('tagging-mobile-next-segment')?.toggleAttribute('disabled', hidden || index >= segments.length - 1);
+    get('tagging-mobile-next-segment')?.toggleAttribute('disabled', hidden || index >= segments.length - 1 || index + 1 > (current.unlockedSegment ?? 0));
     if (!select || hidden) return;
 
     const signature = segments.map(segment => `${segment.id}:${segment.label}`).join('|');
@@ -77,14 +78,14 @@
       segments.forEach((segment, index) => {
         const option = document.createElement('option');
         option.value = String(index + 1);
-        option.textContent = segment.label || `Segment ${index + 1}`;
+        option.textContent = segment.label || `Step ${index + 1}`;
         select.appendChild(option);
       });
       select.dataset.signature = signature;
     }
     Array.from(select.options).forEach((option,i)=>{option.disabled=i>(current.unlockedSegment ?? 0);});
     select.value = String(index + 1);
-    if (label) label.textContent = `Segment ${index + 1} / ${segments.length}`;
+    if (label) label.textContent = `Step ${index + 1} / ${segments.length}`;
   }
 
   function sync(current = {}){
@@ -98,33 +99,28 @@
       const tagPane = document.querySelector('#tagging-quiz-modal .quiz-tag-pane');
       if (tagPane && mobileQuery.matches){
         const content = document.querySelector('#tagging-quiz-modal .modal-content');
-        const stage = get('tagging-quiz-image-stage');
-        if (content && stage) content.scrollTop += tagPane.getBoundingClientRect().top - stage.getBoundingClientRect().bottom - 8;
+        const frame = get('tagging-quiz-image-stage')?.closest('.quiz-image-frame');
+        if (content && frame) content.scrollTop += tagPane.getBoundingClientRect().top - frame.getBoundingClientRect().bottom - 8;
       } else if (tagPane){
         tagPane.scrollTop = 0;
       }
       const modalBody = document.querySelector('#tagging-quiz-modal .modal-body');
-      if (modalBody && tagPane && window.matchMedia('(min-width: 768px) and (max-width: 991.98px)').matches){
+      if (modalBody && tagPane && !mobileQuery.matches && window.matchMedia('(max-width: 840px)').matches){
         const bodyRect = modalBody.getBoundingClientRect();
         const tagRect = tagPane.getBoundingClientRect();
-        const stickyImage = document.querySelector('#tagging-quiz-modal .quiz-image-pane');
-        const stickyHeight = window.matchMedia('(max-width: 767.98px)').matches
-          ? Number(stickyImage?.getBoundingClientRect?.().height || 0)
-          : 0;
-        modalBody.scrollTop += tagRect.top - bodyRect.top - stickyHeight - 8;
+        modalBody.scrollTop += tagRect.top - bodyRect.top - 8;
       }
     }
     lastSegmentKey = segmentKey || lastSegmentKey;
 
-    const fullscreen = get('tagging-mobile-fullscreen');
+    const fullscreen = get('tagging-desktop-fullscreen');
     if (fullscreen){
       fullscreen.disabled = !current.fullscreenAvailable;
-      fullscreen.classList.toggle('d-none', !current.fullscreenAvailable);
     }
     get('tagging-mobile-retry')?.classList.toggle('d-none', !current.freeMode);
-    get('tagging-mobile-skip')?.toggleAttribute('disabled', !current.canSkipSegment);
     get('tagging-mobile-prev-image')?.toggleAttribute('disabled', !current.canPreviousImage);
-    get('tagging-mobile-save-image')?.toggleAttribute('disabled', !current.hasSession || mobileSavePending);
+    const save = get('tagging-mobile-save-image');
+    if (save){ save.disabled = !current.canSaveImage || mobileSavePending; save.textContent = mobileSavePending ? 'Saving caption…' : current.saveLabel || 'Save & Next Image'; }
   }
 
   function syncVisualViewport(ensureFocusedControl = false){
@@ -143,13 +139,13 @@
 
   function syncCaptionPlacement(){
     const caption = document.querySelector('#tagging-quiz-modal .quiz-complete-caption');
-    const stage = get('tagging-quiz-image-stage');
+    const frame = get('tagging-quiz-image-stage')?.closest('.quiz-image-frame');
     const manual = get('tagging-quiz-manual-box');
-    if (!caption || !stage || !manual) return;
+    if (!caption || !frame || !manual) return;
     if (mobileQuery.matches && caption.previousElementSibling !== manual){
       manual.after(caption);
-    } else if (!mobileQuery.matches && caption.previousElementSibling !== stage){
-      stage.after(caption);
+    } else if (!mobileQuery.matches && caption.previousElementSibling !== frame){
+      frame.after(caption);
     }
   }
 
@@ -202,18 +198,20 @@
     bind('tagging-mobile-prev-segment', 'click', () => { setMoreOpen(false); invoke('previousSegment'); });
     bind('tagging-mobile-next-segment', 'click', () => { setMoreOpen(false); invoke('nextSegment'); });
     bind('tagging-mobile-save-image', 'click', () => invoke('saveImage'));
-    bind('tagging-mobile-skip', 'click', () => { setMoreOpen(false); invoke('skipSegment'); });
     bind('tagging-mobile-retry', 'click', () => { setMoreOpen(false); invoke('retryGuided'); });
     bind('tagging-mobile-later', 'click', () => { setMoreOpen(false); invoke('continueLater'); });
     bind('tagging-mobile-overview', 'click', () => { setMoreOpen(false); invoke('showOverview'); });
-    bind('tagging-mobile-segment-select', 'change', event => { setMoreOpen(false); invoke('jumpToSegment', Number(event.target.value || 1)); });
+    bind('tagging-mobile-segment-select', 'change', event => {
+      const jump = event.target.closest('details');
+      if (jump) {
+        jump.open = false;
+        jump.querySelector('summary')?.focus({preventScroll: true});
+      }
+      invoke('jumpToSegment', Number(event.target.value || 1));
+    });
     bind('tagging-mobile-more-trigger', 'click', () => setMoreOpen(true));
     bind('tagging-mobile-more-close', 'click', () => setMoreOpen(false, true));
 
-    bind('tagging-mobile-zoom-out', 'click', () => invoke('setImageZoom', Math.max(1, Number(state().zoom || 1) - 0.2)));
-    bind('tagging-mobile-zoom-fit', 'click', () => invoke('resetImageZoom'));
-    bind('tagging-mobile-zoom-in', 'click', () => invoke('setImageZoom', Number(state().zoom || 1) + 0.2));
-    bind('tagging-mobile-fullscreen', 'click', () => invoke('toggleImageFullscreen'));
     bind('tagging-quiz-completion-zip', 'click', () => invoke('generateZip'));
 
     const guidedModal = get('tagging-quiz-modal');
@@ -231,14 +229,6 @@
     guidedModal?.addEventListener('focusin', event => syncGuidedInputState(event.target));
     guidedModal?.addEventListener('focusout', () => {
       window.setTimeout(() => syncGuidedInputState(document.activeElement), 0);
-    });
-    document.addEventListener('fullscreenchange', () => {
-      const button = get('tagging-mobile-fullscreen');
-      if (button) button.textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
-    });
-    document.addEventListener('webkitfullscreenchange', () => {
-      const button = get('tagging-mobile-fullscreen');
-      if (button) button.textContent = document.webkitFullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
     });
 
     window.addEventListener('bb:dataset-tag-editor-state', event => sync(event.detail || state()));

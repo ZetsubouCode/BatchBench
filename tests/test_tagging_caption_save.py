@@ -38,6 +38,35 @@ class TaggingCaptionSaveTests(unittest.TestCase):
         self.assertEqual(self.caption.read_text(encoding='utf-8'), 'long hair, blue eyes')
         self.assertEqual(self.caption.with_suffix('.txt.bak').read_text(encoding='utf-8'), 'original tag')
 
+    def test_free_edit_appends_new_tags_and_preserves_retained_caption_order(self):
+        self.caption.write_text('blue eyes, legacy tag, long hair, remove me', encoding='utf-8')
+        self.session['current'].update(image_rel='dataset/sample.png', free_tagging=True)
+        segments = {
+            '__unsorted__': {
+                'selected': ['legacy tag', 'new_glossary_tag'],
+                'manual_selected': ['new glossary tag'],
+                'manual': ['new_draft_tag', 'BLUE EYES'],
+            },
+            'appearance': {
+                'selected': ['long hair', 'blue eyes'],
+                'manual_selected': ['long hair'],
+                'recommendation_origins': {'blue_eyes': 'cheatsheet:Eyes', 'removed tag': 'settings:appearance'},
+            },
+        }
+        result = tag_editor.save_tagging_quiz_image(
+            self.root, 'dataset/sample.png', segments, session_payload=self.session,
+        )
+        self.assertTrue(result['ok'])
+        self.assertTrue(result['session_saved'])
+        self.assertEqual(
+            self.caption.read_text(encoding='utf-8'),
+            'blue eyes, legacy tag, long hair, new glossary tag, new draft tag',
+        )
+        saved = tag_editor.load_tagging_session(self.root)['session']['images']['dataset/sample.png']['segments']
+        self.assertEqual(saved['__unsorted__']['manual_selected'], ['new glossary tag'])
+        self.assertEqual(saved['appearance']['manual_selected'], ['long hair'])
+        self.assertEqual(saved['appearance']['recommendation_origins'], {'blue eyes': 'cheatsheet:Eyes'})
+
     def test_caption_success_with_failed_draft_is_explicit(self):
         for outcome in [OSError('disk full'), {'ok': False, 'error': 'session refused'}]:
             with self.subTest(outcome=outcome):

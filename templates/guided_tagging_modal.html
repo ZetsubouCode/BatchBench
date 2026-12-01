@@ -1,0 +1,310 @@
+{% macro icon(name) -%}
+<svg class="quiz-icon" aria-hidden="true"><use href="#quiz-icon-{{ name }}"></use></svg>
+{%- endmacro %}
+{% macro help(label, description, id='') -%}
+<button type="button" class="quiz-help"{% if id %} id="{{ id }}"{% endif %} aria-label="{{ label }}" data-quiz-tip="{{ description }}" data-quiz-help>{{ icon('info') }}</button>
+{%- endmacro %}
+{% macro utility(id, label, name, variant='') -%}
+<button type="button" class="btn quiz-icon-button{% if variant %} {{ variant }}{% endif %}" id="{{ id }}" aria-label="{{ label }}" data-quiz-tip="{{ label }}">{{ icon(name) }}</button>
+{%- endmacro %}
+<div class="modal fade" id="tagging-quiz-modal" tabindex="-1" aria-labelledby="tagging-quiz-title" aria-hidden="true" data-bs-backdrop="static" role="dialog">
+  <svg class="quiz-icon-defs" aria-hidden="true" width="0" height="0">
+    <symbol id="quiz-icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="quiz-icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M15 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="quiz-icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="quiz-icon-keyboard" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h.01M11 9h.01M15 9h.01M7 13h.01M11 13h.01M15 13h.01M7 16h10"/></symbol>
+    <symbol id="quiz-icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="quiz-icon-list" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></symbol>
+    <symbol id="quiz-icon-retry" viewBox="0 0 24 24"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.1 5.4"/></symbol>
+    <symbol id="quiz-icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="quiz-icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="quiz-icon-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="quiz-icon-fit" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9v6h8V9z"/></symbol>
+    <symbol id="quiz-icon-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="quiz-icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="quiz-icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="quiz-icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></symbol>
+  </svg>
+  <div class="modal-dialog quiz-fullscreen-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="tagging-quiz-title" tabindex="-1">Guided Tagging Flow</h2>
+          <div class="quiz-session-subtitle">BatchBench / Dataset Tag Editor</div>
+          <div class="quiz-mobile-image-progress" id="tagging-quiz-mobile-progress" role="progressbar" aria-label="Current image" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0">
+            <span class="quiz-mobile-image-progress-track" aria-hidden="true"><span class="quiz-mobile-image-progress-fill"></span></span>
+            <span class="quiz-mobile-image-progress-count">0/0</span>
+          </div>
+        </div>
+        <div class="quiz-progress-line" id="tagging-quiz-progress" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="quiz-progress-head"><span>Session progress <strong id="tagging-quiz-progress-units"></strong></span><strong class="quiz-progress-percent">0%</strong></div>
+          <div class="quiz-progress-track" aria-hidden="true"><div class="quiz-progress-fill"></div></div>
+        </div>
+        <div class="quiz-header-actions">
+        <div class="quiz-header-count">
+          <strong id="tagging-quiz-image-progress"></strong>
+          <span id="tagging-quiz-step-progress"></span>
+        </div>
+        <details class="tagging-quiz-hotkeys" id="tagging-quiz-hotkeys">
+          <summary class="btn">{{ icon('keyboard') }} Hotkeys</summary>
+          <div class="tagging-quiz-hotkeys-panel">
+            <div class="tagging-quiz-hotkeys-title">Guided Tagging Hotkeys</div>
+            <div class="tagging-quiz-hotkeys-list">
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Right</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Shift</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">D</span></span>
+                <span class="tagging-quiz-hotkey-action">Save image and continue, or move to the next available image after completion</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Left</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Shift</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">A</span></span>
+                <span class="tagging-quiz-hotkey-action">Move to the previous available image</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Ctrl</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">Left</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Right</span></span>
+                <span class="tagging-quiz-hotkey-action">Previous or next step</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Ctrl</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">Q</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">E</span></span>
+                <span class="tagging-quiz-hotkey-action">Previous or next step</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Shift</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">Wheel</span></span>
+                <span class="tagging-quiz-hotkey-action">Previous or next step</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Ctrl</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">1-9</span></span>
+                <span class="tagging-quiz-hotkey-action">Jump to an available step number</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Wheel</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Ctrl</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">+/-</span></span>
+                <span class="tagging-quiz-hotkey-action">Zoom the image while it is fullscreen</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key">Enter</span>
+                <span class="tagging-quiz-hotkey-action">Add manual tags to the current image</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Up</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Down</span></span>
+                <span class="tagging-quiz-hotkey-action">Move through tag suggestions while typing</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Tab</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Enter</span></span>
+                <span class="tagging-quiz-hotkey-action">Use the highlighted tag suggestion</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key">Esc</span>
+                <span class="tagging-quiz-hotkey-action">Close suggestions or exit fullscreen</span>
+              </div>
+              <div class="tagging-quiz-hotkey-row">
+                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Shift</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">Esc</span></span>
+                <span class="tagging-quiz-hotkey-action">Close the tagging dialog</span>
+              </div>
+            </div>
+          </div>
+        </details>
+        <button type="button" class="btn quiz-icon-button quiz-close-btn" data-bs-dismiss="modal" aria-label="Close Guided Tagging" data-quiz-tip="Close Guided Tagging">{{ icon('close') }}</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="quiz-workspace-grid">
+          <div class="quiz-image-pane">
+            <div class="quiz-image-heading">
+              <div>
+                <div class="quiz-overline">Current image</div>
+                <div id="tagging-quiz-image-name" tabindex="0" data-quiz-help>-</div>
+              </div>
+              <span class="quiz-image-index" id="tagging-quiz-image-index"></span>
+            </div>
+            <span id="tagging-quiz-autosave" hidden>Draft not saved</span>
+            <div class="quiz-image-frame">
+            <div class="quiz-image-stage" id="tagging-quiz-image-stage"></div>
+            <div class="te-image-tools" role="group" aria-label="Image inspection">
+              {{ utility('tagging-desktop-zoom-out', 'Zoom out', 'minus') }}
+              <span id="tagging-desktop-zoom-value" aria-live="polite">100%</span>
+              {{ utility('tagging-desktop-zoom-in', 'Zoom in', 'plus') }}
+              {{ utility('tagging-desktop-zoom-fit', 'Fit image', 'fit') }}
+              {{ utility('tagging-desktop-fullscreen', 'Fullscreen image', 'fullscreen') }}
+            </div>
+            </div>
+            <section class="quiz-complete-caption" aria-labelledby="tagging-quiz-caption-title">
+              <div class="quiz-complete-caption-heading">
+                <div>
+                  <div class="quiz-inline-heading">
+                    <h3 id="tagging-quiz-caption-title">Caption preview</h3>
+                    <span id="tagging-quiz-caption-badge" class="quiz-caption-badge">Unsaved draft</span>
+                    {{ help('Explain caption status', 'Drafts store session progress. Save & Next Image or Save & Finish writes the caption for the current image.') }}
+                  </div>
+                  <div class="quiz-meta" id="tagging-quiz-caption-count"></div>
+                </div>
+                <div class="quiz-caption-actions">
+                  <button type="button" class="btn quiz-icon-button" id="tagging-quiz-caption-toggle" aria-label="Expand caption" data-quiz-tip="Expand caption" aria-expanded="false" aria-controls="tagging-quiz-complete-caption tagging-quiz-prior-decisions" hidden>{{ icon('chevron') }}</button>
+                  {{ utility('tagging-quiz-caption-copy', 'Copy caption', 'copy') }}
+                </div>
+              </div>
+              <div class="quiz-complete-caption-tags" id="tagging-quiz-complete-caption">No tags selected yet.</div>
+              <div class="quiz-meta" id="tagging-quiz-prior-decisions"></div>
+            </section>
+          </div>
+          <div class="quiz-tag-pane">
+            <div class="quiz-segment-banner">
+              <div class="quiz-step-copy">
+                <div class="quiz-step-status">
+                  <span class="quiz-segment-banner-label"></span>
+                  <span class="quiz-step-badge" id="tagging-quiz-step-requirement">REQUIRED</span>
+                  <span class="quiz-step-badge quiz-mode-badge" id="tagging-quiz-segment-mode">MULTIPLE</span>
+                </div>
+                <h3 class="quiz-segment-banner-title" id="tagging-quiz-segment-title">-</h3>
+                <p id="tagging-quiz-step-hint"></p>
+              </div>
+              <div class="te-segment-actions" role="group" aria-label="Step navigation">
+                <button type="button" class="btn" id="tagging-quiz-prev-segment" disabled>Previous step</button>
+                <button type="button" class="btn btn-primary" id="tagging-quiz-next-segment" aria-describedby="tagging-quiz-step-hint" disabled>Next step</button>
+                <button type="button" class="btn quiz-quiet" id="tagging-quiz-skip" hidden>Not Applicable</button>
+              </div>
+            </div>
+            <nav class="te-segments" id="tagging-desktop-segments" aria-label="Tagging steps"></nav>
+            <details class="quiz-mobile-jump">
+              <summary class="btn quiz-quiet">Jump to step {{ icon('chevron') }}</summary>
+              <div class="quiz-mobile-segment-selector" id="tagging-mobile-segment-wrap">
+                <label for="tagging-mobile-segment-select" id="tagging-mobile-segment-label">Step</label>
+                <select class="form-select" id="tagging-mobile-segment-select"></select>
+              </div>
+            </details>
+            <section class="quiz-section" aria-labelledby="tagging-quiz-selected-title">
+              <div class="quiz-inline-heading">
+                <h3 id="tagging-quiz-selected-title">Selected tags</h3>
+                <span class="quiz-meta" id="tagging-quiz-selected-count"></span>
+                {{ help('Explain selected tags', 'Each tag appears once, under the category it was added from. Select a chip here to remove it.') }}
+              </div>
+              <div class="quiz-selected-list" id="tagging-quiz-selected"></div>
+            </section>
+            <div class="quiz-tag-stack">
+              <section class="quiz-tag-panel quiz-recommend-panel" aria-labelledby="tagging-quiz-recommended-title">
+                <div class="quiz-recommend-head">
+                  <div>
+                    <div class="quiz-inline-heading">
+                      <h3 id="tagging-quiz-recommended-title">Recommended tags</h3>
+                      {{ help('Explain recommendation sources', 'A recommendation can appear in several categories. Selecting or removing any copy updates all copies. The category you click determines where it appears in Selected tags.') }}
+                    </div>
+                    <div class="quiz-meta" id="tagging-quiz-recommend-count"></div>
+                  </div>
+                  <div class="quiz-search-wrap">
+                    {{ icon('search') }}
+                    <input type="text" id="tagging-quiz-search" aria-label="Search recommendation tags" placeholder="Search recommendation tags">
+                    <button type="button" class="btn quiz-icon-button" id="tagging-quiz-search-clear" aria-label="Clear recommendation search" data-quiz-tip="Clear search" hidden>{{ icon('close') }}</button>
+                  </div>
+                </div>
+                <div class="quiz-recommended-list" id="tagging-quiz-recommended"></div>
+              </section>
+              <div class="quiz-context-row d-none" id="tagging-context-row" aria-live="polite">
+                <span class="small text-muted me-1">Image-assisted · Review before adding</span>
+                <span id="tagging-context-chips" class="d-flex flex-wrap gap-1"></span>
+              </div>
+              <section class="quiz-manual-box" id="tagging-quiz-manual-box" aria-labelledby="tagging-quiz-manual-title">
+                <div class="quiz-manual-heading">
+                  <div class="quiz-inline-heading">
+                    <h3 id="tagging-quiz-manual-title">Manual tags</h3>
+                    {{ help('Explain manual tags', '', 'tagging-quiz-manual-help') }}
+                  </div>
+                  <span class="quiz-meta quiz-manual-scope">Target: <strong>Current image only</strong></span>
+                </div>
+                <div class="quiz-manual-row">
+                  <div class="quiz-manual-actions" role="group" aria-label="Manual tag actions">
+                    <div class="quiz-manual-icon-actions">
+                      {{ utility('tagging-quiz-manual-apply', 'Add tags', 'plus', 'quiz-accent') }}
+                      {{ utility('tagging-quiz-manual-clear', 'Clear input', 'retry', 'quiz-clear') }}
+                    </div>
+                    <button type="button" class="btn quiz-quiet" id="tagging-quiz-manual-apply-all" aria-expanded="false" aria-controls="tagging-quiz-manual-confirm" data-quiz-tip="Preview adding these tags to this step across all available session drafts.">Apply to all</button>
+                    <button type="button" class="btn quiz-quiet d-none" id="tagging-quiz-manual-undo">Undo bulk apply</button>
+                  </div>
+                  <textarea class="form-control" id="tagging-quiz-manual" aria-labelledby="tagging-quiz-manual-title" data-tag-suggestion-section="manual_tags" rows="2" placeholder="e.g. long hair, blue eyes"></textarea>
+                </div>
+                <section class="quiz-manual-confirm d-none" id="tagging-quiz-manual-confirm" aria-labelledby="tagging-quiz-bulk-title">
+                  <h3 id="tagging-quiz-bulk-title">Confirm bulk apply</h3>
+                  <div id="tagging-quiz-bulk-scope"></div>
+                  <div class="quiz-manual-confirm-tags small monospace" id="tagging-quiz-manual-confirm-tags"></div>
+                  <details id="tagging-quiz-bulk-targets">
+                    <summary><span id="tagging-quiz-manual-confirm-count">0</span> affected images</summary>
+                    <ul id="tagging-quiz-bulk-files"></ul>
+                  </details>
+                  <p class="quiz-meta mb-0">Updates session drafts only. Caption files stay untouched. You can undo these draft additions.</p>
+                  <div class="quiz-manual-confirm-actions">
+                    <button type="button" class="btn quiz-quiet" id="tagging-quiz-manual-confirm-cancel">Cancel</button>
+                    <button type="button" class="btn btn-warning" id="tagging-quiz-manual-confirm-apply">Apply to drafts</button>
+                  </div>
+                </section>
+                <div class="quiz-manual-status" id="tagging-quiz-manual-status" role="status" aria-live="polite"></div>
+              </section>
+              <div class="quiz-tag-panel" id="tagging-quiz-glossary-panel">
+                <div class="quiz-tag-panel-head">
+                  <div class="quiz-tag-panel-title" id="tagging-quiz-glossary-title">Glossarium Tags</div>
+                  <div class="quiz-glossary-actions">
+                    <button type="button" class="btn btn-sm btn-outline-info" id="tagging-quiz-glossary-resync">Resync</button>
+                    <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-glossary-open">Open Glossary</button>
+                  </div>
+                </div>
+                <div class="quiz-glossary-controls">
+                  <input type="text" class="form-control form-control-sm" id="tagging-quiz-glossary-search" aria-label="Search glossary tags" placeholder="Search glossary tags">
+                  <select class="form-select form-select-sm" id="tagging-quiz-glossary-filter" aria-label="Filter glossary tags"></select>
+                  <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-glossary-clear">Clear</button>
+                </div>
+                <div class="quiz-glossary-list" id="tagging-quiz-glossary-list"></div>
+                <div class="quiz-glossary-results-footer">
+                  <span class="small text-muted" id="tagging-quiz-glossary-count" role="status"></span>
+                  <button type="button" class="btn btn-sm btn-outline-info" id="tagging-quiz-glossary-more">Browse all</button>
+                </div>
+                <div class="small text-muted" id="tagging-quiz-glossary-feedback" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer quiz-mobile-footer">
+          <div class="quiz-mobile-segment-actions" aria-label="Step navigation">
+            <button type="button" class="btn" id="tagging-mobile-prev-segment" disabled>Previous step</button>
+            <button type="button" class="btn" id="tagging-mobile-next-segment" disabled>Next step</button>
+          </div>
+          <div class="alert alert-danger d-none" id="tagging-mobile-feedback" role="alert"></div>
+          <div class="small" id="tagging-mobile-save-status" role="status" aria-live="polite"></div>
+          <div class="small text-muted" id="tagging-mobile-save-hint"></div>
+          <div class="quiz-mobile-primary-actions">
+            <button type="button" class="btn quiz-accent" id="tagging-mobile-prev-image">Previous image</button>
+            <button type="button" class="btn btn-primary" id="tagging-mobile-save-image">Save &amp; Next Image</button>
+          </div>
+          <div class="quiz-mobile-utility-actions">
+            <button type="button" class="btn btn-outline-light quiz-mobile-more-trigger" id="tagging-mobile-more-trigger" aria-label="More Guided Tagging actions" aria-expanded="false" aria-controls="tagging-mobile-more-sheet">More</button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+          <div class="quiz-mobile-more-sheet" id="tagging-mobile-more-sheet" role="region" aria-labelledby="tagging-mobile-more-title" hidden>
+            <div class="quiz-mobile-more-head"><h6 id="tagging-mobile-more-title">More actions</h6><button type="button" class="btn-close btn-close-white" id="tagging-mobile-more-close" aria-label="Close more actions"></button></div>
+            <div class="quiz-mobile-more-actions">
+              <button type="button" class="btn btn-outline-info" id="tagging-mobile-later">Continue Later</button>
+              <button type="button" class="btn btn-outline-light" id="tagging-mobile-overview">Session Overview</button>
+              <button type="button" class="btn quiz-recovery" id="tagging-mobile-retry-draft" hidden>Retry draft save</button>
+              <button type="button" class="btn quiz-recovery" id="tagging-mobile-retry">Retry Guided Tagging</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer quiz-desktop-footer">
+        <button type="button" class="btn quiz-accent" id="tagging-quiz-prev-image">Previous image</button>
+        <div class="te-save-summary" id="tagging-quiz-save-summary">
+          <span class="quiz-save-indicator" aria-hidden="true"></span>
+          <div role="status" aria-live="polite">
+            <div id="tagging-quiz-save-hint"></div>
+            <div class="te-save-status" id="tagging-caption-status">Caption not saved</div>
+          </div>
+        </div>
+        <div class="quiz-footer-actions">
+          <details class="quiz-desktop-more"><summary class="btn quiz-quiet">More {{ icon('chevron') }}</summary></details>
+          <div class="quiz-session-actions" id="tagging-quiz-session-actions">
+            <button type="button" class="btn quiz-quiet" id="tagging-quiz-continue-later">{{ icon('clock') }} Continue later</button>
+            <button type="button" class="btn quiz-quiet" id="tagging-quiz-open-overview">{{ icon('list') }} Session overview</button>
+            <button type="button" class="btn quiz-recovery" id="tagging-quiz-retry-draft" hidden>{{ icon('retry') }} Retry draft save</button>
+            <button type="button" class="btn quiz-recovery d-none" id="tagging-quiz-retry-guided">{{ icon('retry') }} Retry Guided Tagging</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="tagging-quiz-save-image" aria-describedby="tagging-quiz-save-hint">Save &amp; Next Image</button>
+        </div>
+      </div>
+      <div class="quiz-notification" id="tagging-quiz-notification" role="status"></div>
+    </div>
+  </div>
+</div>

@@ -354,7 +354,9 @@ Watch out:
 #### Dataset Tag Editor
 - Open **Tag Editor** directly from the tool rail or Home. One workspace keeps Guided Tagging, Dataset Browser, staging, batch edits, and export together. Project Setup appears until the project is ready, then remains available on demand.
 - Project Root is a project-specific path. Other tools keep separate dataset, source, and output paths. Once a project is selected, its existing `dataset/` can be offered to dataset tools.
-- Guided Tagging shows the complete caption across segments. **Draft saved · captions unchanged** refers to session progress; **Caption saved: … .txt** confirms a file write. Close waits for pending draft saves and stays open if they fail.
+- Guided Tagging shows the complete caption across steps, with controls to expand or copy it. The footer reports progress and save status for the current image. **Caption saved: … .txt** appears briefly after the file write. Close waits for pending draft saves. If saving fails, **Retry draft save** is available in the desktop footer or under **More** on narrow screens.
+- In Guided Tagging, glossary results add/remove tags directly in the current step. Search covers the complete loaded glossary; **Browse all** and **Show more** expand the compact result grid. Selected tags in another step remain owned by that step.
+- Typing manual tags updates the session draft and preview. The plus button (**Add tags**) moves those tags into the current image's selection. The reset button (**Clear input**) clears the manual draft. **Apply to all** previews the affected session drafts before confirmation. Its additions can be undone. **Save & Next Image** or **Save & Finish** writes the current image's caption after all guided steps are resolved. In Free Tagging, saving appends new tags after the retained caption tags.
 - Moving selected dataset images to `_temp` or another folder first shows image/caption counts, missing captions, destination, and name conflicts. Existing sidecars move with images.
 How to use:
 - Fill **Project Root**, the parent folder that contains `database/`, `dataset/`, `dataset/_temp`, and `prompt.txt`.
@@ -377,7 +379,7 @@ Guided Tagging Flow:
 - The flow stores session state in `dataset/_temp/tagging_session.json`.
 - Final output remains normal sidecar `.txt` caption files.
 - On desktop, the original neo panel organization keeps Selected / Preselected tags, Recommendations, Manual Tags, and Glossary directly accessible beside the image. Segment buttons and Previous/Next segment controls stay together; **Previous image** and **Save & Next** occupy the bottom action area. Pending manual tags stay in their original segment. The complete caption remains under the image with **Show all tags** for long captions.
-- On mobile, the bottom dock opens tagging, Dataset Browser, Dataset Workspace, and ZIP export. Guided Tagging keeps the image visible above a scrollable tag workspace, with separate segment and image navigation, Save & Next, and Close at the bottom. **More** opens the optional segment picker, image controls, and session actions. Save errors appear beside Save & Next.
+- On mobile, the bottom dock opens tagging, Dataset Browser, Dataset Workspace, and ZIP export. Guided Tagging keeps the image visible above a scrollable tag workspace. The image toolbar handles zoom, **Jump to step** opens the step picker, and **More** holds session actions. Save errors appear next to the save action.
 - Recommendation chips can repeat when the same tag comes from different mapped cheat-sheet groups, but selecting any copy adds one caption tag and hides the matching copies for that image.
 - Manual tagging supports caption chips, autocomplete, glossary quick pick, keyboard shortcuts, and optional image preview inside the cheat-sheet overlay.
 - Danbooru-aware autocomplete uses the local catalog under `data/tag_catalog/`; typing does not call Danbooru.
@@ -664,10 +666,10 @@ mytrigger, closed eyes, hair ornament, smile, upper body
 - You can drag a folder into many path boxes to paste its path.
 - Back up important data before bulk operations.
 
-### Tag Editor batch workspace
+### Tag Editor staging workspace
 
-The Dataset Browser reads `dataset/`, excluding `dataset/_temp/`. Choose **Open Batch
-Workspace** to browse staging alongside it, or stage selected images to open it
+The Dataset Browser reads `dataset/`, excluding `dataset/_temp/`. Choose **Workspace**
+beside Refresh to show the **Staging Workspace**, or stage selected images to open it
 automatically. Hiding the panel leaves staged files untouched. Resize the divider by
 dragging or using arrow keys; double-click or Home restores the balanced layout.
 
@@ -677,7 +679,9 @@ Return All returns staged pairs to matching dataset folders. The separate datase
 maintenance command can flatten subfolder files into dataset root explicitly.
 
 Tag Explorer scans staged captions. Select tags, choose an operation, and use
-**Preview Changes** before **Apply to staged captions**. Preview writes no captions
+**Preview Changes** before **Apply to N captions**. The target count uses paired caption
+files, including empty captions. Add Tags offers caption creation with confirmation
+when all staged images lack sidecars. Preview writes no captions
 or backups and provides no rollback. Manual input pauses automatic selection sync;
 **Sync to Tags** resumes it. Export ZIP excludes everything under `_temp/`, including
 staged images, and includes other files under `dataset/`.
@@ -685,3 +689,10 @@ staged images, and includes other files under `dataset/`.
 Guided Tagging locks future steps until each current step has tags or is explicitly
 marked **Not Applicable**. Completed steps can be revisited without clearing later
 choices. **Save & Next** writes captions after all guided steps are resolved.
+
+The launcher counts confirmed caption writes separately from saved session drafts.
+Autosuggest shows model availability, inspection phase, actual image progress and
+cancellation. **Balanced** sensitivity keeps the existing `normal` behavior. Model
+download or inspection failures do not block manual tagging. Filename/caption filters
+work on loaded images; **Select visible** retains selections outside the current filter.
+Export includes all dataset subfolders, even when the browser's Recursive option is off.

@@ -27,7 +27,13 @@ for rel in ['a','b','nested/c','nested/d','_temp/staged']:
   try{
     const page=await browser.newPage({viewport:{width:1440,height:900}});page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(30000);
     page.on('pageerror',e=>errors.push(e.message));page.on('dialog',dialog=>dialog.accept());
-    await page.route('**/*',route=>['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
+    await page.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      if(!['127.0.0.1','localhost'].includes(url.hostname))return route.abort();
+      if(url.pathname.startsWith('/api/danbooru/'))return route.fulfill({json:{ok:true,summaries:{},suggestions:[]}});
+      if(url.pathname.startsWith('/api/tagging-quiz/suggestions/'))return route.fulfill({json:{ok:true,entry:null}});
+      return route.continue();
+    });
     const base=process.env.BATCHBENCH_URL||'http://127.0.0.1:5091';
     const post=async(url,data)=>{const result=await(await page.request.post(base+url,{data})).json();assert.ok(result.ok,JSON.stringify(result));return result;};
     await page.goto(base+'/?tab=tags',{waitUntil:'domcontentloaded'});await page.locator('#te-project-state').waitFor();
@@ -35,7 +41,7 @@ for rel in ['a','b','nested/c','nested/d','_temp/staged']:
     await page.waitForFunction(()=>document.querySelector('#te-project-state').textContent==='Editor Ready');
     await page.waitForFunction(()=>document.querySelectorAll('#gallery-grid .gallery-card').length===4);
     assert.equal(await page.locator('#tag-editor-sidebar').isVisible(),false);
-    await page.waitForFunction(()=>document.querySelector('#te-workspace-toggle').textContent.includes('1 staged'));
+    await page.waitForFunction(()=>document.querySelector('#te-staged-count').textContent==='1');
     await page.locator('#bb-rail-toggle').click(); // Use the workspace's available desktop width.
     await page.locator('#te-workspace-toggle').click();await page.locator('.te-temp-card').waitFor();
     assert.equal(await page.locator('#tagviz-cloud .tag-chip').count(),40);
@@ -65,7 +71,7 @@ for rel in ['a','b','nested/c','nested/d','_temp/staged']:
     const handle=await page.locator('#te-resize').boundingBox();await page.mouse.move(handle.x+10,handle.y+30);await page.mouse.down();await page.mouse.move(handle.x+70,handle.y+30);await page.mouse.up();
     assert.ok(Number(await page.locator('#te-resize').getAttribute('aria-valuenow'))>55);
     await page.locator('#te-resize').dblclick();assert.equal(await page.locator('#te-resize').getAttribute('aria-valuenow'),'55');
-    for(const width of [1920,1440,1024,768,375]){
+    for(const width of [1920,1440,1366,1024,768,390,375]){
       await page.setViewportSize({width,height:900});await page.evaluate(()=>scrollTo(0,0));
       await page.screenshot({path:path.join(artifacts,`workspace-${width}.png`),fullPage:true});
       const result=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,source:document.querySelector('.gallery-section').getBoundingClientRect().toJSON(),temp:document.querySelector('.workdir-panel').getBoundingClientRect().toJSON()}));
@@ -136,12 +142,12 @@ for rel in ['a','b','nested/c','nested/d','_temp/staged']:
     // Start a ten-step session through the ordinary setup API.
     const settings=await(await page.request.get(base+'/api/tagging-quiz/settings')).json();
     const segments=settings.settings.segments;
-    const started=await post('/api/tagging-quiz/session/start',{project_root:root,image_exts:['.png'],mapping_rows:[...segments.map(s=>({left_sections:[],right_segment:s.id})),...['fixture_detail_a','fixture_detail_b','fixture_detail_c'].map(id=>({left_sections:[id],right_segment:id}))],recommendations:Object.fromEntries(segments.map(s=>[s.id,['long hair','blue eyes']])),session_defaults:{}});
+    const started=await post('/api/tagging-quiz/session/start',{project_root:root,image_exts:['.png'],mapping_rows:[...segments.map(s=>({left_sections:[],right_segment:s.id})),...['fixture_detail_a','fixture_detail_b','fixture_detail_c'].map(id=>({left_sections:[id],right_segment:id}))],recommendations:Object.fromEntries(segments.map(s=>[s.id,s.tags?.length?s.tags:['long hair','blue eyes']])),session_defaults:{}});
     await page.locator('#tagging-quiz-start').click();await page.locator('#tagging-quiz-modal.show').waitFor();
     const nodes=page.locator('#tagging-desktop-segments button');assert.equal(started.session.quiz_segments.length,10);
     const firstName=await page.locator('#tagging-quiz-image-name').innerText();
     await nodes.nth(9).dispatchEvent('click');assert.equal(await nodes.nth(0).getAttribute('aria-current'),'step');
-    await page.locator('#tagging-quiz-save-image').click();assert.equal(await page.locator('#tagging-quiz-image-name').innerText(),firstName);
+    assert.equal(await page.locator('#tagging-quiz-save-image').isEnabled(),false);assert.equal(await page.locator('#tagging-quiz-image-name').innerText(),firstName);
     // Not Applicable resolves each current step explicitly; revisiting retains later choices.
     const resolveStep=async i=>{
       if(await page.locator('#tagging-quiz-skip').isEnabled())await page.locator('#tagging-quiz-skip').click();
@@ -176,6 +182,6 @@ for rel in ['a','b','nested/c','nested/d','_temp/staged']:
     assert.notEqual(await page.locator('#tagging-quiz-image-name').innerText(),firstName);
     assert.equal(errors.length,0,errors.join('\n'));
     fs.writeFileSync(path.join(artifacts,'layout-results.json'),JSON.stringify(geometry,null,2));
-    console.log('Passed: split browsers, staging/return, nested pairs, resizing, explorer, autosync, four batch modes, preview, export, guided locking/revisit/save/resume, five viewport widths.');
+    console.log('Passed: split browsers, staging/return, nested pairs, resizing, explorer, autosync, four batch modes, preview, export, guided locking/revisit/save/resume, seven workspace widths and five guided widths.');
   } finally {await browser.close();fs.rmSync(root,{recursive:true,force:true});}
 })().catch(err=>{console.error(err);process.exitCode=1;});

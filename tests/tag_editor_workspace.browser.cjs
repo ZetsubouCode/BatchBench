@@ -135,7 +135,7 @@ for i in range(4):
     await page.locator('#tagging-quiz-manual-apply').click();
     await page.waitForFunction(() => document.querySelector('#tagging-quiz-autosave').textContent.includes('Draft saved'));
     assert.equal(fs.readFileSync(path.join(root, first.replace(/\.png$/,'.txt')),'utf8'),original,'draft must not write caption');
-    assert.ok((await page.locator('#tagging-caption-status').innerText()).includes('unsaved'));
+    assert.match(await page.locator('#tagging-caption-status').innerText(),/Draft saved · Caption not written/);
     assert.equal(await page.locator('#tagging-quiz-selected button').filter({hasText:'custom tag'}).count(),1);
     await page.locator('#tagging-quiz-selected button').filter({hasText:'another tag'}).focus();
     await page.locator('#tagging-quiz-selected button').filter({hasText:'another tag'}).press('Enter');

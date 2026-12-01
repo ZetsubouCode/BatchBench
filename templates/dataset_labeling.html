@@ -330,81 +330,18 @@
   .quiz-chip { display:inline-flex; align-items:center; gap:.25rem; border:1px solid #375f78; border-radius:999px; background:#102536; color:#d9efff; padding:.18rem .5rem; margin:.12rem; font-size:.8rem; cursor:pointer; }
   .quiz-chip.selected { border-color:#5ab46f; background:#173322; color:#e8fff0; }
   .quiz-chip.default { border-color:#b78a2d; background:#251c08; color:#ffe8b8; }
-  .quiz-chip.segmented { background:var(--quiz-seg-bg, #173322); border-color:var(--quiz-seg-border, #5ab46f); color:var(--quiz-seg-text, #f6fff8); }
   .quiz-chip.sourced { background:var(--quiz-source-bg, #102536); border-color:var(--quiz-source-border, #375f78); color:var(--quiz-source-text, #d9efff); }
   .quiz-chip-source-label { border:1px solid var(--quiz-source-border, #8ed8ff); border-radius:999px; background:rgba(0,0,0,.18); color:var(--quiz-source-text, #d9efff); font-size:.62rem; line-height:1; padding:.14rem .32rem; max-width:9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .quiz-seg-dot { width:.62rem; height:.62rem; border-radius:999px; flex:0 0 auto; background:var(--quiz-seg-border, #8ed8ff); box-shadow:0 0 0 1px rgba(255,255,255,.22), 0 0 0 3px var(--quiz-seg-bg, rgba(142,216,255,.16)); }
-  .quiz-chip-remove { display:inline-flex; align-items:center; justify-content:center; width:1rem; height:1rem; border-radius:999px; background:rgba(255,255,255,.12); color:#d7ffe2; font-size:.72rem; line-height:1; margin-left:.12rem; }
-  .quiz-fullscreen-dialog { width:min(1780px, calc(100vw - 1rem)); max-width:none; height:calc(100vh - 1rem); height:calc(100dvh - 1rem); margin:.5rem auto; }
-  .quiz-fullscreen-dialog .modal-content { height:100%; max-height:none; }
-  .quiz-fullscreen-dialog .modal-header { position:relative; padding-right:3.25rem; }
-  .quiz-fullscreen-dialog .modal-body { overflow:auto; }
-  .quiz-workspace-grid { display:grid; grid-template-columns:minmax(360px,.82fr) minmax(560px,1.18fr); gap:1rem; align-items:start; }
-  .quiz-image-stage { min-height:58vh; border:0; border-radius:0; background:transparent; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; }
-  .quiz-complete-caption { border-top:1px solid var(--bb-border); padding:.55rem .25rem; max-height:8rem; overflow:auto; }
-  .quiz-complete-caption-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
-  .quiz-complete-caption-toggle { display:none; border:0; padding:.2rem .15rem; background:transparent; color:var(--bb-link); font-size:.8rem; font-weight:600; white-space:nowrap; cursor:pointer; }
-  .quiz-complete-caption-toggle:hover, .quiz-complete-caption-toggle:focus-visible { color:var(--bb-link-hover); }
-  .quiz-complete-caption-toggle::after { content:""; display:inline-block; width:.38rem; height:.38rem; margin:0 .15rem .14rem .45rem; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg); transition:transform .16s ease; }
-  .quiz-complete-caption.is-expanded .quiz-complete-caption-toggle::after { transform:rotate(225deg); }
-  .quiz-complete-caption-tags { font-size:.82rem; line-height:1.45; overflow-wrap:anywhere; }
-  .quiz-desktop-more { position:relative; }
-  .quiz-desktop-more summary { cursor:pointer; list-style:none; padding:.4rem .7rem; border:1px solid var(--bb-border); border-radius:.35rem; }
-  .quiz-desktop-more-menu { position:absolute;bottom:calc(100% + .3rem);right:0;z-index:5;display:grid;gap:.3rem;width:13rem;padding:.5rem;border:1px solid var(--bb-border);border-radius:.4rem;background:var(--bb-card);box-shadow:0 .5rem 1.25rem rgba(0,0,0,.3); }
   .quiz-image-stage img { max-width:100%; max-height:72vh; object-fit:contain; cursor:zoom-in; transform-origin:center; transition:transform .12s ease, filter .12s ease; user-select:none; }
-  @media (min-width:992px){
-    .quiz-image-stage{min-height:0;height:max(240px, calc(100dvh - 21rem));border:1px solid var(--bb-border);border-radius:.5rem;background:#131d29;transition:border-color .16s ease}
-    .quiz-image-stage:hover{border-color:#4f8fb1}
-    .quiz-image-stage img{max-height:100%}
-    .quiz-complete-caption{max-height:none;overflow:visible}
-    .quiz-complete-caption-toggle:not([hidden]){display:inline-flex;align-items:center}
-    .quiz-complete-caption:not(.is-expanded) .quiz-complete-caption-tags{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .quiz-complete-caption:not(.is-expanded) #tagging-quiz-prior-decisions{display:none}
-  }
-  @media (prefers-reduced-motion:reduce){.quiz-complete-caption-toggle::after,.quiz-image-stage{transition:none}}
   .quiz-image-stage.is-quiz-zoomed img { cursor:zoom-out; }
   .quiz-image-stage.is-quiz-pannable img { cursor:grab; }
   .quiz-image-stage.is-quiz-panning img { cursor:grabbing; transition:none; }
   .quiz-image-stage:fullscreen { width:100vw; height:100vh; border:0; border-radius:0; background:#020611; }
   .quiz-image-stage:fullscreen img { max-width:100vw; max-height:100vh; }
-  .quiz-close-btn { position:absolute; right:1rem; top:50%; transform:translateY(-50%); opacity:.82; }
-  .quiz-close-btn:hover { opacity:1; }
-  .quiz-progress-line { --quiz-progress-pct:0%; --quiz-progress-color:#5a748e; --quiz-progress-soft:rgba(90,116,142,.16); --quiz-progress-glow:rgba(90,116,142,.18); display:flex; flex-wrap:wrap; gap:.45rem; color:var(--bb-muted); font-size:.82rem; }
-  .quiz-progress-line span { display:inline-flex; align-items:center; }
-  .quiz-progress-line span + span::before { content:""; width:.28rem; height:.28rem; border-radius:999px; background:#607991; margin-right:.45rem; }
-  .quiz-progress-line .quiz-progress-meter { flex:1 1 100%; gap:.55rem; color:#dbe8ff; }
-  .quiz-progress-line .quiz-progress-meter::before { display:none; }
-  .quiz-progress-line .quiz-progress-meter span + span::before { display:none; }
-  .quiz-progress-track { position:relative; width:min(280px, 36vw); min-width:150px; height:.42rem; border:1px solid #31445c; border-radius:999px; background:linear-gradient(90deg, rgba(20,31,46,.9), var(--quiz-progress-soft)); overflow:hidden; }
-  .quiz-progress-fill { display:block; width:var(--quiz-progress-pct); height:100%; border-radius:inherit; background:var(--bb-primary); }
-  .quiz-progress-percent { min-width:3.3rem; color:#f3f8ff; font-weight:700; }
-  .quiz-selected-list, .quiz-recommended-list { display:flex; flex-wrap:wrap; align-content:flex-start; gap:.25rem; max-height:180px; overflow:auto; border:1px solid var(--bb-border); border-radius:.45rem; padding:.45rem; background:rgba(0,0,0,.12); }
-  .quiz-recommended-list { min-height:116px; max-height:320px; }
   .quiz-context-row { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem; min-height:1.7rem; }
   .quiz-context-chip { border:1px solid #4b6f8d; border-radius:999px; background:#102336; color:#dceeff; padding:.18rem .52rem; font-size:.76rem; }
-  .quiz-segment-legend { display:flex; flex-wrap:wrap; gap:.35rem .65rem; margin-top:.42rem; color:#d8e6f2; font-size:.75rem; }
-  .quiz-segment-legend-item { display:inline-flex; align-items:center; gap:.32rem; min-width:0; }
-  .quiz-segment-mode-badge { border:1px solid #4b6f8d; border-radius:999px; background:#102336; color:#dceeff; font-size:.72rem; line-height:1.2; padding:.16rem .48rem; }
-  .quiz-segment-mode-badge.is-single { border-color:#d8a23d; background:#2a1d08; color:#ffe8b8; }
-  .quiz-segment-mode-badge.is-free { border-color:#a8bacd; background:#252d38; color:#f4f9ff; }
-  .quiz-tag-stack { display:flex; flex-direction:column; gap:.75rem; }
-  .quiz-segment-banner { border:1px solid #7a9cd8; border-radius:.7rem; background:#12264a; padding:.75rem .85rem; box-shadow:0 0 0 1px rgba(122,156,216,.22), 0 12px 28px rgba(0,0,0,.22); }
-  .quiz-segment-banner-label { font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:#a9c7ff; margin-bottom:.1rem; }
-  .quiz-segment-banner-title { font-size:1.55rem; line-height:1.15; font-weight:700; color:#f4f8ff; }
-  .quiz-tag-panel { border:1px solid var(--bb-border); border-radius:.55rem; background:rgba(6,14,25,.72); padding:.65rem; }
   .quiz-tag-panel-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:.45rem; }
   .quiz-tag-panel-title { font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--bb-muted); }
-  .quiz-manual-box { border:1px solid #315f7a; border-radius:.55rem; background:#071624; padding:.55rem; }
-  .quiz-manual-box textarea { min-height:104px; resize:vertical; background:#081827; border-color:#315f7a; color:#eaf7ff; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, "Courier New", monospace; }
-  .quiz-tag-panel input:disabled { background:#102032; border-color:#456680; color:#dceeff; opacity:1; }
-  .quiz-tag-panel input:disabled::placeholder { color:#dceeff; opacity:1; }
-  .quiz-manual-apply-all { display:flex; align-items:center; gap:.45rem; color:var(--bb-text); font-size:.82rem; margin-top:.45rem; }
-  .quiz-manual-apply-all .form-check-input { margin-top:0; }
-  .quiz-manual-confirm { border:1px solid #8a6b22; border-radius:.45rem; background:#211806; padding:.6rem; margin-top:.55rem; color:#ffe8b8; }
-  .quiz-manual-confirm-tags { color:#fff3d0; overflow-wrap:anywhere; }
-  .quiz-manual-confirm-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.35rem; margin-top:.5rem; }
-  .quiz-manual-actions { display:flex; gap:.35rem; flex-wrap:wrap; justify-content:flex-end; margin-top:.45rem; }
-  .quiz-manual-status { min-height:1.15rem; color:var(--bb-muted); font-size:.82rem; }
   .quiz-glossary-controls { display:grid; grid-template-columns:minmax(180px,1fr) minmax(150px,220px) auto; gap:.4rem; margin-bottom:.45rem; }
   .quiz-glossary-actions { display:flex; flex-wrap:wrap; gap:.35rem; justify-content:flex-end; }
   .quiz-glossary-list { display:flex; flex-wrap:wrap; gap:.3rem; max-height:180px; overflow:auto; border:1px solid var(--bb-border); border-radius:.45rem; padding:.45rem; background:rgba(0,0,0,.12); }
@@ -430,7 +367,6 @@
   .tagging-quiz-key-combo { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.2rem; }
   .tagging-quiz-key-plus { color:#a9bfeb; font-size:.74rem; }
   @media (max-width: 991.98px) {
-    .quiz-workspace-grid { grid-template-columns:1fr; }
     .quiz-glossary-controls { grid-template-columns:1fr; }
     .quiz-overview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .tagging-quiz-hotkeys { margin-left:0; }
@@ -637,6 +573,7 @@
   }
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dataset_tag_editor_workspace.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/guided_tagging.css') }}">
 
 <div class="tag-editor-layout" id="tag-editor-layout">
   <div class="tag-editor-form">
@@ -688,26 +625,33 @@
               <div class="small text-muted">Main workflow: review one image at a time, then save normal caption .txt files.</div>
             </div>
             <div class="tagging-quiz-actions">
-              <button type="button" class="btn btn-sm btn-info" id="tagging-quiz-start">Start Tagging</button>
+              <button type="button" class="btn btn-sm btn-primary" id="tagging-quiz-start">Start Tagging</button>
               <button type="button" class="btn btn-sm btn-outline-warning d-none" id="tagging-quiz-continue">Continue</button>
               <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-setup">Tagging Setup</button>
               <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-overview">Session Overview</button>
             </div>
           </div>
-          <div class="tagging-quiz-status mt-2" id="tagging-quiz-status">No active guided tagging session loaded.</div>
-          <details class="te-assist"><summary>Autosuggest · optional model inspection</summary>
-          <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-            <select class="form-select form-select-sm" id="tagging-context-model" style="max-width:230px" aria-label="Context suggestion model"></select>
-            <select class="form-select form-select-sm" id="tagging-context-sensitivity" style="max-width:150px" aria-label="Suggestion sensitivity">
+          <div class="tagging-quiz-status mt-2" id="tagging-quiz-status" role="status">No active guided tagging session loaded.</div>
+          <progress class="te-session-progress" id="te-session-progress" max="1" value="0" aria-label="Confirmed caption writes" hidden></progress>
+          <details class="te-assist"><summary><span>Autosuggest</span><span class="te-badge" id="te-assist-state" role="status">Not inspected</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+          <div class="te-assist-config">
+            <label for="tagging-context-model">Model
+            <select class="form-select form-select-sm" id="tagging-context-model" aria-describedby="te-model-state"></select></label>
+            <label for="tagging-context-sensitivity">Sensitivity
+            <select class="form-select form-select-sm" id="tagging-context-sensitivity">
               <option value="conservative">Conservative</option>
-              <option value="normal" selected>Normal</option>
+              <option value="normal" selected>Balanced</option>
               <option value="broad">Broad</option>
-            </select>
-            <button type="button" class="btn btn-sm btn-outline-info" id="tagging-context-inspect">Inspect Dataset</button>
+            </select></label>
+            <span id="te-model-state" class="te-badge">Checking models</span>
             <button type="button" class="btn btn-sm btn-outline-light" id="tagging-context-download">Download Model</button>
-            <button type="button" class="btn btn-sm btn-outline-warning d-none" id="tagging-context-cancel">Cancel</button>
-            <span class="small text-muted" id="tagging-context-status">Suggestions not generated</span>
           </div>
+          <div class="te-assist-action">
+            <button type="button" class="btn btn-sm btn-outline-info" id="tagging-context-inspect" aria-describedby="tagging-context-status" disabled>Inspect Dataset</button>
+            <button type="button" class="btn btn-sm btn-outline-warning d-none" id="tagging-context-cancel">Cancel</button>
+            <span class="small text-muted" id="tagging-context-status" role="status">Optional inspection. Manual tagging is always available.</span>
+          </div>
+          <progress class="te-session-progress" id="te-inspect-progress" max="1" value="0" aria-label="Inspected images" hidden></progress>
           </details>
           <div class="tagging-quiz-resume mt-2 d-none" id="tagging-quiz-resume-banner"></div>
         </div>
@@ -907,7 +851,7 @@
           <div class="gallery-selection-toolbar mt-2">
             <button type="button" class="btn btn-sm btn-outline-light gallery-selection-toggle" id="gallery-select-toggle">Select All</button>
             <button type="button" class="btn btn-sm btn-outline-light" id="gallery-send-selected-mobile" disabled>Stage selected in _temp</button>
-            <span class="gallery-selection-count" id="gallery-selection-count">0 selected</span>
+            <span class="gallery-selection-count" id="gallery-selection-count" role="status">0 selected</span>
             <span class="gallery-selection-note">Drag selected cards to any folder in Dataset Workspace.</span>
           </div>
           <div class="gallery-cheatsheet mt-3">
@@ -923,8 +867,8 @@
             <div class="gallery-cheatsheet-trigger" id="gallery-cheatsheet-trigger">Trigger word not detected.</div>
             <div class="gallery-cheatsheet-sections" id="gallery-cheatsheet-sections"></div>
           </div>
-          <div class="gallery-drop mt-3" id="gallery-drop" data-bs-toggle="tooltip" data-bs-title="Drop files here to copy into dataset/">
-            Drop files here, or <span class="text-decoration-underline">click to select</span> for dataset/
+          <div class="gallery-drop mt-3" id="gallery-drop" role="button" tabindex="0" aria-label="Add images to dataset" data-bs-toggle="tooltip" data-bs-title="Drop files here to copy into dataset/">
+            <i class="bi bi-upload" aria-hidden="true"></i> Add images to dataset · drop files or <span class="text-decoration-underline">choose files</span>
             <input type="file" id="gallery-upload-input" multiple class="d-none">
           </div>
           <div class="gallery-status mt-2" id="gallery-status"></div>
@@ -966,7 +910,6 @@
           </div>
           <div>
             <div id="mode-banner" class="mode-banner mb-2">
-              <strong>Mode help:</strong>
               <span id="mode-desc">Select a mode to continue.</span>
             </div>
             <label class="form-label" for="tags">Tags / mapping</label>
@@ -1023,7 +966,7 @@
           <div id="tags-warning-msg"></div>
           <div class="mt-2 d-flex gap-2 flex-wrap" id="tags-warning-actions"></div>
         </div>
-        <div class="small text-muted" id="tags-status" style="min-height:1.25rem;"></div>
+        <div class="small text-muted" id="tags-status" role="status" style="min-height:1.25rem;"></div>
         <details id="tags-log" class="card p-3 d-none tags-log-card">
           <summary class="tags-log-summary">
             <span class="fw-semibold">Log</span>
@@ -1036,7 +979,7 @@
         <div class="workdir-head">
           <div>
             <div class="d-flex align-items-center gap-2">
-              <div class="fw-semibold">Dataset Workspace</div>
+              <div class="fw-semibold">Staging Workspace</div>
               <button type="button" class="btn btn-outline-secondary btn-sm info-tip-btn" id="workdir-info-tip"
                       data-bs-toggle="tooltip"
                       data-bs-title="Use this side panel for staging and return flow while the browser stays in the main reading path after Tag Explorer." aria-label="Staging workspace help">
@@ -1073,7 +1016,7 @@
         <button type="button" class="btn btn-sm btn-outline-danger mt-2 w-100" id="workdir-cleanup-subdirs">
           Remove empty subfolders (keep _temp)
         </button>
-        <div class="workdir-status mt-2" id="workdir-status"></div>
+        <div class="workdir-status mt-2" id="workdir-status" role="status"></div>
         <div class="workdir-temp-meta">
           <div class="small text-muted">Active _temp items</div>
           <div class="small text-muted" id="workdir-temp-count">0 items</div>
@@ -1345,228 +1288,8 @@
   </div>
 </div>
 
-<div class="modal fade" id="tagging-quiz-modal" tabindex="-1" aria-label="Guided Tagging Flow" aria-hidden="true" data-bs-backdrop="static" role="dialog">
-  <div class="modal-dialog modal-fullscreen-lg-down quiz-fullscreen-dialog modal-dialog-scrollable">
-    <div class="modal-content bg-dark text-light">
-      <div class="modal-header">
-        <div>
-          <h5 class="modal-title">Guided Tagging Flow</h5>
-          <div class="quiz-mobile-image-progress" id="tagging-quiz-mobile-progress" role="progressbar" aria-label="Current image" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0">
-            <span class="quiz-mobile-image-progress-track" aria-hidden="true"><span class="quiz-mobile-image-progress-fill"></span></span>
-            <span class="quiz-mobile-image-progress-count">0/0</span>
-          </div>
-          <div class="quiz-progress-line" id="tagging-quiz-progress"></div>
-        </div>
-        <details class="tagging-quiz-hotkeys" id="tagging-quiz-hotkeys">
-          <summary><i class="bi bi-keyboard me-1"></i>Hotkeys</summary>
-          <div class="tagging-quiz-hotkeys-panel">
-            <div class="tagging-quiz-hotkeys-title">Guided Tagging Hotkeys</div>
-            <div class="tagging-quiz-hotkeys-list">
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Right</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Shift</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">D</span></span>
-                <span class="tagging-quiz-hotkey-action">Save image and continue, or move to the next available image after completion</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Left</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Shift</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">A</span></span>
-                <span class="tagging-quiz-hotkey-action">Move to the previous available image</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Ctrl</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">Left</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Right</span></span>
-                <span class="tagging-quiz-hotkey-action">Previous or next segment</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Ctrl</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">Q</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">E</span></span>
-                <span class="tagging-quiz-hotkey-action">Previous or next segment</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Shift</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">Wheel</span></span>
-                <span class="tagging-quiz-hotkey-action">Previous or next segment</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Ctrl</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">1-9</span></span>
-                <span class="tagging-quiz-hotkey-action">Jump to a segment number, clamped to the last segment</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Wheel</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Ctrl</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">+/-</span></span>
-                <span class="tagging-quiz-hotkey-action">Zoom the image while it is fullscreen</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key">Enter</span>
-                <span class="tagging-quiz-hotkey-action">Apply manual tags or confirm apply-all while the manual field is active</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Up</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Down</span></span>
-                <span class="tagging-quiz-hotkey-action">Move through tag suggestions while typing</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Tab</span><span class="tagging-quiz-key-plus">/</span><span class="tagging-quiz-key">Enter</span></span>
-                <span class="tagging-quiz-hotkey-action">Use the highlighted tag suggestion</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key">Esc</span>
-                <span class="tagging-quiz-hotkey-action">Close suggestions or exit fullscreen</span>
-              </div>
-              <div class="tagging-quiz-hotkey-row">
-                <span class="tagging-quiz-key-combo"><span class="tagging-quiz-key">Shift</span><span class="tagging-quiz-key-plus">+</span><span class="tagging-quiz-key">Esc</span></span>
-                <span class="tagging-quiz-hotkey-action">Close the tagging dialog</span>
-              </div>
-            </div>
-          </div>
-        </details>
-        <button type="button" class="btn-close btn-close-white quiz-close-btn" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="quiz-workspace-grid">
-          <div class="quiz-image-pane">
-            <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-              <div>
-                <div class="small text-muted">Current image</div>
-                <div class="monospace small" id="tagging-quiz-image-name" title="">-</div>
-              </div>
-              <div class="small text-muted" id="tagging-quiz-autosave" role="status" aria-live="polite">Draft not saved</div>
-            </div>
-            <div class="quiz-image-stage" id="tagging-quiz-image-stage"></div>
-            <div class="te-image-tools" aria-label="Image inspection">
-              <button type="button" class="btn btn-sm btn-outline-light" id="tagging-desktop-zoom-out" aria-label="Zoom out">−</button>
-              <button type="button" class="btn btn-sm btn-outline-light" id="tagging-desktop-zoom-fit">Fit</button>
-              <span id="tagging-desktop-zoom-value" aria-live="polite">100%</span>
-              <button type="button" class="btn btn-sm btn-outline-light" id="tagging-desktop-zoom-in" aria-label="Zoom in">+</button>
-              <button type="button" class="btn btn-sm btn-outline-light" id="tagging-desktop-fullscreen">Fullscreen</button>
-            </div>
-            <div class="quiz-complete-caption" aria-live="polite">
-              <div class="quiz-complete-caption-heading">
-                <div class="small text-muted">Complete caption · all segments</div>
-                <button type="button" class="quiz-complete-caption-toggle" id="tagging-quiz-caption-toggle" aria-expanded="false" aria-controls="tagging-quiz-complete-caption tagging-quiz-prior-decisions" hidden>Show all tags</button>
-              </div>
-              <div class="quiz-complete-caption-tags" id="tagging-quiz-complete-caption">No tags selected yet.</div>
-              <div class="small text-muted" id="tagging-quiz-prior-decisions"></div>
-            </div>
-          </div>
-          <div class="quiz-tag-pane">
-            <div class="quiz-segment-banner">
-              <div class="quiz-segment-banner-label">Current Segment</div>
-              <div class="quiz-segment-banner-title" id="tagging-quiz-segment-title">-</div>
-            </div>
-            <nav class="te-segments" id="tagging-desktop-segments" aria-label="Tagging segments"></nav>
-            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mt-2">
-              <label class="form-label mb-0">Selected / Preselected</label>
-              <span class="quiz-segment-mode-badge" id="tagging-quiz-segment-mode">Multi choice</span>
-            </div>
-            <div class="quiz-selected-list" id="tagging-quiz-selected"></div>
-            <div class="quiz-segment-legend" id="tagging-quiz-segment-legend"></div>
-            <div class="quiz-tag-stack mt-2">
-              <div class="quiz-tag-panel">
-                <div class="quiz-tag-panel-head">
-                  <div class="quiz-tag-panel-title">Recommended</div>
-                  <input class="form-control form-control-sm" id="tagging-quiz-search" aria-label="Search recommendation tags" placeholder="Search recommendation tags" style="max-width:280px;">
-                </div>
-                <div class="quiz-recommended-list" id="tagging-quiz-recommended"></div>
-              </div>
-              <div class="quiz-context-row d-none" id="tagging-context-row" aria-live="polite">
-                <span class="small text-muted me-1">Detected</span>
-                <span id="tagging-context-chips" class="d-flex flex-wrap gap-1"></span>
-              </div>
-              <div class="quiz-manual-box" id="tagging-quiz-manual-box">
-                <div class="quiz-tag-panel-head">
-                  <div class="quiz-tag-panel-title">Manual Tags</div>
-                  <div class="small text-muted" id="tagging-quiz-manual-help">Comma separated. Suggestions use your glossary.</div>
-                </div>
-                <textarea class="form-control" id="tagging-quiz-manual" aria-label="Manual tags" aria-describedby="tagging-quiz-manual-help" data-tag-suggestion-section="manual_tags" rows="2" placeholder="long hair, blue eyes"></textarea>
-                <label class="quiz-manual-apply-all" title="Adds these manual tags to the current segment for every image in this tagging session. You can still remove them per image later." data-bs-toggle="tooltip" data-bs-title="Adds these manual tags to the current segment for every image in this tagging session. You can still remove them per image later.">
-                  <input class="form-check-input" type="checkbox" id="tagging-quiz-manual-apply-all">
-                  <span>Apply to all session images</span>
-                </label>
-                <div class="quiz-manual-confirm d-none" id="tagging-quiz-manual-confirm">
-                  <div class="fw-semibold">Apply these tags to all session images?</div>
-                  <div class="small text-warning-emphasis mt-2">Tags:</div>
-                  <div class="quiz-manual-confirm-tags small monospace" id="tagging-quiz-manual-confirm-tags"></div>
-                  <div class="small text-warning-emphasis mt-2">Affected images: <span id="tagging-quiz-manual-confirm-count">0</span></div>
-                  <div class="quiz-manual-confirm-actions">
-                    <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-manual-confirm-cancel">Cancel</button>
-                    <button type="button" class="btn btn-sm btn-warning" id="tagging-quiz-manual-confirm-apply">Apply to All</button>
-                  </div>
-                </div>
-                <div class="quiz-manual-actions">
-                  <button type="button" class="btn btn-sm btn-outline-info" id="tagging-quiz-manual-apply">Add to Selected</button>
-                  <button type="button" class="btn btn-sm btn-outline-warning d-none" id="tagging-quiz-manual-undo">Undo Apply to All</button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary" id="tagging-quiz-manual-clear">Clear</button>
-                </div>
-                <div class="quiz-manual-status mt-2" id="tagging-quiz-manual-status"></div>
-              </div>
-              <div class="quiz-tag-panel" id="tagging-quiz-glossary-panel">
-                <div class="quiz-tag-panel-head">
-                  <div class="quiz-tag-panel-title" id="tagging-quiz-glossary-title">Glossarium Tags</div>
-                  <div class="quiz-glossary-actions">
-                    <button type="button" class="btn btn-sm btn-outline-info" id="tagging-quiz-glossary-resync">Resync</button>
-                    <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-glossary-open">Open Glossary</button>
-                  </div>
-                </div>
-                <div class="quiz-glossary-controls">
-                  <input type="text" class="form-control form-control-sm" id="tagging-quiz-glossary-search" aria-label="Search glossary tags" placeholder="Search glossary tags">
-                  <select class="form-select form-select-sm" id="tagging-quiz-glossary-filter" aria-label="Filter glossary tags"></select>
-                  <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-glossary-clear">Clear</button>
-                </div>
-                <div class="quiz-glossary-list" id="tagging-quiz-glossary-list"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer quiz-mobile-footer">
-          <div class="quiz-mobile-segment-actions" aria-label="Segment navigation">
-            <button type="button" class="btn btn-outline-light" id="tagging-mobile-prev-segment" disabled>&larr; Segment</button>
-            <button type="button" class="btn btn-outline-light" id="tagging-mobile-next-segment" disabled>Segment &rarr;</button>
-          </div>
-          <div class="alert alert-danger d-none" id="tagging-mobile-feedback" role="alert"></div>
-          <div class="quiz-mobile-primary-actions">
-            <button type="button" class="btn btn-outline-info" id="tagging-mobile-prev-image">&larr; Image</button>
-            <button type="button" class="btn btn-warning" id="tagging-mobile-save-image">Save &amp; Next</button>
-          </div>
-          <div class="quiz-mobile-utility-actions">
-            <button type="button" class="btn btn-outline-light quiz-mobile-more-trigger" id="tagging-mobile-more-trigger" aria-label="More Guided Tagging actions" aria-expanded="false" aria-controls="tagging-mobile-more-sheet">More</button>
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-          </div>
-          <div class="quiz-mobile-more-sheet" id="tagging-mobile-more-sheet" role="region" aria-labelledby="tagging-mobile-more-title" hidden>
-            <div class="quiz-mobile-more-head"><h6 id="tagging-mobile-more-title">More actions</h6><button type="button" class="btn-close btn-close-white" id="tagging-mobile-more-close" aria-label="Close more actions"></button></div>
-            <div class="quiz-mobile-more-actions">
-              <div class="quiz-mobile-more-label">Image</div>
-              <div class="quiz-mobile-image-controls" aria-label="Image controls">
-                <button type="button" class="btn btn-outline-light" id="tagging-mobile-zoom-out" aria-label="Zoom out">&minus;</button>
-                <button type="button" class="btn btn-outline-secondary" id="tagging-mobile-zoom-fit">Fit</button>
-                <button type="button" class="btn btn-outline-light" id="tagging-mobile-zoom-in" aria-label="Zoom in">+</button>
-                <button type="button" class="btn btn-outline-info" id="tagging-mobile-fullscreen">Fullscreen</button>
-              </div>
-              <div class="quiz-mobile-more-label">Jump to segment</div>
-              <div class="quiz-mobile-segment-selector" id="tagging-mobile-segment-wrap">
-                <label for="tagging-mobile-segment-select" id="tagging-mobile-segment-label">Segment</label>
-                <select class="form-select" id="tagging-mobile-segment-select"></select>
-              </div>
-              <button type="button" class="btn btn-outline-secondary" id="tagging-mobile-skip">Skip Segment</button>
-              <button type="button" class="btn btn-outline-warning" id="tagging-mobile-retry">Retry Guided Tagging</button>
-              <div class="quiz-mobile-more-label">Session</div>
-              <button type="button" class="btn btn-outline-info" id="tagging-mobile-later">Continue Later</button>
-              <button type="button" class="btn btn-outline-light" id="tagging-mobile-overview">Session Overview</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer justify-content-between quiz-desktop-footer">
-        <button type="button" class="btn btn-outline-info" id="tagging-quiz-prev-image">Previous image</button>
-        <div class="te-save-status" id="tagging-caption-status" role="status" aria-live="polite">Caption not saved</div>
-        <div class="d-flex gap-2 flex-wrap">
-          <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-prev-segment" disabled>Previous segment</button>
-          <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-next-segment" disabled>Next segment</button>
-          <details class="quiz-desktop-more"><summary>More</summary><div class="quiz-desktop-more-menu">
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="tagging-quiz-skip">Not Applicable</button>
-            <button type="button" class="btn btn-sm btn-outline-warning d-none" id="tagging-quiz-retry-guided">Retry Guided Tagging</button>
-            <button type="button" class="btn btn-sm btn-outline-info" id="tagging-quiz-continue-later">Continue later</button>
-            <button type="button" class="btn btn-sm btn-outline-light" id="tagging-quiz-open-overview">Session overview</button>
-          </div></details>
-          <button type="button" class="btn btn-primary" id="tagging-quiz-save-image">Save &amp; Next</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+{% include 'guided_tagging_modal.html' %}
+<script src="{{ url_for('static', filename='js/guided_tagging.js') }}"></script>
 
 <div class="modal fade" id="tagging-quiz-overview-modal" tabindex="-1" aria-hidden="true" role="dialog">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -1803,6 +1526,7 @@
     meta: 'trigger-safety-meta'
   };
   const tagVizState = {
+    scanState: 'idle',
     items: [],
     selected: new Set(),
     tempTags: new Set(),
@@ -1903,7 +1627,6 @@
     segmentTitle: 'tagging-quiz-segment-title',
     segmentMode: 'tagging-quiz-segment-mode',
     selected: 'tagging-quiz-selected',
-    segmentLegend: 'tagging-quiz-segment-legend',
     recommended: 'tagging-quiz-recommended',
     search: 'tagging-quiz-search',
     manual: 'tagging-quiz-manual',
@@ -1973,13 +1696,13 @@
     saveTimer: null,
     saveQueue: Promise.resolve(),
     draftDirty: false,
+    captionError: null,
     captionSaving: false,
     galleryDirty: false,
     allowClose: false,
     saveSeq: 0,
     lastAcceptedSaveSeq: 0,
     sessionVersion: 0,
-    quizImageRel: '',
     quizImageZoom: 1,
     quizImagePanX: 0,
     quizImagePanY: 0,
@@ -2034,6 +1757,7 @@
   let workdirRefreshTimer = null;
   let formBusy = false;
   let tagScanBusy = false;
+  let tagScanQueued = false;
   let galleryLoadBusy = false;
   let galleryLoadQueued = false;
   let leftPanel = null;
@@ -2045,10 +1769,10 @@
   const TAGS_PLACEHOLDER_DEFAULT = 'add/remove: tag1, tag2   |   rename: old->new; old2->new2';
 
   const MODE_HELP = {
-    insert:"Add Tags: append missing tags to each .txt in dataset/_temp.",
-    delete:"Remove Tags: delete specific tags from .txt files in dataset/_temp.",
-    replace:"Rename Tags: apply old->new mappings inside dataset/_temp.",
-    dedup:"Clean Duplicates: keep the first copy of each tag in dataset/_temp."
+    insert:"Append tags that are missing from staged captions.",
+    delete:"Remove specific tags from staged captions.",
+    replace:"Rename tags using old->new mappings in staged captions.",
+    dedup:"Keep the first copy of each tag in staged captions."
   };
   const MODE_CYCLE_ORDER = ['insert', 'delete', 'replace', 'dedup'];
   const MODE_CLASS = {
@@ -2224,6 +1948,7 @@
 
   function qReplaceSession(session){
     quizState.session = session || null;
+    quizState.captionError = null;
     qMarkSessionDirty();
     return quizState.session;
   }
@@ -2928,7 +2653,7 @@
     rows.slice(0, 80).forEach(row => {
       const chip = document.createElement('span');
       chip.className = 'quiz-chip sourced';
-      qApplySourceStyle(chip, row);
+      window.BatchBenchGuidedTagging.applyTagColor(chip, qSourceColor(row));
       const label = document.createElement('span');
       label.textContent = row.tag;
       const source = document.createElement('span');
@@ -3037,6 +2762,10 @@
   }
 
   async function qOpenQuizEntry(){
+    const button=get(QUIZ.start);
+    if(button?.dataset.opening==='true')return;
+    if(button){button.dataset.opening='true';button.disabled=true;window.BatchBenchTagWorkspace?.spinner(button,true);}
+    try {
     if (!quizState.settings) await qLoadSettings();
     if (quizState.session && !qSessionMatchesCurrentProject()) qReplaceSession(null);
     if (qProjectRoot()) await qLoadSession(true);
@@ -3044,7 +2773,9 @@
       qOpenQuiz();
       return;
     }
-    qOpenSetup();
+    await qOpenSetup();
+    } catch(error) {qSetStatus(`Could not open tagging: ${error.message}`);}
+    finally {if(button){delete button.dataset.opening;button.disabled=false;window.BatchBenchTagWorkspace?.spinner(button,false);}}
   }
 
   async function qStartSession(){
@@ -3098,6 +2829,7 @@
       if (qRootKey(root) !== qRootKey(qProjectRoot())) return null;
       qReplaceSession(data.session || null);
       if (quizState.session){
+        qSetDraftStatus('Draft saved · Caption not written', 'draft-saved');
         quizState.mappingRows = JSON.parse(JSON.stringify(quizState.session.mapping_rows || []));
         quizState.recommendations = JSON.parse(JSON.stringify(quizState.session.recommendations || {}));
         quizState.recommendationSources = JSON.parse(JSON.stringify(quizState.session.recommendation_sources || {}));
@@ -3128,9 +2860,12 @@
     if (status) {
       const images = qSessionImageEntries(false);
       const written = images.filter(([, entry]) => entry.final_tags_written).length;
-      status.textContent = !session ? 'No saved session' : `${session.status === 'completed' ? 'Session completed' : get(QUIZ.quizModal)?.classList.contains('show') ? 'Session active' : 'Saved session available'} · ${written}/${images.length} captions written${warnings.length ? ` · ${warnings.length} warning(s)` : ''}`;
+      status.textContent = !session ? 'No saved session · Start Tagging to set up a session' : `${!qSessionMatchesCurrentProject() ? 'Session project mismatch' : session.status === 'completed' ? 'Session completed' : 'In progress'} · ${written} / ${images.length} captions saved${warnings.length ? ` · ${warnings.length} warning(s)` : ''}`;
       status.title = [session?.current?.image_rel || '', ...warnings].filter(Boolean).join(' | ');
+      const progress=get('te-session-progress');
+      if(progress){progress.hidden=!session;progress.max=Math.max(1,images.length);progress.value=written;progress.setAttribute('aria-valuetext',`${written} of ${images.length} captions written`);}
     }
+    qRenderContextModelStatus();
     qNotifyMobileState();
   }
 
@@ -3158,10 +2893,6 @@
     if (qIsFreeTaggingMode()) return 'free';
     const mode = String(qReviewStepForSegment(segment)?.mode || '').toLowerCase();
     return mode === 'single' ? 'single' : 'multi';
-  }
-
-  function qCurrentSegmentChoiceMode(){
-    return qSegmentChoiceMode(qCurrentSegment());
   }
 
   function qCanSkipSegment(){
@@ -3251,15 +2982,17 @@
       mobileProgress.setAttribute('aria-valuenow', String(displayImageNumber));
       mobileProgress.setAttribute('aria-valuemax', String(imageKeys.length));
     }
-    const imageTagCount = qCurrentImageTagCount();
-    const percent = qProgressPercent(session, imageKeys, segments, freeMode);
-    qApplyProgressStyle(progress, percent);
-    progress.innerHTML = `
-      <span class="quiz-progress-meter" title="Estimated session progress from completed images and the current segment position"><span>Review estimate</span><span class="quiz-progress-track" aria-hidden="true"><span class="quiz-progress-fill"></span></span><span class="quiz-progress-percent">${percent}%</span></span>
-      <span>Image ${displayImageNumber} / ${imageKeys.length}</span>
-      <span>${freeMode ? 'Free tagging' : `Segment ${(Number(session.current?.segment_index || 0) + 1)} / ${segments.length}`}</span>
-      <span>Image tags: ${imageTagCount}</span>
-    `;
+    const {resolved, total} = qProgressUnits(session, imageKeys, segments, freeMode);
+    const percent = total ? Math.min(100, Math.round(100 * resolved / total)) : 0;
+    const units = `${resolved} / ${total} ${freeMode ? 'images completed' : 'steps resolved'}`;
+    progress.style.setProperty('--quiz-progress-pct', `${percent}%`);
+    progress.setAttribute('aria-valuenow', String(percent));
+    progress.setAttribute('aria-valuetext', `${percent}%, ${units}`);
+    get('tagging-quiz-progress-units').textContent = units;
+    progress.querySelector('.quiz-progress-percent').textContent = `${percent}%`;
+    get('tagging-quiz-image-progress').textContent = `Image ${displayImageNumber} / ${imageKeys.length}`;
+    get('tagging-quiz-image-index').textContent = `${String(displayImageNumber).padStart(3, '0')} of ${imageKeys.length}`;
+    qRefreshGuidedControls();
     qReportDiscordPresence(displayImageNumber, imageKeys.length, freeMode, seg);
   }
 
@@ -3285,32 +3018,98 @@
     });
   }
 
-  function qProgressPercent(session, imageKeys, segments, freeMode){
-    if (!session || !imageKeys.length) return 0;
-    if (session.status === 'completed') return 100;
-    const imageEntries = imageKeys.map(rel => session.images?.[rel]).filter(Boolean);
-    const completedImages = imageEntries.filter(entry => entry.status === 'completed').length;
+  function qProgressUnits(session, imageKeys, segments, freeMode){
     const segmentCount = freeMode ? 1 : Math.max(segments.length, 1);
-    const totalUnits = Math.max(imageKeys.length * segmentCount, 1);
-    let completedUnits = completedImages * segmentCount;
-    const currentEntry = qCurrentImageEntry();
-    if (!freeMode && currentEntry && currentEntry.status !== 'completed'){
-      completedUnits += qStepProgress().resolved.filter(Boolean).length;
-    }
-    return Math.max(0, Math.min(100, Math.round((completedUnits / totalUnits) * 100)));
+    const resolved = imageKeys.reduce((sum, rel) => {
+      const entry = session?.images?.[rel];
+      return sum + (entry?.status === 'completed' ? segmentCount : freeMode ? 0
+        : window.BatchBenchTagWorkspace.progress(segments, entry).resolved.filter(Boolean).length);
+    }, 0);
+    return {resolved, total: imageKeys.length * segmentCount};
   }
 
-  function qApplyProgressStyle(progress, percent){
-    if (!progress) return;
-    const pct = Math.max(0, Math.min(100, Number(percent) || 0));
-    const t = pct / 100;
-    const hue = Math.round(206 - (66 * t));
-    const saturation = Math.round(34 + (48 * t));
-    const lightness = Math.round(35 + (19 * t));
-    progress.style.setProperty('--quiz-progress-pct', `${pct}%`);
-    progress.style.setProperty('--quiz-progress-color', `hsl(${hue} ${saturation}% ${lightness}%)`);
-    progress.style.setProperty('--quiz-progress-soft', `hsla(${hue} ${Math.max(24, saturation - 18)}% ${Math.max(22, lightness - 16)}% / ${0.18 + (0.22 * t)})`);
-    progress.style.setProperty('--quiz-progress-glow', `hsla(${hue} ${saturation}% ${Math.min(68, lightness + 12)}% / ${0.18 + (0.32 * t)})`);
+  function qRefreshGuidedControls(){
+    const free = qIsFreeTaggingMode();
+    const segments = qSegments();
+    const index = Number(quizState.session?.current?.segment_index || 0);
+    const progress = qStepProgress();
+    const unresolved = progress.resolved.filter(value => !value).length;
+    const ready = !!quizState.session && (free || (segments.length > 0 && !unresolved));
+    const locked = !free && index < segments.length - 1 && index + 1 > progress.unlocked;
+    const step = qReviewStepForSegment(qCurrentSegment());
+    const position = `Step ${String(index + 1).padStart(2, '0')} / ${String(segments.length).padStart(2, '0')}`;
+    get('tagging-quiz-step-progress').textContent = free ? 'Free tagging' : position;
+    const banner = get(QUIZ.segmentTitle).closest('.quiz-segment-banner');
+    banner.querySelector('.quiz-step-status').hidden = free;
+    banner.querySelector('.quiz-segment-banner-label').textContent = position;
+    const requirement = get('tagging-quiz-step-requirement');
+    requirement.textContent = step?.required ? 'REQUIRED' : 'OPTIONAL';
+    requirement.dataset.required = String(!!step?.required);
+    get(QUIZ.segmentMode).textContent = qIsSingleChoiceSegment() ? 'SINGLE' : 'MULTIPLE';
+    banner.querySelector('.te-segment-actions').hidden = free;
+    get(QUIZ.prev).disabled = free || index <= 0 || quizState.captionSaving;
+    get(QUIZ.next)?.toggleAttribute('disabled', free || index >= segments.length - 1 || locked || quizState.captionSaving);
+    get(QUIZ.skip).hidden = !qCanSkipSegment();
+    get(QUIZ.skip).disabled = quizState.captionSaving;
+    const chosen = progress.resolved[index];
+    const selectHint = qIsSingleChoiceSegment() ? 'Choose one tag' : 'Select the tags that apply';
+    get('tagging-quiz-step-hint').textContent = free ? 'Review the caption and add any missing tags.'
+      : !chosen ? `${selectHint}${qCanSkipSegment() ? ' or choose Not Applicable' : ''} to resolve this step.`
+      : index < segments.length - 1 ? 'Step resolved. Continue when ready.'
+      : ready ? 'All steps resolved. Review and save the current image.' : 'Review earlier steps before saving.';
+    const hint = quizState.captionSaving ? 'Writing current caption…'
+      : ready ? 'Ready to save current image' : `Resolve ${unresolved} remaining step${unresolved === 1 ? '' : 's'} before saving.`;
+    get('tagging-quiz-save-hint').textContent = hint;
+    get('tagging-quiz-save-summary').dataset.ready = String(ready && !quizState.captionSaving);
+    get('tagging-mobile-save-hint').textContent = ready ? '' : hint;
+    const label = qHasNextQuizImageTarget(1) ? 'Save & Next Image' : 'Save & Finish';
+    for (const id of [QUIZ.saveImage, 'tagging-mobile-save-image']){
+      const button = get(id);
+      if (button){ button.disabled = !ready || quizState.captionSaving; button.textContent = quizState.captionSaving ? 'Saving caption…' : label; }
+    }
+    const state = qCurrentSegmentState();
+    const count = free ? qCurrentFreeTagRows().length : new Set(qTagsForSegmentState(state).map(normalizeDanbooruTag)).size;
+    get('tagging-quiz-selected-count').textContent = `· ${count} ${count === 1 ? 'tag' : 'tags'}${state?.manual?.length ? ` (${state.manual.length} in manual draft)` : ''}`;
+    window.BatchBenchTagWorkspace.segments({segments, entry:qCurrentImageEntry(), index, free,
+      jump:number => qMoveToSegmentNumber(number).catch(error => qSetStatus(error.message))});
+    qLimitTagList(get(QUIZ.selected), free ? Infinity : 12, 'selected');
+    qRenderGlossaryTags();
+    qNotifyMobileState();
+  }
+
+  function qLimitTagList(host, limit, key){
+    if (!host) return;
+    const cursor = `${qCurrentImageRel()}:${quizState.session?.current?.segment_index}:${key}`;
+    if (host.dataset.cursor !== cursor){ host.dataset.cursor = cursor; host.dataset.expanded = 'false'; }
+    host.querySelector('.quiz-list-toggle')?.remove();
+    const chips = [...host.querySelectorAll('.quiz-chip')];
+    const expanded = host.dataset.expanded === 'true';
+    chips.forEach((chip, index) => { chip.hidden = !expanded && index >= limit; });
+    host.querySelectorAll('.quiz-selected-group').forEach(group => {
+      group.hidden = !group.querySelector('.quiz-chip:not([hidden])');
+    });
+    if (chips.length <= limit) return;
+    const toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'btn btn-sm btn-link quiz-list-toggle';
+    toggle.textContent = expanded ? 'Show fewer' : `Show all (${chips.length})`;
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.addEventListener('click', () => {
+      host.dataset.expanded = String(!expanded);
+      qLimitTagList(host, limit, key);
+      host.querySelector('.quiz-list-toggle')?.focus({preventScroll:true});
+    });
+    host.append(toggle);
+  }
+
+  function qRemoveManualDraftTag(tag){
+    const state = qCurrentSegmentState();
+    if (!state) return;
+    const key = normalizeDanbooruTag(tag);
+    state.manual = qTags(state.manual).filter(value => normalizeDanbooruTag(value) !== key);
+    get(QUIZ.manual).value = state.manual.join(', ');
+    if (qCurrentImageEntry()) qCurrentImageEntry().final_tags_written = false;
+    qRenderQuizChips();
+    qScheduleSessionSave();
   }
 
   function qRenderQuiz(){
@@ -3325,62 +3124,44 @@
     }
     const seg = qCurrentSegment();
     const state = qCurrentSegmentState();
-    const cursor = `${rel}:${freeMode ? 'free' : session.current?.segment_index}`;
+    const projectPath = qSessionRequestRoot().replace(/\\/g, '/').replace(/\/+$/, '');
+    const imagePath = rel ? `${projectPath}/${rel}` : '';
+    const cursor = `${imagePath}:${freeMode ? 'free' : session.current?.segment_index}`;
     if (quizState.renderedCursor !== cursor) {
       const pane = get(QUIZ.quizModal)?.querySelector('.quiz-tag-pane');
       if (pane) pane.scrollTop = 0;
+      get('tagging-quiz-glossary-feedback').textContent = '';
+      qCancelManualConfirm(false);
+      qSetManualStatus('');
+      if (quizState.captionError?.rel !== rel) quizState.captionError = null;
       quizState.renderedCursor = cursor;
     }
-    window.BatchBenchTagWorkspace?.segments({segments, entry:qCurrentImageEntry(), index:Number(session.current?.segment_index || 0), free:freeMode,
-      jump:number => qMoveToSegmentNumber(number).catch(err => qSetStatus(`Segment navigation failed: ${err.message}`))});
     const singleChoiceMode = !freeMode && qIsSingleChoiceSegment(seg);
-    qRenderQuizProgress();
     get(QUIZ.imageName).textContent = rel || '-';
-    get(QUIZ.imageName).title = rel || '';
+    get(QUIZ.imageName).dataset.quizTip = imagePath;
     get(QUIZ.segmentTitle).textContent = freeMode ? 'Free Tagging' : ((seg && seg.label) || '-');
-    const modeBadge = get(QUIZ.segmentMode);
-    if (modeBadge){
-      const mode = qCurrentSegmentChoiceMode();
-      modeBadge.className = `quiz-segment-mode-badge ${mode === 'single' ? 'is-single' : (mode === 'free' ? 'is-free' : '')}`.trim();
-      modeBadge.textContent = mode === 'single' ? 'Single choice: one tag only' : (mode === 'free' ? 'Free tagging' : 'Multi choice');
-    }
     const manualInput = get(QUIZ.manual);
     if (manualInput){
       if (singleChoiceMode && state) state.manual = [];
       manualInput.value = (state?.manual || []).join(', ');
       manualInput.placeholder = singleChoiceMode
-        ? 'Choose one tag from this segment list'
-        : 'tag1, tag2';
+        ? 'Choose one tag from the recommendations'
+        : 'e.g. long hair, blue eyes';
     }
     const manualHelp = get(QUIZ.manualHelp);
-    if (manualHelp) manualHelp.textContent = qManualHelpText(seg);
+    if (manualHelp) manualHelp.dataset.quizTip = qManualHelpText(seg);
     get(QUIZ.manualBox)?.classList.toggle('d-none', singleChoiceMode);
     get(QUIZ.glossaryPanel)?.classList.toggle('d-none', singleChoiceMode);
     if (singleChoiceMode) qCancelManualConfirm(false);
-    const segmentIndex = Number(session.current?.segment_index || 0);
-    get(QUIZ.prev)?.toggleAttribute('disabled', freeMode || segmentIndex <= 0);
-    get(QUIZ.next)?.toggleAttribute('disabled', freeMode || segmentIndex >= segments.length - 1);
-    get(QUIZ.skip)?.toggleAttribute('disabled', !qCanSkipSegment());
-    if(get(QUIZ.skip)) get(QUIZ.skip).title=qCanSkipSegment()?'Mark this step Not Applicable':'This required step needs a tag selection';
     get(QUIZ.prevImage)?.toggleAttribute('disabled', !qHasFreeModeTarget(-1));
     const search = get(QUIZ.search);
     if (search){
       search.disabled = freeMode;
-      search.placeholder = freeMode ? 'Free tagging has no segment recommendations' : 'Search recommendation tags';
+      search.placeholder = freeMode ? 'No step recommendations' : 'Search recommendation tags';
     }
     const applyAll = get(QUIZ.manualApplyAll);
     if (applyAll){
-      if (freeMode) {
-        applyAll.checked = false;
-        qCancelManualConfirm(false);
-      }
-      applyAll.disabled = freeMode;
-    }
-    const applyBtn = get(QUIZ.manualApply);
-    if (applyBtn){
-      applyBtn.textContent = freeMode
-        ? 'Add to Caption'
-        : (singleChoiceMode ? 'Use Option' : 'Add to Selected');
+      applyAll.hidden = freeMode;
     }
     const retryBtn = get(QUIZ.retryGuided);
     if (retryBtn){
@@ -3388,13 +3169,10 @@
       retryBtn.disabled = !freeMode || !segments.length || !rel;
     }
     const stage = get(QUIZ.imageStage);
-    if (stage && stage.dataset.imageRel !== rel) {
-      stage.dataset.imageRel = rel;
+    if (stage && stage.dataset.imagePath !== imagePath) {
+      stage.dataset.imagePath = imagePath;
       stage.innerHTML = '';
-      if (rel !== quizState.quizImageRel){
-        quizState.quizImageRel = rel || '';
-        qSetQuizImageZoom(1);
-      }
+      qResetQuizImageZoom();
       if (rel){
         const img = document.createElement('img');
         img.src = qImageUrl(rel);
@@ -3407,18 +3185,30 @@
         imageStatus.textContent = 'Loading image…';
         stage.setAttribute('aria-busy', 'true');
         img.hidden = true;
-        img.addEventListener('load', () => { img.hidden = false; imageStatus.remove(); stage.setAttribute('aria-busy', 'false'); qApplyQuizImageZoom(); });
-        img.addEventListener('error', () => { imageStatus.textContent = `Image unavailable: ${rel}. Check the file, then refresh the dataset.`; stage.setAttribute('aria-busy', 'false'); });
+        img.addEventListener('load', () => {
+          if (!stage.contains(img)) return;
+          img.hidden = false;
+          imageStatus.remove();
+          stage.setAttribute('aria-busy', 'false');
+          qApplyQuizImageZoom();
+        });
+        img.addEventListener('error', () => {
+          if (!stage.contains(img)) return;
+          imageStatus.textContent = `Image unavailable: ${rel}. Check the file, then refresh the dataset.`;
+          stage.setAttribute('aria-busy', 'false');
+        });
         img.addEventListener('click', qToggleImageFullscreen);
         stage.append(img, imageStatus);
         qApplyQuizImageZoom();
       } else {
+        stage.removeAttribute('aria-busy');
         const empty = document.createElement('span');
         empty.className = 'small text-muted';
         empty.textContent = 'No image loaded.';
         stage.appendChild(empty);
       }
     }
+    quizState.recommendationIndex = qBuildRecommendationIndex(segments);
     qRenderQuizChips();
     quizState.contextShowAll = false;
     qLoadCurrentContextSuggestions();
@@ -3426,17 +3216,6 @@
     qRenderGlossaryTags();
     qNotifyMobileState();
   }
-
-  const QUIZ_SEGMENT_COLORS = [
-    {bg: '#123b35', border: '#4cc7a0', text: '#ecfff9'},
-    {bg: '#3a2d10', border: '#e0ad3f', text: '#fff7dd'},
-    {bg: '#2f2449', border: '#b59cff', text: '#f7f1ff'},
-    {bg: '#421f2c', border: '#ff8fb3', text: '#fff0f5'},
-    {bg: '#17345a', border: '#79b9ff', text: '#eef7ff'},
-    {bg: '#29391a', border: '#9ad66e', text: '#f4ffe9'},
-    {bg: '#3b2740', border: '#e49bf3', text: '#fff1ff'},
-    {bg: '#183943', border: '#70d7e8', text: '#effdff'},
-  ];
 
   const QUIZ_SOURCE_COLORS = [
     {bg: '#123b35', border: '#4cc7a0', text: '#ecfff9'},
@@ -3450,27 +3229,14 @@
     {bg: '#3e2c1b', border: '#d69a65', text: '#fff3e8'},
     {bg: '#243646', border: '#91c6df', text: '#f0fbff'},
   ];
-
-  function qSegmentColor(segId){
-    if (segId === '__unsorted__') return {bg: '#303844', border: '#a8bacd', text: '#f4f9ff'};
-    const idx = qSegments().findIndex(segment => segment.id === segId);
-    const safeIndex = idx >= 0
-      ? idx
-      : Math.abs(String(segId || '').split('').reduce((sum, ch) => sum + ch.charCodeAt(0), 0));
-    return QUIZ_SEGMENT_COLORS[safeIndex % QUIZ_SEGMENT_COLORS.length];
-  }
+  const QUIZ_CATEGORY_COLORS = [0, 4, 2, 5, 6, 7].map(index => QUIZ_SOURCE_COLORS[index]);
+  const QUIZ_MANUAL_COLOR = {bg: '#47351e', border: '#cea054', text: '#fff1d1'};
+  const QUIZ_FREE_COLOR = {bg: '#42494f', border: '#a5b6bf', text: '#eff6fa'};
 
   function qSegmentLabel(segId){
     if (segId === '__unsorted__') return 'Free tags';
     const segment = qSegments().find(item => item.id === segId);
     return (segment && (segment.label || segment.id)) || String(segId || 'Tags');
-  }
-
-  function qApplySegmentStyle(el, segId){
-    const color = qSegmentColor(segId);
-    el.style.setProperty('--quiz-seg-bg', color.bg);
-    el.style.setProperty('--quiz-seg-border', color.border);
-    el.style.setProperty('--quiz-seg-text', color.text);
   }
 
   function qSourceColor(row){
@@ -3482,34 +3248,105 @@
     return QUIZ_SOURCE_COLORS[index % QUIZ_SOURCE_COLORS.length];
   }
 
-  function qApplySourceStyle(el, row){
-    const color = qSourceColor(row);
-    el.style.setProperty('--quiz-source-bg', color.bg);
-    el.style.setProperty('--quiz-source-border', color.border);
-    el.style.setProperty('--quiz-source-text', color.text);
+  function qCategoryColor(index){
+    const hue = (index * 137.508) % 360;
+    return QUIZ_CATEGORY_COLORS[index] || {
+      bg: `hsl(${hue} 38% 24%)`,
+      border: `hsl(${hue} 58% 64%)`,
+      text: `hsl(${hue} 63% 94%)`,
+    };
   }
 
-  function qSelectedChip(tag, segId, onRemove){
+  function qBuildRecommendationIndex(segments){
+    const categories = new Map();
+    return new Map(segments.map(segment => {
+      const groups = new Map();
+      const tags = new Map();
+      for (const row of qSegmentRecommendationRows(segment)){
+        const key = `${row.source_type}:${row.source_id}`;
+        if (!categories.has(key)) categories.set(key, qCategoryColor(categories.size));
+        if (!groups.has(key)) groups.set(key, {key, label: row.source_label, color: categories.get(key), tags: []});
+        const group = groups.get(key);
+        group.tags.push(row.tag);
+        if (!tags.has(row.tag)) tags.set(row.tag, new Map());
+        tags.get(row.tag).set(key, group);
+      }
+      return [segment.id, {groups, tags}];
+    }));
+  }
+
+  function qSelectedCategory(tag, segId, manual){
+    if (manual) return segId === '__unsorted__'
+      ? {key: 'free', label: 'Free tagging', color: QUIZ_FREE_COLOR}
+      : {key: 'manual', label: 'Manual tags', color: QUIZ_MANUAL_COLOR};
+    const key = normalizeDanbooruTag(tag);
+    const sources = quizState.recommendationIndex?.get(segId)?.tags.get(key);
+    const savedSource = qCurrentImageEntry()?.segments?.[segId]?.recommendation_origins?.[key];
+    return sources?.get(savedSource) || sources?.values().next().value
+      || {key: `step:${segId}`, label: segId === '__unsorted__' ? 'Uncategorized' : qSegmentLabel(segId)};
+  }
+
+  function qRenderSelectedGroups(host, rows, remove, emptyMessage){
+    window.BatchBenchGuidedTagging.hideTipWithin(host);
+    host.replaceChildren();
+    const selectedCategories = new Map();
+    if (!rows.length) {
+      host.append(qGhost(emptyMessage));
+      return selectedCategories;
+    }
+    const groups = new Map();
+    for (const row of rows){
+      const tag = normalizeDanbooruTag(row.tag);
+      if (!tag || selectedCategories.has(tag)) continue;
+      const category = qSelectedCategory(row.tag, row.segment_id, row.manual);
+      selectedCategories.set(tag, category);
+      if (!groups.has(category.key)){
+        const group = document.createElement('div');
+        group.className = 'quiz-selected-group';
+        group.dataset.category = category.key;
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', category.label);
+        const name = document.createElement('div');
+        name.className = 'quiz-selected-group-label';
+        name.textContent = category.label;
+        window.BatchBenchGuidedTagging.applyTagColor(name, category.color);
+        const chips = document.createElement('div');
+        chips.className = 'quiz-selected-group-chips';
+        groups.set(category.key, chips);
+        group.append(name, chips);
+        host.append(group);
+      }
+      groups.get(category.key).append(qSelectedChip(row, category, () => remove(row)));
+    }
+    return selectedCategories;
+  }
+
+  function qSelectedChip({tag, segment_id: segId, manual, draft = false}, category, onRemove){
     const chip = document.createElement('button');
     chip.type = 'button';
-    chip.className = 'quiz-chip selected segmented';
-    if (qTags(quizState.sessionDefaults?.[segId] || []).includes(normalizeDanbooruTag(tag))) chip.classList.add('default');
+    chip.className = 'quiz-chip quiz-selected-chip';
+    const preselected = !manual && qTags(quizState.session?.session_defaults?.[segId] || []).includes(normalizeDanbooruTag(tag));
+    window.BatchBenchGuidedTagging.applyTagColor(chip, category.color);
+    chip.classList.toggle('is-manual-draft', draft);
     chip.setAttribute('aria-label', `Remove ${tag} from ${qSegmentLabel(segId)}`);
-    chip.title = `${qSegmentLabel(segId)}${chip.classList.contains('default') ? ' · preselected' : ''}: remove ${tag}`;
-    qApplySegmentStyle(chip, segId);
-    const dot = document.createElement('span');
-    dot.className = 'quiz-seg-dot';
-    qApplySegmentStyle(dot, segId);
+    chip.dataset.quizTip = [category.label, draft ? 'Draft input' : '', preselected ? 'Preselected from session defaults' : '']
+      .filter(Boolean).join(' · ');
     const label = document.createElement('span');
     label.textContent = tag;
+    chip.append(label);
+    if (preselected) {
+      chip.classList.add('is-preselected');
+      const origin = document.createElement('small');
+      origin.textContent = 'Preselected';
+      chip.append(origin);
+    }
     const remove = document.createElement('span');
     remove.className = 'quiz-chip-remove';
-    remove.textContent = 'x';
-    chip.appendChild(dot);
-    chip.appendChild(label);
-    chip.appendChild(remove);
+    remove.append(window.BatchBenchGuidedTagging.icon('close'));
+    chip.append(remove);
     chip.addEventListener('click', () => {
       const restoreFocus = document.activeElement === chip;
+      window.BatchBenchGuidedTagging.chipFeedback(chip, true);
       onRemove();
       if (restoreFocus) {
         const target = get(QUIZ.selected)?.querySelector('button')
@@ -3518,25 +3355,6 @@
       }
     });
     return chip;
-  }
-
-  function qRenderSegmentLegend(segmentIds){
-    const host = get(QUIZ.segmentLegend);
-    if (!host) return;
-    const ids = Array.from(new Set((segmentIds || []).filter(Boolean)));
-    host.innerHTML = '';
-    ids.forEach(segId => {
-      const item = document.createElement('span');
-      item.className = 'quiz-segment-legend-item';
-      const dot = document.createElement('span');
-      dot.className = 'quiz-seg-dot';
-      qApplySegmentStyle(dot, segId);
-      const label = document.createElement('span');
-      label.textContent = qSegmentLabel(segId);
-      item.appendChild(dot);
-      item.appendChild(label);
-      host.appendChild(item);
-    });
   }
 
   function qSegmentOptionTags(segment){
@@ -3636,112 +3454,125 @@
   }
 
   function qManualHelpText(segment = qCurrentSegment()){
-    if (qIsFreeTaggingMode()) return 'Enter tags, then Save & Next to write the caption.';
-    if (qIsSingleChoiceSegment(segment)) return 'Choose one tag from this segment option list.';
-    if (qManualUsesSegmentOptionsOnly(segment)) return 'Suggestions are limited to this segment option list.';
-    return 'Comma-separated tags · Enter to add';
+    const options = qManualUsesSegmentOptionsOnly(segment) ? ' Suggestions are limited to this step.' : '';
+    return 'Separate tags with commas. Underscores become spaces and unaffected tags keep their order. '
+      + 'Enter adds tags to this image. Shift+Enter inserts a line. Typing updates the draft.' + options;
+  }
+
+  function qContextState(state, message, job=null){
+    quizState.contextInspectionState=state;
+    if(message) qSetStatus(message,QUIZ.contextStatus);
+    const badge=get('te-assist-state');
+    if(badge){badge.textContent=state;badge.dataset.state=state==='Failed'?'error':state==='Processing'?'busy':state==='Suggestions ready'?'ready':'neutral';}
+    const progress=get('te-inspect-progress');
+    if(progress){
+      const total=Number(job?.total || 0);
+      progress.hidden=!total || (!['inspecting','completed','cancelled'].includes(job?.phase) && !['completed','cancelled'].includes(job?.status) && !(job?.status==='failed' && job.processed>0));
+      progress.max=Math.max(1,total);progress.value=Number(job?.processed || 0);
+      progress.setAttribute('aria-valuetext',`${job?.processed || 0} of ${total} images inspected`);
+    }
+    qRenderContextModelStatus();
   }
 
   async function qLoadContextModels(){
-    const select = get(QUIZ.contextModel);
-    if (!select) return;
+    const select=get(QUIZ.contextModel);if(!select)return;
+    const previous=select.value;
     try {
-      const response = await fetch('/api/tagger-models');
-      const data = await response.json();
-      quizState.contextModels = data.models || [];
-      select.innerHTML = '';
-      quizState.contextModels.forEach(model => {
-        const option = document.createElement('option');
-        option.value = model.key;
-        option.textContent = `${model.display_name}${model.recommended ? ' · Recommended' : ''}${model.ready ? '' : ' · Not downloaded'}`;
-        option.selected = model.key === 'caformer_s36_dbv4';
-        select.appendChild(option);
-      });
+      const response=await fetch('/api/tagger-models');const data=await response.json();
+      if(!response.ok || data.ok===false)throw new Error(data.error || `HTTP ${response.status}`);
+      quizState.contextModels=data.models || [];select.replaceChildren();
+      quizState.contextModels.forEach(model=>select.add(new Option(`${model.display_name}${model.recommended?' · Recommended':''}`,model.key)));
+      select.value=quizState.contextModels.some(model=>model.key===previous)?previous:(quizState.contextModels.find(model=>model.key==='caformer_s36_dbv4') || quizState.contextModels.find(model=>model.recommended) || quizState.contextModels[0])?.key || '';
       qRenderContextModelStatus();
-    } catch (error) {
-      qSetStatus(`Model list unavailable: ${error.message}`, QUIZ.contextStatus);
+    } catch(error){
+      quizState.contextModels=[];
+      qContextState('Model unavailable',`Model list unavailable: ${error.message}. Manual tagging is still available.`);
     }
   }
 
   function qRenderContextModelStatus(){
-    const selected = quizState.contextModels.find(model => model.key === get(QUIZ.contextModel)?.value);
-    const button = get(QUIZ.contextDownload);
-    if (button) button.classList.toggle('d-none', !selected || selected.ready);
+    const selected=quizState.contextModels.find(model=>model.key===get(QUIZ.contextModel)?.value);
+    const active=quizState.contextInspectionState==='Processing';
+    const downloading=!!quizState.contextDownloading;
+    const state=downloading?'Downloading':active && quizState.contextPhase==='loading_model'?'Loading':selected?.ready?'Installed':selected?'Not installed':'Unavailable';
+    const label=get('te-model-state');if(label){label.textContent=state;label.dataset.state=selected?.ready?'ready':'warning';}
+    const select=get(QUIZ.contextModel);if(select){select.disabled=active || downloading;select.title=select.selectedOptions[0]?.textContent || 'No models available';}
+    if(get(QUIZ.contextSensitivity))get(QUIZ.contextSensitivity).disabled=active;
+    const download=get(QUIZ.contextDownload);
+    if(download){download.classList.toggle('d-none',!selected || selected.ready);download.disabled=active || downloading;window.BatchBenchTagWorkspace?.spinner(download,downloading);}
+    const inspect=get(QUIZ.contextInspect);
+    if(inspect){inspect.disabled=!selected?.ready || !projectState.ready || active || downloading;window.BatchBenchTagWorkspace?.spinner(inspect,active);}
+    if(!active && !downloading && !selected?.ready && !['Failed','Model unavailable'].includes(quizState.contextInspectionState)){
+      if(get('te-assist-state'))get('te-assist-state').textContent='Model unavailable';
+      qSetStatus(selected?'Download the selected model to inspect. Manual tagging is still available.':'No usable model available. Manual tagging is still available.',QUIZ.contextStatus);
+    } else if(!active && selected?.ready && (!quizState.contextInspectionState || quizState.contextInspectionState==='Ready')){
+      if(get('te-assist-state'))get('te-assist-state').textContent=quizState.contextInspectionState || 'Not inspected';
+      qSetStatus(projectState.ready?'Ready to inspect dataset images.':'Open a ready project to inspect. Manual tagging is still available.',QUIZ.contextStatus);
+    }
+    get(QUIZ.contextCancel)?.classList.toggle('d-none',!active || !quizState.contextJobId);
   }
 
   async function qDownloadContextModel(){
-    const modelProfile = get(QUIZ.contextModel)?.value || '';
-    if (!modelProfile) return;
-    const response = await fetch('/api/tagger-models/download', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({model_profile:modelProfile})});
-    const data = await response.json();
-    if (!data.ok) {
-      qSetStatus(data.error || 'Model download could not start.', QUIZ.contextStatus);
-      return;
-    }
-    if (!data.job) { await qLoadContextModels(); return; }
-    const poll = async () => {
-      const statusResponse = await fetch(`/api/tagger-models/download/${data.job.job_id}`);
-      const statusData = await statusResponse.json();
-      const job = statusData.job;
-      if (!job) return;
-      qSetStatus(job.error || `Downloading ${job.completed_files} / ${job.total_files}${job.current_file ? ` · ${job.current_file}` : ''}`, QUIZ.contextStatus);
-      if (['queued', 'running'].includes(job.status)) setTimeout(poll, 1000);
-      else await qLoadContextModels();
-    };
-    poll();
+    const modelProfile=get(QUIZ.contextModel)?.value || '';
+    if(!modelProfile || quizState.contextDownloading)return;
+    quizState.contextDownloading=true;qRenderContextModelStatus();
+    const finish=async()=>{quizState.contextDownloading=false;await qLoadContextModels();};
+    const fail=async error=>{await finish();qContextState('Failed',`Model download failed: ${error.message}. Retry Download Model.`);};
+    try {
+      const data=await qPost('/api/tagger-models/download',{model_profile:modelProfile});
+      if(!data.job){await finish();return;}
+      const poll=async()=>{
+        try {
+          const response=await fetch(`/api/tagger-models/download/${data.job.job_id}`);const result=await response.json();
+          if(!response.ok || !result.job)throw new Error(result.error || 'Download status unavailable');
+          const job=result.job;
+          qSetStatus(job.error || `Downloading ${job.completed_files} / ${job.total_files}${job.current_file?` · ${job.current_file}`:''}`,QUIZ.contextStatus);
+          if(['queued','running'].includes(job.status))setTimeout(poll,1000);
+          else if(job.error || job.status==='failed')await fail(new Error(job.error || 'Download failed'));
+          else {await finish();qContextState('Ready','Model installed. Ready to inspect dataset images.');}
+        } catch(error){await fail(error);}
+      };
+      void poll();
+    } catch(error){await fail(error);}
   }
 
   async function qStartContextInspection(){
-    if (!qSessionRequestRoot()) {
-      qSetStatus('Open a Tag Editor project first.', QUIZ.contextStatus);
-      return;
-    }
-    const data = await qPost('/api/tagging-quiz/suggestions/inspect', {
-      project_root: qSessionRequestRoot(),
-      model_profile: get(QUIZ.contextModel)?.value || 'caformer_s36_dbv4',
-      sensitivity: get(QUIZ.contextSensitivity)?.value || 'normal',
-      segments: qSegments(),
-    });
-    quizState.contextJobId = data.job?.job_id || '';
-    get(QUIZ.contextCancel)?.classList.remove('d-none');
-    qPollContextInspection();
+    if(quizState.contextInspectionState==='Processing')return;
+    if(!projectState.ready || !quizState.contextModels.find(model=>model.key===get(QUIZ.contextModel)?.value)?.ready)return;
+    const root=qProjectRoot();quizState.contextJobRoot=root;quizState.contextJobId='';
+    qContextState('Processing','Preparing inspection…');
+    try {
+      const data=await qPost('/api/tagging-quiz/suggestions/inspect',{project_root:root,model_profile:get(QUIZ.contextModel).value,sensitivity:get(QUIZ.contextSensitivity)?.value || 'normal',segments:qSegments()});
+      if(qRootKey(root)!==qRootKey(qProjectRoot()))return;
+      if(!data.job?.job_id)throw new Error('Inspection job unavailable');
+      quizState.contextJobId=data.job.job_id;qRenderContextModelStatus();void qPollContextInspection();
+    } catch(error){if(qRootKey(root)===qRootKey(qProjectRoot()))qContextState('Failed',`Inspection failed: ${error.message}. Retry Inspect Dataset.`);}
   }
 
   async function qPollContextInspection(){
-    if (!quizState.contextJobId) return;
+    const id=quizState.contextJobId,root=quizState.contextJobRoot;
+    if(!id || qRootKey(root)!==qRootKey(qProjectRoot()))return;
     try {
-      const data = await qPost('/api/tagging-quiz/suggestions/status', {project_root:qSessionRequestRoot(), job_id:quizState.contextJobId});
-      const job = data.job;
-      if (!job) return;
-      let statusText = job.error || '';
-      if (!statusText && job.status === 'completed') statusText = `Suggestions ready · ${job.profile}`;
-      else if (!statusText && job.phase === 'queued') statusText = 'Preparing inspection…';
-      else if (!statusText && job.phase === 'discovering') statusText = 'Finding images…';
-      else if (!statusText && job.phase === 'loading_classifier') statusText = `Loading tag classifications · ${job.total} images found`;
-      else if (!statusText && job.phase === 'loading_model') statusText = `Loading ${job.profile} · ${job.total} images found`;
-      else if (!statusText) statusText = `Inspecting ${job.processed} / ${job.total}${job.current ? ` · ${job.current}` : ''}`;
-      qSetStatus(statusText, QUIZ.contextStatus);
-      const active = ['queued', 'running'].includes(job.status);
-      get(QUIZ.contextCancel)?.classList.toggle('d-none', !active);
-      if (active) setTimeout(qPollContextInspection, 800);
-      else {
-        quizState.contextEntries.clear();
-        qLoadCurrentContextSuggestions(true);
-      }
-    } catch (error) {
-      qSetStatus(`Context suggestions unavailable: ${error.message}. Manual tagging is still available.`, QUIZ.contextStatus);
-      get(QUIZ.contextCancel)?.classList.add('d-none');
+      const data=await qPost('/api/tagging-quiz/suggestions/status',{project_root:root,job_id:id});
+      if(id!==quizState.contextJobId || qRootKey(root)!==qRootKey(qProjectRoot()))return;
+      const job=data.job;if(!job)throw new Error('Inspection status unavailable');
+      quizState.contextPhase=job.phase;
+      const active=['queued','running'].includes(job.status);
+      const phase={queued:'Preparing inspection…',discovering:'Finding images…',loading_classifier:`Loading tag classifications · ${job.total || 0} images found`,loading_model:`Loading ${job.profile} · ${job.total || 0} images found`}[job.phase];
+      const state=active?'Processing':job.status==='completed'?'Suggestions ready':job.status==='cancelled'?'Cancelled':'Failed';
+      const message=job.error?`${job.error}${job.total?` · ${job.processed || 0} / ${job.total} images inspected`:''}. Retry Inspect Dataset.`:(active?phase || `Inspecting ${job.processed} / ${job.total}${job.current?` · ${job.current}`:''}`:state==='Suggestions ready'?`Inspection complete · ${job.processed} / ${job.total} images inspected.${job.eligible===0?' No suggestions found.':' Suggestions require manual review.'}`:state==='Cancelled'?`Inspection cancelled · ${job.processed || 0} / ${job.total || 0} images inspected.`:'Inspection failed. Retry Inspect Dataset.');
+      qContextState(state,message,job);
+      if(active)setTimeout(qPollContextInspection,800);
+      else {quizState.contextEntries.clear();qLoadCurrentContextSuggestions(true);}
+    } catch(error){
+      if(id===quizState.contextJobId && qRootKey(root)===qRootKey(qProjectRoot()))qContextState('Failed',`Inspection status unavailable: ${error.message}. Manual tagging is still available.`);
     }
   }
 
   async function qCancelContextInspection(){
-    if (!quizState.contextJobId) return;
-    try {
-      await qPost('/api/tagging-quiz/suggestions/cancel', {job_id:quizState.contextJobId});
-      qSetStatus('Cancelling inspection…', QUIZ.contextStatus);
-    } catch (error) {
-      qSetStatus(error.message, QUIZ.contextStatus);
-    }
+    if(!quizState.contextJobId)return;
+    try {await qPost('/api/tagging-quiz/suggestions/cancel',{job_id:quizState.contextJobId});qSetStatus('Cancelling inspection…',QUIZ.contextStatus);}
+    catch(error){qSetStatus(`Cancel failed: ${error.message}. Retry Cancel.`,QUIZ.contextStatus);}
   }
 
   async function qLoadCurrentContextSuggestions(force=false){
@@ -3814,76 +3645,91 @@
     }
     const selectedHost = get(QUIZ.selected);
     const recHost = get(QUIZ.recommended);
-    selectedHost.innerHTML = '';
-    recHost.innerHTML = '';
-    const recTitle = recHost.closest('.quiz-tag-panel')?.querySelector('.quiz-tag-panel-title');
-    if (recTitle) recTitle.textContent = 'Recommended';
+    const recCount = get('tagging-quiz-recommend-count');
+    recHost.closest('.quiz-recommend-panel').hidden = !seg || qIsFreeTaggingMode();
     if (qIsFreeTaggingMode()){
-      const rows = qCurrentFreeTagRows();
-      if (!rows.length) selectedHost.appendChild(qGhost('No tags yet'));
-      rows.forEach(row => {
-        selectedHost.appendChild(qSelectedChip(row.tag, row.segment_id, () => qRemoveFreeTag(row.tag)));
-      });
-      qRenderSegmentLegend(rows.map(row => row.segment_id));
-      recHost.appendChild(qGhost('Free tagging mode'));
+      qRenderSelectedGroups(selectedHost, qCurrentFreeTagRows(), row => qRemoveFreeTag(row.tag), 'No tags yet');
       qRenderQuizProgress();
       return;
     }
-    const unavailable = qImageTagSet(qCurrentImageEntry());
     const selectedTags = qSelectedTagsForSegmentState(state);
-    const selected = new Set(selectedTags);
-    if (!selected.size) selectedHost.appendChild(qGhost('Nothing selected'));
-    selected.forEach(tag => {
-      selectedHost.appendChild(qSelectedChip(tag, seg?.id || '__unsorted__', () => qRemoveSelectedTag(tag)));
-    });
-    qRenderSegmentLegend(seg ? [seg.id] : []);
-    if (!seg) {
-      qRenderQuizProgress();
-      return;
+    const selected = new Set(selectedTags.map(normalizeDanbooruTag));
+    const manualSelected = new Set(qTags(state.manual_selected).map(normalizeDanbooruTag));
+    const drafts = qTags(state.manual).filter(tag => !selected.has(normalizeDanbooruTag(tag)));
+    const rows = [
+      ...selectedTags.map(tag => ({tag, segment_id: seg.id, manual: manualSelected.has(normalizeDanbooruTag(tag))})),
+      ...drafts.map(tag => ({tag, segment_id: seg.id, manual: true, draft: true})),
+    ];
+    const selectedCategories = qRenderSelectedGroups(selectedHost, rows, row => {
+      if (row.draft) qRemoveManualDraftTag(row.tag);
+      else qRemoveSelectedTag(row.tag);
+    }, 'No tags selected for this step');
+    const unavailable = qImageTagSet(qCurrentImageEntry(), seg.id);
+    const search = get(QUIZ.search);
+    get('tagging-quiz-search-clear').hidden = !search.value;
+    const filter = normalizeDanbooruTag(search.value);
+    const single = qIsSingleChoiceSegment(seg);
+    const options = single ? qSegmentOptionTagSet(seg) : null;
+    const groups = new Map();
+    const available = new Set();
+    const matches = new Set();
+    let sourceMatches = 0;
+    for (const group of quizState.recommendationIndex?.get(seg.id)?.groups.values() || []){
+      const matchingCategory = filter && normalizeDanbooruTag(group.label).includes(filter);
+      const tags = [];
+      for (const tag of group.tags){
+        if ((options && !options.has(tag)) || (!selectedCategories.has(tag) && (unavailable.has(tag) || (single && selected.size)))) continue;
+        available.add(tag);
+        if (filter && !matchingCategory && !tag.includes(filter)) continue;
+        tags.push(tag);
+        matches.add(tag);
+        sourceMatches++;
+      }
+      if (tags.length) groups.set(group.key, {...group, tags});
     }
-    if (qIsSingleChoiceSegment(seg) && selectedTags.length >= 1){
-      recHost.appendChild(qGhost('Single choice already selected'));
-      qRenderQuizProgress();
-      return;
+    recCount.textContent = filter
+      ? `${matches.size} of ${available.size} tags match`
+      : `${matches.size} unique ${matches.size === 1 ? 'tag' : 'tags'} · ${sourceMatches} source ${sourceMatches === 1 ? 'match' : 'matches'}`;
+    const previous = quizState.recommendationView;
+    const cursor = `${qCurrentImageRel()}:${seg.id}`;
+    const render = previous?.cursor === cursor ? previous : {cursor, collapsed: new Set()};
+    if (render.filter !== filter) {
+      render.expanded = false;
+      render.filter = filter;
     }
-    const filter = (get(QUIZ.search)?.value || '').trim().toLowerCase();
-    const sourceRows = qSegmentRecommendationRows(seg);
-    const pool = qIsSingleChoiceSegment(seg)
-      ? sourceRows.filter(row => qSegmentOptionTagSet(seg).has(row.tag))
-      : sourceRows;
-    const filtered = pool.filter(row => !unavailable.has(normalizeDanbooruTag(row.tag)) && (!filter || row.tag.toLowerCase().includes(filter) || String(row.source_label || '').toLowerCase().includes(filter)));
-    if (recTitle) {
-      const tagCount = qUniqueRecommendationTagCount(filtered);
-      recTitle.textContent = filtered.length === tagCount
-        ? `Recommended (${tagCount})`
-        : `Recommended (${tagCount} tags / ${filtered.length} groups)`;
-    }
-    if (!filtered.length) recHost.appendChild(qGhost('No recommended tags'));
-    const frag = document.createDocumentFragment();
-    filtered.forEach(row => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'quiz-chip sourced';
-      chip.title = `${row.source_label || 'Recommendation'}: add ${row.tag}`;
-      qApplySourceStyle(chip, row);
-      const label = document.createElement('span');
-      label.textContent = row.tag;
-      const source = document.createElement('span');
-      source.className = 'quiz-chip-source-label';
-      source.textContent = row.source_label || 'Source';
-      source.hidden = true; // Source context remains in the chip's tooltip.
-      chip.append(label, source);
-      chip.addEventListener('click', () => {
-        const keyboardFocus = document.activeElement === chip;
-        qAddRecommendedTag(row.tag).then(() => {
-          if (keyboardFocus && document.activeElement === document.body) {
-            (recHost.querySelector('button') || get(QUIZ.search))?.focus({preventScroll:true});
-          }
-        }).catch(err => qSetManualStatus(`Auto advance failed: ${err.message}`));
+    quizState.recommendationView = render;
+    const onToggle = async (chip, tag, category) => {
+      const restoreFocus = document.activeElement === chip;
+      try {
+        if (selected.has(tag)) qRemoveSelectedTag(tag);
+        else if (selectedCategories.has(tag)) qRemoveManualDraftTag(tag);
+        else await qAddRecommendedTag(tag, {category});
+        const sameStep = quizState.recommendationView?.cursor === cursor;
+        const group = sameStep && recHost.querySelector(`[data-category="${CSS.escape(category)}"]`);
+        const next = group && group.querySelector(`[data-tag="${CSS.escape(tag)}"]:not([hidden])`);
+        if (next) window.BatchBenchGuidedTagging.chipFeedback(next);
+        if (restoreFocus && document.activeElement === document.body){
+          (next || (group && group.querySelector('.quiz-group-heading')) || search).focus({preventScroll: true});
+        }
+      } catch (err) {
+        qSetManualStatus(`Could not select tag: ${err.message}`);
+      }
+    };
+    window.BatchBenchGuidedTagging.renderRecommendations(recHost, groups, selectedCategories, render, onToggle);
+    if (!matches.size) recHost.append(qGhost(filter ? 'No recommendations match this search.' : 'No recommended tags for this step.'));
+    if (matches.size > 24){
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn quiz-quiet quiz-list-toggle';
+      toggle.textContent = render.expanded ? 'Show fewer' : `Show all (${matches.size})`;
+      toggle.setAttribute('aria-expanded', String(render.expanded));
+      toggle.addEventListener('click', () => {
+        render.expanded = !render.expanded;
+        qRenderQuizChips();
+        recHost.querySelector('.quiz-list-toggle')?.focus({preventScroll: true});
       });
-      frag.appendChild(chip);
-    });
-    recHost.appendChild(frag);
+      recHost.append(toggle);
+    }
     qRenderContextSuggestions();
     qRenderQuizProgress();
   }
@@ -3893,14 +3739,13 @@
     const segments = qSegments();
     const index = Math.max(0, Number(quizState.session?.current?.segment_index || 0));
     if (index >= segments.length - 1){
-      await qSaveImage();
-      return true;
+      return false;
     }
     await qMoveSegment(1);
     return true;
   }
 
-  async function qAddRecommendedTag(rawTag){
+  async function qAddRecommendedTag(rawTag, {autoAdvance = true, category} = {}){
     const state = qCurrentSegmentState();
     const entry = qCurrentImageEntry();
     const seg = qCurrentSegment();
@@ -3910,21 +3755,26 @@
       qSetManualStatus('Single choice segment already has one tag. Remove it before adding another.');
       return;
     }
-    const added = qAddTagsToSegmentState(state, [tag], {entry, segId: seg?.id || ''});
+    const free = qIsFreeTaggingMode();
+    const added = qAddTagsToSegmentState(state, [tag], {entry, segId: free ? '__unsorted__' : seg.id, manual: free});
     if (!added.length){
       qSetManualStatus(`"${tag}" already exists in another segment for this image.`);
       return;
     }
+    if (category) state.recommendation_origins = {...state.recommendation_origins, [tag]: category};
     if (entry) entry.final_tags_written = false;
     qRenderQuizChips();
-    if (!(await qMaybeAutoAdvanceAfterSelection())) qScheduleSessionSave();
+    if (!autoAdvance || !(await qMaybeAutoAdvanceAfterSelection())) qScheduleSessionSave();
   }
 
   function qRemoveSelectedTag(rawTag){
     const state = qCurrentSegmentState();
     const tag = normalizeDanbooruTag(rawTag);
     if (!state || !tag) return;
-    state.selected = qTags(state.selected || []).filter(item => item !== tag);
+    qRemoveTagsFromSegmentSelection(state, new Set([tag]));
+    const draft = qTags(state.manual);
+    state.manual = draft.filter(item => normalizeDanbooruTag(item) !== tag);
+    if (state.manual.length !== draft.length) get(QUIZ.manual).value = state.manual.join(', ');
     state.removed_defaults = qTags([...(state.removed_defaults || []), tag]);
     if (qCurrentImageEntry()) qCurrentImageEntry().final_tags_written = false;
     qRenderQuizChips();
@@ -3947,21 +3797,29 @@
   function qImageTagRows(entry){
     if (!entry) return [];
     const segments = entry.segments || {};
-    const out = [];
-    const seen = new Set();
-    const add = (tag, segId) => {
-      const clean = normalizeDanbooruTag(tag);
-      if (!clean || seen.has(clean)) return;
-      seen.add(clean);
-      out.push({tag: clean, segment_id: segId || '__unsorted__'});
+    const rows = [];
+    const free = [];
+    const appendState = segId => {
+      const state = segments[segId];
+      const manualSelected = new Set(qTags(state?.manual_selected).map(normalizeDanbooruTag));
+      const add = (tag, manual, draft = false) => {
+        (segId === '__unsorted__' && manual ? free : rows).push({tag, segment_id: segId, manual, draft});
+      };
+      qTags(state?.selected).map(normalizeDanbooruTag).forEach(tag => add(tag, manualSelected.has(tag)));
+      qTags(state?.manual).map(normalizeDanbooruTag).forEach(tag => add(tag, true, true));
     };
-    qTagsForSegmentState(segments.__unsorted__).forEach(tag => add(tag, '__unsorted__'));
-    qSegments().forEach(segment => qTagsForSegmentState(segments[segment.id]).forEach(tag => add(tag, segment.id)));
+    appendState('__unsorted__');
+    const stepIds = new Set(qSegments().map(segment => segment.id));
+    stepIds.forEach(appendState);
     Object.keys(segments).sort().forEach(segId => {
-      if (segId === '__unsorted__' || qSegments().some(segment => segment.id === segId)) return;
-      qTagsForSegmentState(segments[segId]).forEach(tag => add(tag, segId));
+      if (segId !== '__unsorted__' && !stepIds.has(segId)) appendState(segId);
     });
-    return out;
+    const seen = new Set();
+    return rows.concat(free).filter(({tag}) => {
+      if (!tag || seen.has(tag)) return false;
+      seen.add(tag);
+      return true;
+    });
   }
 
   function qRenderCompleteCaption(){
@@ -3970,12 +3828,14 @@
     const prior = get('tagging-quiz-prior-decisions');
     const toggle = get('tagging-quiz-caption-toggle');
     if (caption) caption.textContent = rows.length ? rows.map(row => row.tag).join(', ') : 'No tags selected yet.';
+    get('tagging-quiz-caption-count').textContent = `Current image · ${rows.length} ${rows.length === 1 ? 'tag' : 'tags'}`;
+    get('tagging-quiz-caption-copy').disabled = !rows.length;
     if (toggle) toggle.hidden = !rows.length;
     if (!rows.length) qSetCompleteCaptionExpanded(false);
     if (prior) {
       const currentId = qCurrentSegment()?.id;
       const previous = rows.filter(row => row.segment_id !== currentId);
-      prior.textContent = previous.length ? `${previous.length} tag${previous.length === 1 ? '' : 's'} from other segments` : 'No prior segment tags.';
+      prior.textContent = previous.length && !qIsFreeTaggingMode() ? `${previous.length} ${previous.length === 1 ? 'tag' : 'tags'} from other steps` : '';
     }
   }
 
@@ -3985,20 +3845,14 @@
     container?.classList.toggle('is-expanded', expanded);
     if (toggle){
       toggle.setAttribute('aria-expanded', String(expanded));
-      toggle.textContent = expanded ? 'Show fewer' : 'Show all tags';
+      const label = expanded ? 'Collapse caption' : 'Expand caption';
+      toggle.setAttribute('aria-label', label);
+      toggle.dataset.quizTip = label;
     }
   }
 
   function qCurrentFreeTagRows(){
     return qImageTagRows(qCurrentImageEntry());
-  }
-
-  function qCurrentFreeTags(){
-    return qCurrentFreeTagRows().map(row => row.tag);
-  }
-
-  function qCurrentImageTagCount(){
-    return qCurrentFreeTags().length;
   }
 
   function qQuizImageFullscreenActive(){
@@ -4122,13 +3976,14 @@
     if (!entry || !tag) return;
     Object.entries(entry.segments || {}).forEach(([segId, state]) => {
       if (!state) return;
-      state.selected = qTags(state.selected || []).filter(item => item !== tag);
+      qRemoveTagsFromSegmentSelection(state, new Set([tag]));
       state.manual = qTags(state.manual || []).filter(item => item !== tag);
       if (segId !== '__unsorted__'){
         state.removed_defaults = qTags([...(state.removed_defaults || []), tag]);
       }
       state.updated_at = new Date().toISOString();
     });
+    get(QUIZ.manual).value = qTags(qCurrentSegmentState()?.manual).join(', ');
     entry.final_tags_written = false;
     qRenderQuizChips();
     qScheduleSessionSave();
@@ -4144,6 +3999,7 @@
         if (exit) await exit.call(document);
         return;
       }
+      quizState.fullscreenReturnFocus = document.activeElement;
       qResetQuizImageZoom();
       const request = stage.requestFullscreen || stage.webkitRequestFullscreen;
       if (request) await request.call(stage);
@@ -4175,7 +4031,7 @@
 
   function qSetManualStatus(message){
     const el = get(QUIZ.manualStatus);
-    if (el) el.textContent = message || '';
+    if (el){ el.textContent = message || ''; el.setAttribute('role', 'status'); }
   }
 
   function qRenderManualUndo(){
@@ -4192,6 +4048,7 @@
     if (cancelBtn) cancelBtn.onclick = null;
     if (applyBtn) applyBtn.onclick = null;
     if (wrap) wrap.classList.add('d-none');
+    get(QUIZ.manualApplyAll)?.setAttribute('aria-expanded', 'false');
     const resolve = quizState.manualConfirmResolve;
     quizState.manualConfirmResolve = null;
     if (resolve) resolve(result);
@@ -4203,12 +4060,8 @@
   }
 
   function qHandleManualEnter(event){
-    if (!event || event.defaultPrevented || event.key !== 'Enter' || event.isComposing) return;
+    if (!event || event.defaultPrevented || event.key !== 'Enter' || event.isComposing || event.shiftKey) return;
     event.preventDefault();
-    if (qManualConfirmVisible()){
-      get(QUIZ.manualConfirmApply)?.click();
-      return;
-    }
     get(QUIZ.manualApply)?.click();
   }
 
@@ -4219,58 +4072,59 @@
       ...selected,
       ...qTags(state.manual || []),
       ...Array.from(opts.entry ? qImageTagSet(opts.entry, opts.segId || '') : []),
-    ]);
+    ].map(normalizeDanbooruTag));
     const added = [];
     tags.forEach(tag => {
-      if (existing.has(tag)) return;
+      const key = normalizeDanbooruTag(tag);
+      if (!key || existing.has(key)) return;
       selected.push(tag);
-      existing.add(tag);
+      existing.add(key);
       added.push(tag);
     });
     if (added.length){
       state.selected = selected;
+      if (opts.manual) state.manual_selected = qTags([...(state.manual_selected || []), ...added]);
       state.removed_defaults = qTags(state.removed_defaults || []).filter(item => !added.includes(item));
       state.updated_at = new Date().toISOString();
     }
     return added;
   }
 
-  async function qConfirmManualApplyAll(tags, affectedCount){
+  function qRemoveTagsFromSegmentSelection(state, keys){
+    state.selected = qTags(state.selected).filter(tag => !keys.has(normalizeDanbooruTag(tag)));
+    if (state.manual_selected){
+      state.manual_selected = qTags(state.manual_selected).filter(tag => !keys.has(normalizeDanbooruTag(tag)));
+    }
+    if (state.recommendation_origins){
+      keys.forEach(key => { delete state.recommendation_origins[key]; });
+    }
+  }
+
+  function qConfirmManualApplyAll(tags, targets, total, segment){
     const wrap = get(QUIZ.manualConfirm);
-    const tagsEl = get(QUIZ.manualConfirmTags);
-    const countEl = get(QUIZ.manualConfirmCount);
     const cancelBtn = get(QUIZ.manualConfirmCancel);
     const applyBtn = get(QUIZ.manualConfirmApply);
-    if (!wrap || !tagsEl || !countEl || !cancelBtn || !applyBtn){
-      const message = [
-        'Apply these tags to all session images?',
-        '',
-        'Tags:',
-        tags.join(', '),
-        '',
-        'Affected images:',
-        String(affectedCount)
-      ].join('\n');
-      return showConfirm(message, 'Apply to All');
-    }
-    tagsEl.textContent = tags.join(', ');
-    countEl.textContent = String(affectedCount);
+    const trigger = get(QUIZ.manualApplyAll);
     qCancelManualConfirm(false);
+    get(QUIZ.manualConfirmTags).textContent = tags.join(', ');
+    get(QUIZ.manualConfirmCount).textContent = String(targets.length);
+    get('tagging-quiz-bulk-scope').textContent = `${qSegmentLabel(segment.id)} · ${targets.length} of ${total} available session drafts`;
+    get('tagging-quiz-bulk-targets').open = false;
+    get('tagging-quiz-bulk-targets').hidden = !targets.length;
+    get('tagging-quiz-bulk-files').replaceChildren(...targets.map(rel => {
+      const item = document.createElement('li');
+      item.textContent = rel;
+      return item;
+    }));
+    applyBtn.textContent = `Apply to ${targets.length} ${targets.length === 1 ? 'draft' : 'drafts'}`;
+    applyBtn.disabled = !targets.length;
     wrap.classList.remove('d-none');
+    trigger.setAttribute('aria-expanded', 'true');
     return new Promise(resolve => {
-      let done = false;
-      const cleanup = result => {
-        if (done) return;
-        done = true;
-        cancelBtn.onclick = null;
-        applyBtn.onclick = null;
-        wrap.classList.add('d-none');
-        quizState.manualConfirmResolve = null;
-        resolve(result);
-      };
-      quizState.manualConfirmResolve = cleanup;
-      cancelBtn.onclick = () => cleanup(false);
-      applyBtn.onclick = () => cleanup(true);
+      quizState.manualConfirmResolve = resolve;
+      cancelBtn.focus();
+      cancelBtn.onclick = () => { qCancelManualConfirm(); trigger.focus({preventScroll: true}); };
+      applyBtn.onclick = () => { qCancelManualConfirm(true); trigger.focus({preventScroll: true}); };
     });
   }
 
@@ -4298,7 +4152,7 @@
       }
     }
     state.manual = [];
-    const added = qAddTagsToSegmentState(state, tags, {entry, segId: qIsFreeTaggingMode() ? '__unsorted__' : (seg?.id || '')});
+    const added = qAddTagsToSegmentState(state, tags, {entry, segId: qIsFreeTaggingMode() ? '__unsorted__' : seg.id, manual: true});
     if (entry && (qIsFreeTaggingMode() || added.length)) entry.final_tags_written = false;
     if (added.length) qRememberRecentManualTags(added, seg);
     const input = get(QUIZ.manual);
@@ -4329,18 +4183,38 @@
         return;
       }
     }
-    const imageEntries = Object.entries(session.images || {}).filter(([, entry]) => entry && !entry.missing);
-    if (!imageEntries.length) return;
-    const ok = await qConfirmManualApplyAll(tags, imageEntries.length);
-    if (!ok) return;
+    const currentRel = qCurrentImageRel();
+    const root = qSessionRequestRoot();
+    const availableImages = () => Object.entries(quizState.session?.images || {}).filter(([, entry]) => entry && !entry.missing);
+    const affectedImages = entries => entries.filter(([rel, entry]) => {
+      const state = entry.segments?.[seg.id];
+      const selected = qSelectedTagsForSegmentState(state);
+      if (qIsSingleChoiceSegment(seg) && selected.length) return false;
+      const existing = new Set([...qImageTagSet(entry, seg.id), ...selected,
+        ...(rel === currentRel ? [] : qTags(state?.manual || []))].map(normalizeDanbooruTag));
+      return tags.some(tag => !existing.has(normalizeDanbooruTag(tag)));
+    });
+    const available = availableImages();
+    if (!available.length) return;
+    const targetPaths = affectedImages(available).map(([rel]) => rel);
+    if (!await qConfirmManualApplyAll(tags, targetPaths, available.length, seg)) return;
+    // Autosave can replace the session object while the confirmation is open.
+    const liveAvailable = availableImages();
+    const imageEntries = affectedImages(liveAvailable);
+    const confirmed = new Set(targetPaths);
+    if (root !== qSessionRequestRoot() || currentRel !== qCurrentImageRel() || seg.id !== qCurrentSegment()?.id
+        || liveAvailable.length !== available.length || imageEntries.length !== confirmed.size
+        || imageEntries.some(([rel]) => !confirmed.has(rel))){
+      qSetManualStatus('The bulk scope changed. Preview the affected drafts again.');
+      return;
+    }
     const currentState = qCurrentSegmentState();
     if (currentState) currentState.manual = [];
     const addedByRel = {};
     const previousWrittenByRel = {};
     imageEntries.forEach(([rel, entry]) => {
       const state = qEnsureSegmentState(entry, seg.id);
-      if (qIsSingleChoiceSegment(seg) && qSelectedTagsForSegmentState(state).length >= 1) return;
-      const added = qAddTagsToSegmentState(state, tags, {entry, segId: seg.id});
+      const added = qAddTagsToSegmentState(state, tags, {entry, segId: seg.id, manual: true});
       if (added.length) {
         addedByRel[rel] = added;
         previousWrittenByRel[rel] = !!entry.final_tags_written;
@@ -4355,20 +4229,30 @@
     quizState.lastManualApplyAll = {segment_id: seg.id, tags: tags.slice(), added: addedByRel, previous_written: previousWrittenByRel};
     qRenderManualUndo();
     qRenderQuiz();
-    await qSaveSessionNow();
-    qSetManualStatus(`Applied ${actuallyAddedTags.length || 0} new tag(s) to ${Object.keys(addedByRel).length} session image(s).`);
+    const saved = await qSaveSessionNow();
+    const changed = Object.keys(addedByRel).length;
+    qSetManualStatus(saved
+      ? `Updated ${changed} session drafts with ${actuallyAddedTags.length} new tag(s). Skipped ${available.length - changed} available images. Caption files unchanged.`
+      : `Could not save the ${changed} updated drafts. Retry before closing. Undo is available.`);
+  }
+
+  function qPreviewManualBulkApply(){
+    const tags = qTags(get(QUIZ.manual)?.value || '');
+    if (!tags.length){
+      qSetManualStatus('Enter tags before previewing bulk apply.');
+      get(QUIZ.manual)?.focus();
+      return;
+    }
+    qApplyManualTagsToAll(tags).catch(err => qSetManualStatus(`Bulk apply failed: ${err.message}`));
   }
 
   async function qApplyManualTagsToSelected(){
+    qCancelManualConfirm(false);
     const input = get(QUIZ.manual);
     const tags = qTags(input?.value || '');
     if (!tags.length){
       qSetManualStatus(qIsSingleChoiceSegment(qCurrentSegment()) ? 'Choose one segment option first.' : 'Type or choose at least one tag first.');
       input?.focus();
-      return;
-    }
-    if (get(QUIZ.manualApplyAll)?.checked){
-      await qApplyManualTagsToAll(tags);
       return;
     }
     const added = qApplyManualTagsToCurrent(tags, {deferSave: true}) || [];
@@ -4384,11 +4268,10 @@
       const entry = quizState.session?.images?.[rel];
       const state = entry ? qEnsureSegmentState(entry, action.segment_id) : null;
       if (!state) return;
-      const removeSet = new Set(qTags(addedTags || []));
-      state.selected = qTags(state.selected || []).filter(tag => !removeSet.has(tag));
+      qRemoveTagsFromSegmentSelection(state, new Set(qTags(addedTags).map(normalizeDanbooruTag)));
       state.updated_at = new Date().toISOString();
       if (Object.prototype.hasOwnProperty.call(action.previous_written || {}, rel)){
-        entry.final_tags_written = !!action.previous_written[rel];
+        entry.final_tags_written = false; // Undo affects drafts, never previously written captions.
       }
       if (entry.status !== 'completed') entry.status = 'in_progress';
     });
@@ -4397,8 +4280,8 @@
     quizState.lastManualApplyAll = null;
     qRenderManualUndo();
     qRenderQuiz();
-    await qSaveSessionNow();
-    qSetManualStatus(`Undid apply-all for ${tagCount} tags on ${imageCount} session image(s).`);
+    const saved = await qSaveSessionNow();
+    qSetManualStatus(saved ? `Undid apply-all for ${tagCount} tags on ${imageCount} session drafts. Caption files unchanged.` : 'Undo draft save failed. Changes remain open; retry before closing.');
   }
 
   function qPrepareManualTag(rawTag){
@@ -4435,11 +4318,13 @@
   }
 
   function qClearManualTags(){
+    qCancelManualConfirm(false);
     const state = qCurrentSegmentState();
     if (state) state.manual = [];
     const input = get(QUIZ.manual);
     if (input) input.value = '';
     qSetManualStatus('Manual input cleared.');
+    qRenderQuizChips();
     qScheduleSessionSave();
   }
 
@@ -4448,89 +4333,79 @@
     const list = get(QUIZ.glossaryList);
     const searchInput = get(QUIZ.glossarySearch);
     if (!filter || !list || !searchInput) return;
-    const title = get(QUIZ.glossaryTitle);
     const seg = qCurrentSegment();
-    const segmentOnlyPanel = qManualUsesSegmentOptionsOnly(seg);
-    if (title) title.textContent = segmentOnlyPanel ? 'Segment Options' : 'Glossarium Tags';
+    const segmentOnly = qManualUsesSegmentOptionsOnly(seg);
+    get(QUIZ.glossaryTitle).textContent = segmentOnly ? 'Segment Options' : 'Glossary Tags';
     const names = glossaryCategoryNames();
-    const desired = quizState.glossaryFilter || '__all__';
-    filter.innerHTML = '';
-    const allOpt = document.createElement('option');
-    allOpt.value = '__all__';
-    allOpt.textContent = 'All categories';
-    filter.appendChild(allOpt);
-    names.forEach(name => {
-      const opt = document.createElement('option');
-      opt.value = name;
-      opt.textContent = name;
-      filter.appendChild(opt);
-    });
-    filter.value = names.includes(desired) ? desired : '__all__';
-    quizState.glossaryFilter = filter.value;
+    const signature = JSON.stringify(names);
+    if (filter.dataset.categories !== signature){
+      filter.replaceChildren(new Option('All categories', '__all__'), ...names.map(name => new Option(name, name)));
+      filter.dataset.categories = signature;
+    }
+    filter.value = names.includes(quizState.glossaryFilter) ? quizState.glossaryFilter : '__all__';
+    filter.disabled = segmentOnly;
     searchInput.value = quizState.glossarySearch || '';
-    filter.disabled = segmentOnlyPanel;
-
-    const search = (quizState.glossarySearch || '').trim().toLowerCase();
-    list.innerHTML = '';
-    if (segmentOnlyPanel){
-      const options = qSegmentOptionTags(seg).filter(tag => !search || tag.toLowerCase().includes(search));
-      if (!options.length){
-        const empty = document.createElement('div');
-        empty.className = 'small text-muted';
-        empty.textContent = search ? 'No segment options match this search.' : 'No segment options are available.';
-        list.appendChild(empty);
-        return;
-      }
-      options.forEach(tag => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'quiz-glossary-chip';
-        btn.title = `${seg?.label || seg?.id || 'Segment'}: ${tag}`;
-        const label = document.createElement('span');
-        label.className = 'quiz-glossary-chip-tag';
-        label.textContent = tag;
-        const meta = document.createElement('span');
-        meta.className = 'quiz-glossary-chip-meta';
-        meta.textContent = 'option';
-        btn.appendChild(label);
-        btn.appendChild(meta);
-        btn.addEventListener('click', () => qPrepareManualTag(tag));
-        list.appendChild(btn);
+    const rows = segmentOnly
+      ? qSegmentOptionTags(seg).map(tag => ({tag, category: '__all__'}))
+      : names.flatMap(category => (danbooruState.glossary.categories[category] || []).map(tag => ({tag: normalizeDanbooruTag(tag), category})));
+    const browsing = !!(quizState.glossaryBrowseAll || quizState.glossarySearch?.trim() || filter.value !== '__all__');
+    const limit = browsing ? (quizState.glossaryLimit || 24) : 12;
+    const result = window.BatchBenchTagWorkspace.glossaryResults(rows, searchInput.value, segmentOnly ? '__all__' : filter.value, limit);
+    const selected = qImageTagSet(qCurrentImageEntry());
+    const own = new Set(qTagsForSegmentState(qCurrentSegmentState()));
+    const focusedTag = list.contains(document.activeElement) ? document.activeElement.dataset.tag : null;
+    const pane = list.closest('.quiz-tag-pane');
+    const scrollTop = pane.scrollTop;
+    list.replaceChildren();
+    result.rows.forEach(row => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.tag = row.tag;
+      const active = selected.has(row.tag);
+      button.className = `quiz-glossary-chip${active ? ' is-selected' : ''}`;
+      button.setAttribute('aria-pressed', String(active));
+      button.setAttribute('aria-label', `${active ? (own.has(row.tag) ? 'Remove' : 'Already selected in another step:') : 'Add'} ${row.tag}`);
+      button.title = `${row.category}: ${row.tag}${active && !own.has(row.tag) ? ' · selected in another step' : ''}`;
+      const mark = document.createElement('span');
+      mark.textContent = active ? '✓' : '+';
+      mark.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.className = 'quiz-glossary-chip-tag';
+      label.textContent = row.tag;
+      const meta = document.createElement('span');
+      meta.className = 'quiz-glossary-chip-meta';
+      meta.textContent = segmentOnly ? 'option' : formatGlossaryPostCount(row.tag, '');
+      button.append(mark, label, meta);
+      button.addEventListener('click', async () => {
+        try {
+          if (own.has(row.tag)) {
+            if (qSelectedTagsForSegmentState(qCurrentSegmentState()).includes(row.tag)) {
+              if (qIsFreeTaggingMode()) qRemoveFreeTag(row.tag);
+              else qRemoveSelectedTag(row.tag);
+            } else qRemoveManualDraftTag(row.tag);
+          } else if (active) {
+            get('tagging-quiz-glossary-feedback').textContent = `${row.tag} is already selected in another step.`;
+            return;
+          } else {
+            await qAddRecommendedTag(row.tag, {autoAdvance: false});
+            // A glossary click never writes a caption, including on the final step.
+            if (qCurrentStepAutoAdvance() && Number(quizState.session.current.segment_index) < qSegments().length - 1) await qMoveSegment(1);
+          }
+          const added = qImageTagSet(qCurrentImageEntry()).has(row.tag);
+          get('tagging-quiz-glossary-feedback').textContent = `${row.tag}: ${added ? 'selected in session draft' : 'removed from this step'}.`;
+        } catch (error) {
+          get('tagging-quiz-glossary-feedback').textContent = `Tag selection failed: ${error.message}`;
+        }
       });
-      return;
-    }
-
-    const categories = danbooruState.glossary.categories || {};
-    const selectedFilter = filter.value || '__all__';
-    let count = 0;
-    names.forEach(name => {
-      if (selectedFilter !== '__all__' && name !== selectedFilter) return;
-      (categories[name] || []).forEach(rawTag => {
-        const tag = normalizeDanbooruTag(rawTag);
-        if (!tag || (search && !tag.toLowerCase().includes(search))) return;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'quiz-glossary-chip';
-        btn.title = `${name}: ${tag}`;
-        const label = document.createElement('span');
-        label.className = 'quiz-glossary-chip-tag';
-        label.textContent = tag;
-        const meta = document.createElement('span');
-        meta.className = 'quiz-glossary-chip-meta';
-        meta.textContent = formatGlossaryPostCount(tag, 'count pending');
-        btn.appendChild(label);
-        btn.appendChild(meta);
-        btn.addEventListener('click', () => qPrepareManualTag(tag));
-        list.appendChild(btn);
-        count += 1;
-      });
+      list.append(button);
     });
-    if (!count){
-      const empty = document.createElement('div');
-      empty.className = 'small text-muted';
-      empty.textContent = search ? 'No glossary tags match this search.' : 'No glossary tags available yet.';
-      list.appendChild(empty);
-    }
+    if (!result.total) list.appendChild(qGhost(searchInput.value ? 'No tags match these filters.' : 'No glossary tags available for these filters.'));
+    get('tagging-quiz-glossary-count').textContent = `Showing ${result.rows.length} of ${result.total} tags`;
+    const more = get('tagging-quiz-glossary-more');
+    more.hidden = result.rows.length >= result.total;
+    more.textContent = browsing ? 'Show more (+24)' : 'Browse all';
+    if (focusedTag) [...list.children].find(button => button.dataset.tag === focusedTag)?.focus({preventScroll:true});
+    pane.scrollTop = scrollTop;
   }
 
   async function qResyncQuizGlossary(){
@@ -4566,12 +4441,35 @@
     }
   }
 
+  function qSetDraftStatus(text, state){
+    const el = get(QUIZ.autosave);
+    if (el){ el.textContent = text; el.dataset.state = state; }
+    if (!quizState.captionSaving) qRenderCaptionStatus();
+  }
+
   function qRenderCaptionStatus(message = '', state = ''){
     const el = get('tagging-caption-status');
     if (!el) return;
+    const rel = qCurrentImageRel();
     const saved = !!qCurrentImageEntry()?.final_tags_written;
-    el.textContent = message || (saved ? 'Caption saved' : 'Caption has unsaved changes');
-    el.dataset.state = state || (saved ? 'saved' : 'draft');
+    const draft = get(QUIZ.autosave);
+    const draftState = draft?.dataset.state || 'draft';
+    const draftError = draftState === 'error';
+    const captionError = quizState.captionError?.rel === rel ? quizState.captionError.message : '';
+    const captionName = rel.replace(/\.[^.]+$/, '.txt');
+    el.textContent = message || (draftError ? draft.textContent : captionError || (saved ? `Caption saved: ${captionName}` : draft?.textContent || 'Unsaved changes'));
+    el.dataset.state = state || (draftError || captionError ? 'error' : saved ? 'saved' : draftState);
+    get('tagging-quiz-save-summary').dataset.state = el.dataset.state;
+    const badge = get('tagging-quiz-caption-badge');
+    badge.dataset.state = el.dataset.state === 'saving' ? 'saving' : saved ? 'saved' : el.dataset.state;
+    badge.textContent = badge.dataset.state === 'saving' ? 'Saving…'
+      : saved ? 'Caption saved'
+      : draftError ? 'Draft save failed'
+      : captionError ? 'Caption save failed'
+      : draftState === 'draft-saved' ? 'Draft saved' : 'Unsaved draft';
+    for (const id of ['tagging-quiz-retry-draft', 'tagging-mobile-retry-draft']) get(id).hidden = !draftError;
+    const mobile = get('tagging-mobile-save-status');
+    if (mobile){ mobile.textContent = el.textContent; mobile.dataset.state = el.dataset.state; }
   }
 
   async function qSaveSessionNow(){
@@ -4586,8 +4484,7 @@
     const snapshot = JSON.parse(JSON.stringify(quizState.session));
     const root = qSessionRequestRoot();
     quizState.draftDirty = true;
-    const autosaveEl = get(QUIZ.autosave);
-    if (autosaveEl) autosaveEl.textContent = 'Saving draft…';
+    qSetDraftStatus('Saving draft…', 'saving');
     const pending = quizState.saveQueue.then(async () => {
       try{
         const data = await qPost('/api/tagging-quiz/session/save', {project_root: root, session: snapshot});
@@ -4595,9 +4492,9 @@
           quizState.session = data.session || quizState.session;
           quizState.lastAcceptedSaveSeq = saveSeq;
           quizState.draftDirty = false;
-          if (autosaveEl) autosaveEl.textContent = 'Draft saved · captions unchanged';
+          qSetDraftStatus('Draft saved · Caption not written', 'draft-saved');
         } else {
-          if (autosaveEl) autosaveEl.textContent = 'Draft save pending';
+          qSetDraftStatus('Unsaved changes', 'draft');
           if (!quizState.saveTimer && saveSeq < (quizState.lastAcceptedSaveSeq || 0)){
             qScheduleSessionSave(true);
           }
@@ -4605,7 +4502,7 @@
         qUpdateResumeBanner();
         return true;
       }catch(err){
-        if (autosaveEl) autosaveEl.textContent = `Draft save failed: ${err.message}. Keep this window open and retry.`;
+        if (saveVersion === quizState.sessionVersion && saveSeq === quizState.saveSeq) qSetDraftStatus(`Draft save failed · Retry before closing: ${err.message}`, 'error');
         return false;
       }
     });
@@ -4625,8 +4522,7 @@
       qSaveSessionNow();
       return;
     }
-    const autosaveEl = get(QUIZ.autosave);
-    if (autosaveEl) autosaveEl.textContent = 'Draft save pending';
+    qSetDraftStatus('Unsaved changes', 'draft');
     quizState.saveTimer = setTimeout(qSaveSessionNow, 500);
   }
 
@@ -4898,6 +4794,10 @@
       return;
     }
     qResetQuizImageZoom();
+    if (quizState.fullscreenReturnFocus){
+      quizState.fullscreenReturnFocus.focus({preventScroll:true});
+      quizState.fullscreenReturnFocus = null;
+    }
   }
 
   function qHandleQuizHotkeysOutsidePointer(event){
@@ -4977,9 +4877,21 @@
   }
 
   function qHandleQuizModalEscape(event){
-    if (!event || event.defaultPrevented || event.key !== 'Escape' || !event.shiftKey) return;
+    if (!event || event.defaultPrevented || event.key !== 'Escape') return;
+    if (qQuizImageFullscreenActive()){
+      event.preventDefault();
+      qToggleImageFullscreen();
+      return;
+    }
     const modalEl = get(QUIZ.quizModal);
     if (!modalEl?.classList.contains('show')) return;
+    if (!event.shiftKey && qManualConfirmVisible()){
+      event.preventDefault();
+      qCancelManualConfirm(false);
+      get(QUIZ.manualApplyAll)?.focus({preventScroll: true});
+      return;
+    }
+    if (!event.shiftKey) return;
     const openModals = Array.from(document.querySelectorAll('.modal.show'));
     if (openModals.length && openModals[openModals.length - 1] !== modalEl) return;
     event.preventDefault();
@@ -4997,6 +4909,8 @@
       return;
     }
     if (!qSessionMatchesCurrentProject()) throw new Error('Session belongs to another project. Reopen the current project before saving.');
+    qCancelManualConfirm(false);
+    quizState.captionError = null;
     quizState.captionSaving = true;
     if (quizState.saveTimer) { clearTimeout(quizState.saveTimer); quizState.saveTimer = null; }
     const modal = get(QUIZ.quizModal);
@@ -5007,7 +4921,8 @@
     if (body) body.inert = true;
     const saveButton = get(QUIZ.saveImage);
     if (saveButton) saveButton.textContent = 'Saving…';
-    qRenderCaptionStatus('Writing caption…');
+    qRefreshGuidedControls();
+    qRenderCaptionStatus('Saving caption…', 'saving');
     try {
       await quizState.saveQueue;
       qUpdateStateFromInputs();
@@ -5025,10 +4940,9 @@
       quizState.draftDirty = data.session_saved === false;
       qSetStatus((data.logs || [`Saved ${rel}`]).join(' | '));
       const captionName = rel.replace(/\.[^.]+$/, '.txt');
-      const saveCue = get(QUIZ.autosave);
-      if (saveCue) saveCue.textContent = data.session_saved === false
-        ? `Caption written · draft save failed: ${data.session_error || 'Retry before closing'}`
-        : 'Draft saved with caption';
+      qSetDraftStatus(data.session_saved === false
+        ? `Draft save failed · Retry before closing: ${data.session_error || 'Session could not be saved'}`
+        : 'Draft saved · Caption not written', data.session_saved === false ? 'error' : 'draft-saved');
       qUpdateResumeBanner();
       if (quizState.session.status === 'completed' && data.session_saved !== false){
         qRenderOverview();
@@ -5036,25 +4950,19 @@
         quizState.overviewModal?.show();
       }
       qRenderQuiz();
-      qRenderCaptionStatus(data.session_saved === false
-        ? `Caption saved: ${captionName}. Draft save failed; keep this window open and retry.`
-        : `Caption saved: ${captionName}${qCurrentImageRel() !== rel ? ' · next image ready' : ''}`, data.session_saved === false ? 'error' : 'saved');
+      window.BatchBenchGuidedTagging.notify(`Caption saved: ${captionName}`);
       if (data.session_saved === false) qSetStatus(`Caption saved: ${captionName}. Draft save failed: ${data.session_error || 'retry before closing'}`);
       quizState.galleryDirty = true;
     } catch (err) {
-      qRenderCaptionStatus(`Caption save failed: ${err.message}. Your draft is still open.`, 'error');
+      quizState.captionError = {rel: qCurrentImageRel(), message: `Caption save failed: ${err.message}. Your draft is still open.`};
+      qRenderCaptionStatus();
       throw err;
     } finally {
       quizState.captionSaving = false;
       if (body) body.inert = false;
       buttons.forEach((button, index) => { button.disabled = disabled[index]; });
-      const free = qIsFreeTaggingMode();
-      const index = Number(quizState.session?.current?.segment_index || 0);
-      get(QUIZ.prev)?.toggleAttribute('disabled', free || index <= 0);
-      get(QUIZ.next)?.toggleAttribute('disabled', free || index >= qSegments().length - 1);
       get(QUIZ.prevImage)?.toggleAttribute('disabled', !qHasFreeModeTarget(-1));
-      if (saveButton) saveButton.textContent = 'Save & Next';
-      qNotifyMobileState();
+      qRefreshGuidedControls();
     }
   }
 
@@ -5131,8 +5039,8 @@
     get(QUIZ.contextInspect)?.addEventListener('click', () => qStartContextInspection().catch(err => qSetStatus(err.message, QUIZ.contextStatus)));
     get(QUIZ.contextDownload)?.addEventListener('click', () => qDownloadContextModel().catch(err => qSetStatus(err.message, QUIZ.contextStatus)));
     get(QUIZ.contextCancel)?.addEventListener('click', qCancelContextInspection);
-    get(QUIZ.contextModel)?.addEventListener('change', () => { quizState.contextEntries.clear(); qRenderContextSuggestions(); qRenderContextModelStatus(); qSetStatus('Model changed · inspect to refresh suggestions.', QUIZ.contextStatus); });
-    get(QUIZ.contextSensitivity)?.addEventListener('change', () => { quizState.contextEntries.clear(); qRenderContextSuggestions(); qSetStatus('Sensitivity changed · inspect to refresh suggestions.', QUIZ.contextStatus); });
+    get(QUIZ.contextModel)?.addEventListener('change', () => { quizState.contextEntries.clear(); qRenderContextSuggestions(); qContextState('Ready','Model changed · inspect to refresh suggestions.'); });
+    get(QUIZ.contextSensitivity)?.addEventListener('change', () => { quizState.contextEntries.clear(); qRenderContextSuggestions(); qContextState('Ready','Sensitivity changed · inspect to refresh suggestions.'); });
     get(QUIZ.parse)?.addEventListener('click', qParseCheatsheet);
     get(QUIZ.danbooruCheck)?.addEventListener('click', qValidateCheatsheetDanbooru);
     get(QUIZ.addRow)?.addEventListener('click', () => { quizState.mappingRows.push({left_sections: [], right_segment: null}); qRenderMappingBoard(); });
@@ -5143,39 +5051,56 @@
     get(QUIZ.startSetup)?.addEventListener('click', () => qContinueSessionFromSetup().catch(err => qSetStatus(err.message, QUIZ.setupStatus)));
     get(QUIZ.previewSegment)?.addEventListener('change', () => { qRenderRecommendationPreview(); qRenderDefaults(); });
     get(QUIZ.search)?.addEventListener('input', qRenderQuizChips);
+    get('tagging-quiz-search-clear')?.addEventListener('click', () => {
+      get(QUIZ.search).value = '';
+      qRenderQuizChips();
+      get(QUIZ.search).focus();
+    });
     get(QUIZ.manual)?.addEventListener('input', () => {
       qCancelManualConfirm(false);
       qUpdateStateFromInputs();
-      qRenderQuizProgress();
-      qRenderCompleteCaption();
+      qRenderQuizChips();
       qScheduleSessionSave();
     });
-    get(QUIZ.manualApplyAll)?.addEventListener('change', e => {
-      if (!e.target.checked) qCancelManualConfirm(false);
-    });
+    get(QUIZ.manualApplyAll)?.addEventListener('click', qPreviewManualBulkApply);
     get(QUIZ.manualApply)?.addEventListener('click', () => qApplyManualTagsToSelected().catch(err => qSetManualStatus(`Manual tags failed: ${err.message}`)));
     get(QUIZ.manualUndo)?.addEventListener('click', () => qUndoManualApplyAll().catch(err => qSetManualStatus(`Undo failed: ${err.message}`)));
     get(QUIZ.manualClear)?.addEventListener('click', qClearManualTags);
+    get('tagging-quiz-retry-draft')?.addEventListener('click', qSaveSessionNow);
+    get('tagging-mobile-retry-draft')?.addEventListener('click', qSaveSessionNow);
     attachGlossarySuggest(get(QUIZ.manual));
     attachGlossarySuggest(get(QUIZ.search));
     get(QUIZ.manual)?.addEventListener('keydown', qHandleManualEnter);
     get(QUIZ.glossarySearch)?.addEventListener('input', e => {
       quizState.glossarySearch = e.target.value || '';
+      quizState.glossaryLimit = 24;
       qRenderGlossaryTags();
     });
     get(QUIZ.glossaryFilter)?.addEventListener('change', e => {
       quizState.glossaryFilter = e.target.value || '__all__';
+      quizState.glossaryLimit = 24;
       qRenderGlossaryTags();
     });
     get(QUIZ.glossaryClear)?.addEventListener('click', () => {
       quizState.glossarySearch = '';
       quizState.glossaryFilter = '__all__';
+      quizState.glossaryLimit = 24;
+      quizState.glossaryBrowseAll = false;
+      qRenderGlossaryTags();
+      get(QUIZ.glossarySearch)?.focus();
+    });
+    get('tagging-quiz-glossary-more')?.addEventListener('click', () => {
+      const browsing = quizState.glossaryBrowseAll || quizState.glossarySearch?.trim() || quizState.glossaryFilter !== '__all__';
+      quizState.glossaryLimit = browsing ? (quizState.glossaryLimit || 24) + 24 : 24;
+      quizState.glossaryBrowseAll = true;
       qRenderGlossaryTags();
     });
     get(QUIZ.glossaryResync)?.addEventListener('click', () => qResyncQuizGlossary());
     get(QUIZ.glossaryOpen)?.addEventListener('click', qOpenGlossaryFromQuiz);
     get(DANBOORU.offcanvas)?.addEventListener('hidden.bs.offcanvas', () => {
+      const fromQuiz = get(DANBOORU.offcanvas)?.classList.contains('is-quiz-overlay');
       get(DANBOORU.offcanvas)?.classList.remove('is-quiz-overlay');
+      if (fromQuiz && get(QUIZ.quizModal)?.classList.contains('show')) get(QUIZ.glossaryOpen)?.focus({preventScroll:true});
     });
     get(QUIZ.prevImage)?.addEventListener('click', () => qGoPreviousImageFree().catch(err => qSetStatus(`Previous image failed: ${err.message}`)));
     get(QUIZ.retryGuided)?.addEventListener('click', () => qRetryCurrentImageGuided().catch(err => qSetStatus(`Retry guided tagging failed: ${err.message}`)));
@@ -5186,6 +5111,16 @@
     get('tagging-quiz-caption-toggle')?.addEventListener('click', () => {
       const expanded = document.querySelector('#tagging-quiz-modal .quiz-complete-caption')?.classList.contains('is-expanded');
       qSetCompleteCaptionExpanded(!expanded);
+    });
+    get('tagging-quiz-caption-copy')?.addEventListener('click', async () => {
+      const caption = get('tagging-quiz-complete-caption').textContent;
+      try {
+        await navigator.clipboard.writeText(caption);
+        window.BatchBenchGuidedTagging.notify('Caption copied.');
+      } catch {
+        qSetCompleteCaptionExpanded(true);
+        window.BatchBenchGuidedTagging.notify('Clipboard unavailable. Select and copy the caption text.', 'error');
+      }
     });
     document.addEventListener('keydown', event => qHandleQuizImageArrow(event).catch(err => qSetStatus(`Image navigation failed: ${err.message}`)));
     document.addEventListener('keydown', qHandleQuizModalEscape);
@@ -5217,6 +5152,7 @@
         return;
       }
       quizState.allowClose = false;
+      qCancelManualConfirm(false);
       get(QUIZ.hotkeys)?.removeAttribute('open');
       qSetCompleteCaptionExpanded(false);
       qResetQuizImageZoom();
@@ -5254,6 +5190,8 @@
     const images = Object.entries(session?.images || {});
     return {
       hasSession: !!session,
+      canSaveImage: !!session && !quizState.captionSaving && (qIsFreeTaggingMode() || (segments.length > 0 && qStepProgress().resolved.every(Boolean))),
+      saveLabel: qHasNextQuizImageTarget(1) ? 'Save & Next Image' : 'Save & Finish',
       resumable: qHasActiveCurrentSession(),
       status: session?.status || '',
       freeMode: qIsFreeTaggingMode(),
@@ -5262,7 +5200,7 @@
       segments: segments.map((segment, index) => ({
         index,
         id: segment.id || '',
-        label: segment.label || segment.id || `Segment ${index + 1}`,
+        label: segment.label || segment.id || `Step ${index + 1}`,
       })),
       zoom: Number(quizState.quizImageZoom || 1),
       fullscreenAvailable: !!(
@@ -5497,6 +5435,7 @@
     if(banner) banner.className = key ? ('mode-banner ' + (MODE_CLASS[key] || 'mode-insert')) : 'mode-banner';
     updateTagHint();
     updateTagSyncStatus();
+    updateBatchReadiness();
   }
 
   function updateTagsInputState(){
@@ -6115,7 +6054,7 @@
         </div>
       `;
       exportPanel.appendChild(zipBtn);
-      const zipDownload = get('dataset-zip-download-wrap');
+      const zipDownload = editorPanel.querySelector('#dataset-zip-download-wrap') || get('dataset-zip-download-wrap');
       if (zipDownload) exportPanel.appendChild(zipDownload);
       rightCol.appendChild(exportPanel);
     }
@@ -6124,7 +6063,7 @@
     bulkPanel.innerHTML = `
       <summary>
         <span>
-          <span class="advanced-tool-title">Batch tag operations</span>
+          <span class="advanced-tool-title">Batch Tag Operations</span>
           <span class="advanced-tool-note d-block">Insert, delete, replace, or deduplicate captions in dataset/_temp.</span>
         </span>
         <span class="advanced-tool-chevron">Advanced</span>
@@ -6672,6 +6611,8 @@
   }
 
   function setGalleryCount(total, shown){
+    const workspace=window.BatchBenchTagWorkspace;
+    if(workspace){workspace.sourceTotal=total;workspace.sourceLoaded=galleryState.items.length;workspace.updateContext();}
     const el = get(GALLERY.count);
     if (!el) return;
     if (typeof total !== 'number'){
@@ -6679,6 +6620,7 @@
       return;
     }
     const filtering = !!get('gallery-filename-search')?.value.trim() || (get('gallery-caption-filter')?.value || 'all') !== 'all';
+    const clear=get('gallery-clear-filters');if(clear){clear.disabled=!filtering;clear.classList.toggle('te-filters-active',filtering);}
     if (filtering) {
       el.textContent = `${getFilteredGalleryItems().length} matches · ${galleryState.items.length} loaded / ${total} total`;
       return;
@@ -6710,12 +6652,12 @@
     const visible = getVisibleGalleryItems().filter(item => item?.rel);
     if (!visible.length){
       btn.disabled = true;
-      btn.textContent = 'Select All';
+      btn.textContent = 'Select visible';
       return;
     }
     const allSelected = visible.every(item => galleryState.selected?.has(item.rel));
-    btn.disabled = false;
-    btn.textContent = allSelected ? 'Deselect All' : 'Select All';
+    btn.disabled = !!window.BatchBenchTagWorkspace?.operationBusy;
+    btn.textContent = allSelected ? 'Deselect visible' : 'Select visible';
   }
 
   function computeMatchScore(itemTags, selectedSet){
@@ -6828,8 +6770,10 @@
     const visible = new Set(getVisibleGalleryItems().map(item => item.rel));
     const outsideView = getSelectedGalleryRels().filter(rel => !visible.has(rel)).length;
     el.textContent = `${count} selected${outsideView ? ` · ${outsideView} outside view` : ''}`;
-    if (sendBtn) sendBtn.disabled = count === 0;
-    get('gallery-send-selected-mobile')?.toggleAttribute('disabled', count === 0);
+    const busy=!!window.BatchBenchTagWorkspace?.operationBusy;
+    if (sendBtn) sendBtn.disabled = count === 0 || busy;
+    const stage=get('gallery-send-selected-mobile');
+    if(stage){stage.disabled=count===0 || busy;stage.textContent=busy?'Staging / updating…':count?`Stage ${count} images`:'Stage selected';stage.classList.toggle('btn-primary',count>0);stage.classList.toggle('btn-outline-light',count===0);}
     el.closest('.gallery-selection-toolbar')?.classList.toggle('has-selection', count > 0);
     updateGallerySelectToggle();
   }
@@ -7709,6 +7653,7 @@
       selectLabel.className = 'gallery-select';
       const selectBox = document.createElement('input');
       selectBox.type = 'checkbox';
+      selectBox.setAttribute('aria-label',`Select ${item.rel || item.name}`);
       selectBox.checked = !!isSelected;
       let checkboxShiftKey = false;
       selectBox.addEventListener('click', (e)=>{
@@ -7740,6 +7685,7 @@
       const thumbBtn = document.createElement('button');
       thumbBtn.type = 'button';
       thumbBtn.className = 'gallery-thumb';
+      thumbBtn.setAttribute('aria-label',`Preview ${item.rel || item.name}`);
       const img = document.createElement('img');
       img.loading = 'lazy';
       img.alt = item.name || item.rel || 'image';
@@ -7873,6 +7819,7 @@
         return;
       }
       galleryState.items = data.images || [];
+      if(window.BatchBenchTagWorkspace)window.BatchBenchTagWorkspace.exportImageCount=data.export_image_count ?? null;
       galleryState.total = data.total || galleryState.items.length;
       galleryState.sort = get(GALLERY.sort)?.value || galleryState.sort || 'match';
       galleryState.visibleCount = Math.min(galleryState.items.length, galleryState.pageSize);
@@ -8360,7 +8307,7 @@
       workdirState.tempItems = Array.isArray(data.images) ? data.images : [];
       renderTempItems();
     } catch (err) {
-      setWorkdirStatus(`Temporary browser failed: ${err.message}. Use Rescan to retry.`);
+      setWorkdirStatus(`Staging browser failed: ${err.message}. Use Rescan files to retry.`);
     } finally { get(WORKDIR.tempList)?.setAttribute('aria-busy','false'); }
   }
 
@@ -8421,7 +8368,8 @@
     }
     row.appendChild(toggle);
 
-    const name = document.createElement('div');
+    const name = document.createElement('button');
+    name.type='button';
     name.className = 'workdir-name';
     name.textContent = item.name || item.rel || '(root)';
     name.title = item.rel || item.name || '(root)';
@@ -8603,6 +8551,10 @@
     if (input) input.value = '';
     setWorkdirStatus('Folder created.');
     await loadWorkdirRoot();
+    const createdRow=[...get(WORKDIR.tree).querySelectorAll('.workdir-row')].find(row=>row.dataset.rel===rel);
+    selectWorkdirRow(rel,createdRow);
+    if(createdRow){createdRow.classList.add('te-folder-created');setTimeout(()=>createdRow.classList.remove('te-folder-created'),900);}
+    setWorkdirStatus(`Folder created: dataset/${rel}`);
   }
 
   async function deleteWorkdirFolder(){
@@ -8936,12 +8888,16 @@
   }
 
   async function zipDatasetFolder(){
+    if(formBusy || fileMoveBusy)return;
     const root = getResolvedProjectRoot();
     if (!root){
       showStatus('Project root not set.');
       return;
     }
     setFormBusy(true);
+    const exportStatus=get('te-export-status');
+    if(exportStatus){exportStatus.textContent='Creating ZIP…';exportStatus.dataset.state='busy';}
+    window.BatchBenchTagWorkspace?.spinner(get('btn-dataset-zip'),true);
     showStatus('Creating dataset zip...');
     get('dataset-zip-download-wrap')?.classList.add('d-none');
     try{
@@ -8955,6 +8911,7 @@
       if (!res.ok || !data || !data.ok){
         const err = (data && data.error) ? data.error : `HTTP ${res.status}`;
         showStatus(`Zip failed: ${err}`);
+        if(exportStatus){exportStatus.textContent=`Export failed: ${err}. Retry Export ZIP.`;exportStatus.dataset.state='error';}
         return null;
       }
       (data.logs || []).forEach(line => appendTagsLog(line));
@@ -8962,13 +8919,16 @@
       showStatus(`Zip created: ${zipName}`);
       setWorkdirStatus(`Dataset zip ready: ${zipName}`);
       showDatasetZipDownload(data);
+      if(exportStatus){exportStatus.textContent=`ZIP ready · ${data.files_zipped} files included. Download ZIP below.`;exportStatus.dataset.state='ready';}
       return data;
     } catch (err) {
       console.error(err);
       showStatus(`Zip failed: ${err && err.message ? err.message : 'Unknown error'}`);
+      if(exportStatus){exportStatus.textContent=`Export failed: ${err.message || 'Unknown error'}. Retry Export ZIP.`;exportStatus.dataset.state='error';}
       return null;
     } finally {
       setFormBusy(false);
+      window.BatchBenchTagWorkspace?.spinner(get('btn-dataset-zip'),false);
     }
   }
 
@@ -9264,11 +9224,20 @@
     }
   }
 
+  function updateBatchReadiness(){
+    if(!get('te-batch-count'))return;
+    const mode=getModeValue(),raw=get(IDS.tags)?.value || '';
+    const parsed=parseReplaceMappings(raw);
+    window.BatchBenchTagWorkspace?.batchState({state:tagVizState.scanState,captions:tagVizState.meta.tag_files,images:tagVizState.meta.total_images,mode,
+      valid:!!mode && hasRequiredTagsForMode(mode,raw,parsed) && !(mode==='replace' && parsed.invalid.length)});
+  }
+
   function updateTagVizStats(){
     const el = get(TAGVIZ.stats);
     if(!el) return;
     el.replaceChildren();
-    [`${tagVizState.items.length} unique tags`, `${tagVizState.shown} shown / ${tagVizState.total} matches`, `${tagVizState.selected.size} selected`, `${tagVizState.meta.tag_files || 0} captions`, `${tagVizState.meta.total_images || 0} images`].forEach(text => {
+    const stats=tagVizState.items.length?[`${tagVizState.items.length} unique tags`, `${tagVizState.selected.size} selected`, `${tagVizState.meta.tag_files || 0} captions scanned`, `${tagVizState.shown} shown / ${tagVizState.total} matches`]:[tagVizState.scanState==='ready'?`${tagVizState.meta.tag_files || 0} staged captions scanned`:tagVizState.scanState==='error'?'Scan failed. Retry Scan tags.':'Scan staged captions to explore tags.'];
+    stats.forEach(text => {
       const stat = document.createElement('span'); stat.textContent = text; el.append(stat);
     });
   }
@@ -10088,6 +10057,10 @@
     input.addEventListener('blur', ()=> setTimeout(()=> closeGlossarySuggest(entry), 120));
     input.addEventListener('keydown', e=>{
       if (!entry.box.classList.contains('is-open') || !entry.rows.length) return;
+      if (e.key === 'Enter' && e.shiftKey && input.id === QUIZ.manual){
+        closeGlossarySuggest(entry);
+        return;
+      }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
         e.preventDefault();
         const step = e.key === 'ArrowDown' ? 1 : -1;
@@ -10815,6 +10788,7 @@
   }
 
   function renderTagViz(){
+    updateBatchReadiness();
     const wrap = get(TAGVIZ.cloud);
     if(!wrap) return;
     wrap.innerHTML = '';
@@ -10839,10 +10813,10 @@
     const shownItems = items.slice(0, maxRender);
     tagVizState.shown = shownItems.length;
 
-    if (!shownItems.length){
+    if (!shownItems.length || tagVizState.scanState==='error'){
       const empty = document.createElement('div');
       empty.className = 'small text-muted';
-      empty.textContent = tagVizState.items.length ? 'No tags match the filters.' : 'No tag data. Run "Scan tags".';
+      empty.textContent = tagVizState.scanState==='error'?'Scan failed. Retry Scan tags.':tagVizState.scanState==='loading'?'Scanning staged captions…':tagVizState.items.length?'No tags match your filters.':tagVizState.scanState!=='ready'?'Scan staged captions to explore tags.':!tagVizState.meta.total_images?'No staged images. Stage images to begin.':'No caption tags found in staged files.';
       wrap.appendChild(empty);
       window.BatchBenchTagWorkspace?.selectedTags(tagVizState.selected, removeExplorerTag);
       updateTagVizStats();
@@ -10983,13 +10957,15 @@
   }
 
   async function scanTagViz(){
-    if (tagScanBusy) return;
+    if (tagScanBusy) {tagScanQueued=true;return;}
     tagScanBusy = true;
+    tagVizState.scanState='loading';renderTagViz();
     setTagScanButtonBusy(true);
     const root = getResolvedProjectRoot();
     const fileSelection = getSelectedGalleryRels().join('\0');
     try{
       if (!root){
+        tagVizState.scanState='idle';renderTagViz();
         setTagVizStatus('Project root not set.');
         return;
       }
@@ -11000,11 +10976,13 @@
       if (qRootKey(root) !== qRootKey(qProjectRoot())) return;
 
       if (!result.ok){
+        tagVizState.scanState='error';renderTagViz();
         setTagVizStatus(`Scan failed: ${result.error || 'Unknown error'}`);
         return;
       }
 
       const data = result.data;
+      tagVizState.scanState='ready';
       tagVizState.items = data.tags || [];
       tagVizState.meta = {
         tag_files: data.tag_files || 0,
@@ -11028,10 +11006,12 @@
       refreshCheatsheetChipSelectionCue();
       if (tagVizState.selected.size && fileSelection === getSelectedGalleryRels().join('\0')) syncGallerySelectionFromTagExplorer({ render: true });
     } catch (err) {
+      tagVizState.scanState='error';renderTagViz();
       setTagVizStatus(`Scan failed: ${err.message}`);
     } finally {
       tagScanBusy = false;
       setTagScanButtonBusy(false);
+      if(tagScanQueued){tagScanQueued=false;void scanTagViz();}
     }
   }
 
@@ -11164,6 +11144,8 @@
     const preview = get('te-preview-batch'); if (preview) preview.disabled = formBusy;
     if (completionZipBtn) completionZipBtn.disabled = formBusy;
     if (mobileZipBtn) mobileZipBtn.disabled = formBusy;
+    updateBatchReadiness();
+    updateGallerySelectionCount();
   }
   function showLog(text){
     const wrap = get(IDS.logWrap), pre = get(IDS.logPre), meta = get(IDS.logMeta);
@@ -11473,7 +11455,8 @@
     window.BatchBenchTagWorkspace?.install({tagging:get('tagging-quiz-start').closest('.col-md-12'),
       management:document.querySelector('.tag-editor-content'), rail:document.querySelector('.tag-editor-left-rail'), bridge:window.BatchBenchDatasetTagEditor,
       move:moveFileToFolder, renderTags:renderTagViz, refreshTemp:loadTempItems,
-      moveFolder:moveWorkdirFolder, selectedFolder:() => workdirState.selected, previewBatch:() => runTagsForm(form,{preview:true})});
+      moveFolder:moveWorkdirFolder, selectedFolder:() => workdirState.selected, refreshBatch:updateBatchReadiness,
+      previewBatch:() => runTagsForm(form,{preview:true,createMissingTxt:getModeValue()==='insert' && tagVizState.meta.tag_files===0})});
     renderProjectState();
     window.dispatchEvent(new CustomEvent('bb:dataset-tag-editor-ready', {detail: qMobileState()}));
     void loadProjectState({ silent: true }).then(()=>{
@@ -11632,6 +11615,7 @@
     });
     get(IDS.exts)?.addEventListener('change', scheduleGalleryRefresh);
     get(GALLERY.drop)?.addEventListener('click', ()=> get(GALLERY.input)?.click());
+    get(GALLERY.drop)?.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();get(GALLERY.input)?.click();}});
     get(GALLERY.cheatLoad)?.addEventListener('click', loadCheatsheet);
     get(GALLERY.cheatFile)?.addEventListener('keydown', (e)=>{
       if (e.key !== 'Enter') return;
@@ -11862,6 +11846,8 @@
     let folderChangeTimer = null;
     get(IDS.folder)?.addEventListener('input', () => {
       clearTimeout(folderChangeTimer);
+      quizState.contextJobId='';quizState.contextInspectionState='';quizState.contextPhase='';qContextState('Not inspected','Project changed. Inspect to generate suggestions.');
+      tagVizState.scanState='idle';tagVizState.items=[];tagVizState.meta={tag_files:0,total_images:0};tagVizState.selected.clear();renderTagViz();
       projectState.ready = false;
       refreshWorkspaceGating();
       galleryState.items = [];
@@ -11871,6 +11857,7 @@
       setGalleryCount(0, 0);
       updateGallerySelectionCount();
       workdirState.tempItems = [];
+      workdirState.tempTotal = 0;
       renderTempItems();
       clearWorkdirSelection();
       get(WORKDIR.tree)?.replaceChildren();

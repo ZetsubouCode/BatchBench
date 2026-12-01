@@ -2,6 +2,50 @@
 
 Last reviewed against the local working tree on 2026-10-03. Existing unrelated working-tree edits were preserved.
 
+## 2026-11-19 Guided Tagging design handoff
+
+- Rebuilt the modal's desktop split, labeled stepper, adjacent requirement and
+  selection-mode badges, and current-image caption preview with copy and expand.
+- Grouped deduplicated recommendations by source, with live search and contextual
+  provenance. Desktop session actions stay in the footer, with **More** on compact
+  widths and **Retry draft save** after draft failures.
+- Manual tags default to the current image. Bulk apply previews the affected
+  filenames and validates that scope again at confirmation. Caption writes still
+  use the existing explicit save flow.
+
+## 2026-11-16 Tag Editor workspace polishing (task 004)
+
+- Preserved the existing `neo` Guided Tagging changes and integrated desktop workspace.
+- Added working-dataset counts and confirmed caption-write progress, labeled Autosuggest
+  configuration, model readiness and real inspection phase/count/cancel/error states.
+- Grouped browser finding/display controls; moved the counted Workspace toggle beside
+  Refresh; retained hidden selections, pair staging/return, saved visibility and resizing.
+- Unified card selection/preview feedback, removed nested maintenance disclosures, and
+  added accurate scan empty states and paired-caption batch readiness/counts.
+- Export reports included matching images independently of browser recursion, shows
+  local error/loading feedback and keeps Download ZIP outside collapsed batch tools.
+- Focused Python checks: 45 passed, 8 subtests passed. Four local Chromium suites cover
+  the existing workflows and new mocked model/error states. Seven workspace widths
+  and native 125%/150% browser zoom were checked.
+- Details, ownership, acceptance evidence and limits: `docs/TAG_EDITOR_POLISHING.md`.
+
+## 2026-11-16 Guided Tagging modal refinement
+
+- Refined `neo` baseline `4959682` in the existing Bootstrap/vanilla JS workspace.
+- Glossary browsing uses 12 initial entries, 24-result increments, full local search,
+  category filters, direct draft selection, selected-state feedback and result counts.
+- Selected tags include clearly marked live manual drafts, immediate counts and compact
+  expansion controls. Recommendations retain their source styles and selection feedback.
+- Desktop keeps the image, header and footer visible with a compact sticky step banner.
+  Desktop/mobile navigation and saving reflect the same step-resolution rules.
+- Draft and caption status are consolidated. Draft failures have an explicit retry action;
+  bulk apply/undo report failed persistence and accurate changed-image counts. Tag clicks
+  cannot trigger a caption write on the final step.
+- Focused Python checks and two local Chromium workflow regressions passed. Screenshots
+  cover five requested widths and short desktop heights. Zoom checks use equivalent CSS
+  viewports; native zoom, real mobile keyboards and assistive technology remain unverified.
+- See `docs/GUIDED_TAGGING_REFINEMENT.md` for behavior, audit ownership and verification.
+
 ## 2026-10-03 Guided Tagging mobile workspace
 
 - Phone portrait and short landscape layouts use one modal scroll area. Only the contained image preview is sticky; a slim green current-image progress bar (`45/60`) and action rows scroll normally. The preview contracts while a tag input is active.

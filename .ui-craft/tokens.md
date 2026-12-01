@@ -16,5 +16,9 @@ Use the existing Bootstrap/system font stack and shared `--bb-*` variables in
 | Active step / valid source drop | scoped `--te-accent: var(--bb-focus)` |
 | Control height / spacing | `--te-control-height: 2.25rem` / `--te-gap: .75rem` |
 
-Status LEDs always accompany text. Step state also uses numbers, checkmarks, lock
-icons, and accessible labels. Preserve existing category colors in Guided Tagging.
+The Guided Tagging modal uses the scoped palette in `static/css/guided_tagging.css`.
+Its shell is `#171e27`. Active steps and primary actions are blue. Recommendation
+categories use the same palette in Recommended tags and Selected tags. Manual
+additions are amber and free additions are slate gray. Muted rose signals clearing
+input or removing a selected tag. Completed steps are jade. Status indicators also
+use text, checkmarks, numbers, and lock icons.

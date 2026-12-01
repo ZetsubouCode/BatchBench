@@ -5,6 +5,18 @@
 
   window.BatchBenchTagWorkspace = {
     tagLimit:40,
+    glossaryResults(rows, query, category, limit) {
+      const normalize = value => String(value || '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+      const search = normalize(query);
+      const seen = new Set();
+      const matches = rows.filter(row => {
+        const key = normalize(row.tag);
+        if (!key || (category !== '__all__' && row.category !== category) || !key.includes(search) || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      return {rows: matches.slice(0, limit), total: matches.length};
+    },
     progress(segments, entry) {
       const resolved = segments.map(segment => {
         const state = entry?.segments?.[segment.id];
@@ -14,7 +26,8 @@
       return {resolved, unlocked:first < 0 ? Math.max(0,segments.length - 1) : first};
     },
 
-    install({tagging, management, rail, bridge, move, moveFolder, selectedFolder, renderTags, refreshTemp, previewBatch}) {
+    install({tagging, management, rail, bridge, move, moveFolder, selectedFolder, renderTags, refreshTemp, previewBatch, refreshBatch}) {
+      this.refreshBatch=refreshBatch;
       const context = document.createElement('div');
       context.className = 'te-context';
       context.innerHTML = `
@@ -25,38 +38,36 @@
       rail.append(get('te-project-state'));
       tagging.hidden = false;
       management.hidden = false;
-      // Keep recommendations, manual entry, and glossary in their original neo order.
-      const segmentActions = document.createElement('div');
-      segmentActions.className = 'te-segment-actions';
-      segmentActions.setAttribute('aria-label', 'Segment navigation');
-      segmentActions.append(get('tagging-quiz-prev-segment'), get('tagging-quiz-next-segment'), get('tagging-quiz-skip'));
-      get('tagging-quiz-segment-title').parentElement.append(segmentActions);
       get('workdir-send-selected').hidden = true;
-      const maintenance = document.createElement('details');
-      maintenance.className = 'te-maintenance';
-      maintenance.innerHTML = '<summary>Folder maintenance</summary>';
-      get('workdir-cleanup-subdirs').before(maintenance);
-      maintenance.append(get('workdir-cleanup-subdirs'), get('workdir-delete'));
       const source = management.querySelector('.gallery-section');
       const workspace = management.querySelector('.workdir-panel');
       const right = management.querySelector('.tag-editor-right');
       const shell = management.closest('.tag-editor-shell');
       const batch = management.querySelector('.advanced-tool-panel');
       const exportPanel = management.querySelector('.dataset-export-panel');
-      batch.open = true;
+      batch.id = 'te-batch-operations';
+      try { batch.open = localStorage.getItem('bb.tags.batch.open') !== 'false'; } catch (_) { batch.open = true; }
+      batch.addEventListener('toggle',()=>{try {localStorage.setItem('bb.tags.batch.open',String(batch.open));} catch (_) {}});
+      batch.querySelector('.advanced-tool-chevron').innerHTML = '<span class="te-badge" id="te-batch-count">Captions not scanned</span><i class="bi bi-chevron-down" aria-hidden="true"></i>';
       shell.append(batch, exportPanel);
       const heading = workspace.querySelector('.fw-semibold');
-      heading.textContent = 'Temporary Workspace';
+      heading.textContent = 'Staging Workspace';
       const open = document.createElement('button');
-      open.type = 'button'; open.id = 'te-workspace-toggle'; open.className = 'btn btn-sm btn-outline-warning';
+      open.type = 'button'; open.id = 'te-workspace-toggle'; open.className = 'btn btn-sm btn-outline-light';
+      open.innerHTML = '<i class="bi bi-folder2" aria-hidden="true"></i> Workspace <span class="te-badge" id="te-staged-count">0</span>';
       open.setAttribute('aria-controls','tag-editor-sidebar');
-      source.querySelector('.gallery-selection-toolbar').append(open);
+      get('gallery-refresh').before(open);
+      const toolbar=source.querySelector('.gallery-toolbar');
+      const primary=document.createElement('div'); primary.className='te-browser-find'; primary.setAttribute('role','group'); primary.setAttribute('aria-label','Find images');
+      const secondary=document.createElement('div'); secondary.className='te-browser-display'; secondary.setAttribute('role','group'); secondary.setAttribute('aria-label','Display and loading');
+      primary.append(get('gallery-filename-search'),get('gallery-caption-filter'),get('gallery-sort').closest('.input-group'),get('gallery-clear-filters'));
+      secondary.append(...toolbar.children); toolbar.append(primary,secondary);
       let visible = false, ratio = 55;
       try { visible = localStorage.getItem('bb.tags.workspace.open') === 'true'; ratio = Number(localStorage.getItem('bb.tags.workspace.ratio')) || 55; } catch (_) {}
       const divider = document.createElement('div'); divider.className = 'te-divider';
       divider.innerHTML = `<button type="button" class="btn btn-sm btn-outline-light" id="te-source-focus" aria-label="Expand Dataset Browser" title="Expand Dataset Browser">←</button>
         <div id="te-resize" role="separator" tabindex="0" aria-label="Resize browser panels" aria-orientation="vertical" aria-valuemin="35" aria-valuemax="65" title="Drag to resize; arrow keys resize; Home resets">⋮</div>
-        <button type="button" class="btn btn-sm btn-outline-light" id="te-temp-focus" aria-label="Expand Temporary Workspace" title="Expand Temporary Workspace">→</button>`;
+        <button type="button" class="btn btn-sm btn-outline-light" id="te-temp-focus" aria-label="Expand Staging Workspace" title="Expand Staging Workspace">→</button>`;
       management.insertBefore(divider,right);
       const size = value => {
         ratio = Math.min(65,Math.max(35,value));
@@ -69,7 +80,8 @@
         visible = value; right.hidden = !visible; divider.hidden = !visible;
         management.classList.toggle('te-workspace-open',visible);
         open.setAttribute('aria-expanded',String(visible));
-        open.textContent = `${visible ? 'Close' : 'Open'} Batch Workspace · ${this.stagedCount || 0} staged`;
+        open.title = `${visible ? 'Hide' : 'Show'} staging workspace`;
+        open.setAttribute('aria-label',`${open.title}, ${this.stagedCount || 0} staged images`);
         try {localStorage.setItem('bb.tags.workspace.open',String(visible));} catch (_) {}
       };
       this.open(visible); size(ratio);
@@ -92,11 +104,12 @@
       handle.addEventListener('pointerup',event=>{if(handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);});
       // File moves use the app MIME types only; operating-system drops never become moves.
       for (const [panel,dst,staging] of [[source,'',false],[workspace,'_temp',true]]) {
-        panel.dataset.dropLabel = staging ? 'Drop images here to stage' : 'Drop staged images here to return';
+        panel.dataset.dropLabel = staging ? 'Release to stage images in dataset/_temp/' : 'Release to return images to dataset/';
         const drop = staging ? get('workdir-temp-drop') : get('workdir-root-drop');
-        panel.prepend(drop); drop.textContent=panel.dataset.dropLabel;
+        panel.prepend(drop); drop.textContent=staging ? 'Drop dataset images here to stage image + caption pairs' : panel.dataset.dropLabel;
         const compatible = event => [...event.dataTransfer.types].some(type=>['application/x-bb-files','application/x-bb-file','application/x-bb-dir'].includes(type));
         panel.addEventListener('dragover',event=>{
+          if (!compatible(event) && event.target.closest('#gallery-drop')) return;
           event.preventDefault();
           const valid = compatible(event); event.dataTransfer.dropEffect=valid?'move':'none';
           panel.classList.toggle('te-drop-active',valid); panel.classList.toggle('te-drop-invalid',!valid);
@@ -118,14 +131,21 @@
       }
       document.addEventListener('dragend',()=>[source,workspace].forEach(panel=>panel.classList.remove('te-drop-active','te-drop-invalid')));
       const datasetMaintenance=document.createElement('details'); datasetMaintenance.className='te-maintenance';
-      datasetMaintenance.innerHTML='<summary>Dataset folder maintenance</summary><div class="small text-muted">Select a dataset folder below. Delete asks for confirmation.</div><button type="button" id="te-flatten-dataset" class="btn btn-sm btn-outline-warning">Return subfolder files to dataset root</button>';
-      datasetMaintenance.append(get('workdir-tree'),get('workdir-actions') || workspace.querySelector('.workdir-actions'),maintenance);
+      datasetMaintenance.innerHTML='<summary>Dataset Maintenance <i class="bi bi-chevron-down" aria-hidden="true"></i></summary><div class="small text-muted">Select a dataset folder below. Delete asks for confirmation.</div>';
+      const folderActions=get('workdir-actions') || workspace.querySelector('.workdir-actions');
+      const cleanup=document.createElement('div'); cleanup.className='te-maintenance-actions';
+      cleanup.innerHTML='<button type="button" id="te-flatten-dataset" class="btn btn-sm btn-outline-warning">Return subfolder files to dataset root</button>';
+      cleanup.append(get('workdir-cleanup-subdirs'),get('workdir-delete'));
+      datasetMaintenance.append(get('workdir-tree'),folderActions,cleanup);
       source.append(datasetMaintenance);
       get('workdir-delete').textContent='Delete selected folder';
-      get('workdir-cleanup-subdirs').textContent='Remove empty dataset subfolders';
+      get('workdir-cleanup-subdirs').textContent='Remove empty folders';
+      get('workdir-cleanup-subdirs').className='btn btn-sm btn-outline-light';
       workspace.querySelector('.workdir-quick-grid').hidden=true;
       get('workdir-move-all-temp').textContent='Move staged files into a new dataset folder';
-      get('workdir-return-temp').textContent='Return All to matching dataset folders';
+      get('workdir-return-temp').textContent='Return All to dataset folders';
+      workspace.querySelector('.workdir-temp-meta > div:first-child').textContent='Staged images';
+      source.querySelector('.gallery-selection-note').textContent='Drag selected cards to Staging Workspace or a dataset folder.';
       const tempTools=document.createElement('div'); tempTools.className='te-temp-tools';
       tempTools.innerHTML=`<input id="te-temp-search" type="search" class="form-control form-control-sm" aria-label="Search staged filenames" placeholder="Find staged filename">
         <select id="te-temp-sort" class="form-select form-select-sm" aria-label="Sort staged images"><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="new">Newest first</option></select>
@@ -155,13 +175,15 @@
       get('tagviz-filter').addEventListener('input',()=>{this.tagLimit=40;});
       get('tagviz-sync-status').classList.remove('d-none');
       selected.after(get('tagviz-sync'),get('tagviz-clear'),get('tagviz-sync-status'));
-      get('tagviz-scan').textContent='Rescan';
+      get('tagviz-scan').textContent='Scan tags';
       get('tagviz-stats').closest('.col-md-2').classList.add('te-tag-stats-wrap');
       get('tagviz-stats').parentElement.before(get('tagviz-stats'));
       const preview=document.createElement('button'); preview.type='button'; preview.className='btn btn-outline-light'; preview.id='te-preview-batch'; preview.textContent='Preview Changes';
       preview.addEventListener('click',previewBatch); get('btn-run').before(preview);
-      const scope=document.createElement('div'); scope.className='small text-warning'; scope.textContent='Target: dataset/_temp/ · staged captions only';
+      const scope=document.createElement('div'); scope.id='te-batch-scope'; scope.className='small';
       get('tags').before(scope);
+      const reason=document.createElement('div'); reason.id='te-batch-reason'; reason.className='small text-muted'; reason.setAttribute('role','status'); get('btn-run').parentElement.after(reason);
+      get('btn-run').setAttribute('aria-describedby','te-batch-reason te-batch-scope');
       get('tags').setAttribute('aria-describedby','mode-desc');
       const updateLabel=()=>{
         const mode=get('mode-select').value;
@@ -170,9 +192,10 @@
       };
       this.mode=updateLabel; get('mode-select').addEventListener('change',updateLabel); updateLabel();
       const exportNote=document.createElement('p'); exportNote.className='small text-muted mb-2';
-      exportNote.textContent='Archive files in dataset/. Everything under dataset/_temp/ is excluded. Other dataset files are included.';
+      exportNote.id='te-export-summary';
       const warning=document.createElement('div'); warning.id='te-export-warning'; warning.className='small text-warning'; warning.setAttribute('role','status');
       exportPanel.querySelector('.dataset-export-head').after(exportNote); exportPanel.append(warning);
+      const exportStatus=document.createElement('div'); exportStatus.id='te-export-status'; exportStatus.className='small'; exportStatus.setAttribute('role','status'); exportPanel.append(exportStatus);
       get('btn-dataset-zip').textContent='Export ZIP'; get('btn-dataset-zip').classList.remove('w-100');
       const refresh=get('workdir-refresh'); refresh.textContent='Rescan files';
       batch.classList.add('workspace-lock-target');
@@ -182,6 +205,7 @@
       });
       const result = document.createElement('div');
       result.id = 'te-file-result'; result.setAttribute('role','status');
+      management.after(get('workdir-status'));
       get('workdir-status').after(result);
       const bind = (id, action) => get(id)?.addEventListener('click', action);
       bind('tagging-desktop-zoom-in', () => bridge.setImageZoom(bridge.getState().zoom + .2));
@@ -193,9 +217,7 @@
       let returnFocus = null;
       modal.addEventListener('show.bs.modal', () => { returnFocus = document.activeElement; });
       modal.addEventListener('shown.bs.modal', () => {
-        if (!window.matchMedia('(min-width:768px)').matches) return;
-        if (get('tagging-quiz-manual-box')?.classList.contains('d-none')) get('tagging-quiz-search')?.focus();
-        else get('tagging-quiz-manual')?.focus();
+        get('tagging-quiz-title')?.focus({preventScroll: true});
       });
       modal.addEventListener('hidden.bs.modal', () => {
         const candidates = [returnFocus, get('tagging-quiz-continue'), get('tagging-quiz-start')];
@@ -208,16 +230,16 @@
       const statusUpdate=()=>this.updateStatus();
       new MutationObserver(statusUpdate).observe(get('tagging-quiz-autosave'),{childList:true,subtree:true,characterData:true});
       new MutationObserver(statusUpdate).observe(get('tagging-caption-status'),{childList:true,subtree:true,characterData:true});
+      this.updateContext();
     },
 
     project({root, dataset, ready, matches}) {
-      if(this.projectRoot !== root) {this.tempSelected?.clear(); this.projectRoot=root;}
+      if(this.projectRoot !== root) {this.tempSelected?.clear(); this.projectRoot=root; this.sourceTotal=null; this.exportImageCount=null; this.stagedCount=0; this.operationError='';}
       this.projectReady=ready; this.projectMatches=matches;
       const path = get('te-project-path');
       if (path) {
         const name = get('te-project-name');
         if (name) name.textContent = root ? root.replace(/[\\/]+$/, '').split(/[\\/]/).pop() : 'Tag Editor';
-        path.textContent = root ? 'Dataset: dataset/ · Batch edits: dataset/_temp/' : 'Choose a project';
         path.title = dataset || root || 'Choose a project';
         path.setAttribute('aria-label', `Working dataset: ${dataset || 'not selected'}`);
       }
@@ -227,6 +249,7 @@
         status.dataset.mismatch = String(!matches);
         this.updateStatus();
       }
+      this.updateContext();
     },
 
     updateStatus() {
@@ -255,6 +278,9 @@
         else button.disabled=button.dataset.wasDisabled==='true';
       });
       if(!value)this.renderTemp();
+      this.refreshBatch?.();
+      this.spinner(get('gallery-send-selected-mobile'),value);
+      this.spinner(get('btn-run'),value);
       this.updateStatus();
     },
 
@@ -263,6 +289,7 @@
     },
 
     tempItems(data) {
+      const increased=data.total>(this.stagedCount || 0);
       this.tempData=data; this.stagedCount=data.total;
       if(data.items.length===data.total){const available=new Set(data.items.map(item=>item.rel));this.tempSelected=new Set([...this.tempSelected].filter(rel=>available.has(rel)));}
       const folders=[...new Set(data.items.map(item=>item.rel.includes('/')?item.rel.slice(0,item.rel.lastIndexOf('/')):''))].sort();
@@ -270,8 +297,10 @@
       folders.forEach(folder=>selector.add(new Option(folder || 'Staging root',folder || '.'))); selector.value=value;
       if(selector.selectedIndex<0)selector.value='';
       this.renderTemp();
-      const toggle=get('te-workspace-toggle'); toggle.textContent=`${toggle.getAttribute('aria-expanded')==='true'?'Close':'Open'} Batch Workspace · ${data.total} staged`;
-      get('te-export-warning').textContent=data.total ? `${data.total} staged images will be excluded. Return staged files first to include them.` : 'No staged images excluded.';
+      const badge=get('te-staged-count'); badge.textContent=data.total;
+      if(increased && !matchMedia('(prefers-reduced-motion: reduce)').matches) badge.animate([{transform:'scale(1)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:180});
+      const toggle=get('te-workspace-toggle'); toggle.setAttribute('aria-label',`${toggle.title}, ${data.total} staged images`);
+      this.updateContext();
       get('workdir-temp-count').textContent=`${data.items.length} loaded / ${data.total} staged images`;
       get('te-temp-more').hidden=data.items.length>=data.total;
       get('te-temp-more').textContent=`Load more staged images (${data.items.length} / ${data.total})`;
@@ -290,21 +319,65 @@
         const card=document.createElement('article'); card.className='te-temp-card'+(this.tempSelected.has(item.rel)?' is-selected':''); card.draggable=true;
         const label=document.createElement('label');label.className='gallery-select';
         const check=document.createElement('input');check.type='checkbox';check.className='form-check-input';check.checked=this.tempSelected.has(item.rel);check.setAttribute('aria-label',`Select staged ${item.rel}`);
-        check.addEventListener('change',()=>{check.checked?this.tempSelected.add(item.rel):this.tempSelected.delete(item.rel);this.renderTemp();});label.append(check,document.createTextNode(' Select'));
+        const select=()=>{this.tempSelected.has(item.rel)?this.tempSelected.delete(item.rel):this.tempSelected.add(item.rel);this.syncTempSelection();};
+        check.addEventListener('change',select);label.append(check,document.createTextNode(' Select'));
+        card.addEventListener('click',event=>{if(!event.target.closest('button,label,input'))select();});
         const thumb=document.createElement('button');thumb.type='button';thumb.className='gallery-thumb';thumb.setAttribute('aria-label',`Preview staged ${item.rel}`);
         const image=document.createElement('img');image.loading='lazy';image.alt=item.name;image.src=`/api/tags/image?folder=${encodeURIComponent(data.root)}&area=temp&path=${encodeURIComponent(item.rel)}`;
         image.addEventListener('error',()=>{image.hidden=true;thumb.append(document.createTextNode('Preview unavailable'));});thumb.append(image);thumb.addEventListener('click',()=>data.preview(item.rel));
         const name=document.createElement('div');name.className='gallery-name';name.textContent=item.name;name.title=item.rel;
-        const caption=document.createElement('div');caption.className='gallery-meta';caption.textContent=item.has_txt?'Caption present':'Missing caption';
-        const tags=document.createElement('div');tags.className='te-gallery-summary';tags.textContent=(item.tags||[]).join(', ') || 'No tags';tags.title=(item.tags||[]).join(', ');
+        const caption=document.createElement('div');caption.className='gallery-meta';caption.textContent=item.has_txt?(item.tag_count?'Caption present':'Empty caption'):'Missing caption';
+        const tags=document.createElement('div');tags.className='te-gallery-summary';tags.textContent=(item.tags||[]).slice(0,4).join(', ');tags.title=(item.tags||[]).join(', ');
+        const remaining=Math.max(0,(item.tag_count || 0)-4);if(remaining)tags.append(document.createTextNode(` +${remaining}`));
+        card.dataset.rel=item.rel;
         card.append(label,thumb,name,caption,tags);
         card.addEventListener('dragstart',event=>{
           const rels=(this.tempSelected.has(item.rel)?[...this.tempSelected]:[item.rel]).map(rel=>`_temp/${rel}`);
           event.dataTransfer.setData('application/x-bb-files',JSON.stringify(rels));event.dataTransfer.effectAllowed='move';
         });grid.append(card);
       });
-      get('te-temp-selection').textContent=`${this.tempSelected.size} selected`;
-      get('te-temp-return').disabled=!this.tempSelected.size;
+      this.syncTempSelection();
+    },
+
+    syncTempSelection() {
+      get('workdir-temp-list')?.querySelectorAll('.te-temp-card').forEach(card=>{
+        const selected=this.tempSelected.has(card.dataset.rel);card.classList.toggle('is-selected',selected);card.querySelector('input').checked=selected;
+      });
+      const count=this.tempSelected.size;
+      get('te-temp-selection').textContent=`${count} selected`;
+      get('te-temp-return').textContent=count?`Return ${count} selected`:'Return Selected';
+      ['te-temp-return','te-temp-to-folder'].forEach(id=>{get(id).disabled=this.operationBusy || !count;});
+      const visible=this.tempVisible || [];
+      get('te-temp-select').disabled=this.operationBusy || !visible.length;
+      get('te-temp-select').textContent=visible.length && visible.every(item=>this.tempSelected.has(item.rel))?'Deselect visible':'Select visible';
+      ['workdir-return-temp','workdir-move-all-temp'].forEach(id=>{get(id).disabled=this.operationBusy || !this.stagedCount;});
+    },
+
+    spinner(button,busy) {
+      if(!button)return;button.classList.toggle('te-processing',!!busy);button.setAttribute('aria-busy',String(!!busy));
+    },
+
+    updateContext() {
+      const total=this.sourceTotal;
+      const count=Number.isFinite(total)?`${total} images${this.sourceLoaded<total?` · ${this.sourceLoaded} loaded`:''}`:'image count pending';
+      if(get('te-project-path'))get('te-project-path').textContent=this.projectRoot?`Working: dataset/ · ${count} · ${this.stagedCount || 0} staged`:'Choose a project';
+      if(get('te-export-summary'))get('te-export-summary').textContent=Number.isFinite(this.exportImageCount)?`${this.exportImageCount} matching images included · ${this.stagedCount || 0} staged excluded`:'Image counts available after loading the dataset.';
+      if(get('te-export-warning'))get('te-export-warning').textContent=this.stagedCount?`${this.stagedCount} staged images excluded. Return staged files to include them. ZIP includes all other dataset files, including subfolders.`:'ZIP includes all dataset files except dataset/_temp/.';
+    },
+
+    batchState({state, captions=0, images=0, valid=false, mode=''}) {
+      const known=state==='ready';
+      get('te-batch-operations').classList.toggle('te-batch-empty',known && !images);
+      const creates=known && !captions && images>0 && mode==='insert';
+      const targets=creates?images:captions;
+      const busy=this.operationBusy;
+      get('te-batch-count').textContent=known?`${captions} staged captions`:state==='error'?'Scan failed':state==='loading'?'Scanning captions…':'Captions not scanned';
+      get('te-batch-scope').textContent=`Target: ${known?`${captions} staged captions${creates?` · ${images} new captions after confirmation`:''}`:'scan required'} · dataset/_temp/`;
+      get('te-batch-scope').title=get('te-project-path')?.title || '';
+      const reason=!this.projectReady?'Choose a ready project.':!known?'Scan staged captions to check targets.':!images?'No staged images. Stage dataset images to begin.':!targets?'Staged images have no captions. Add Tags can create captions after confirmation.':!mode?'Choose a tag operation.':!valid?'Enter valid tags or a complete old->new mapping.':creates?'New caption files require confirmation.':'Preview is read-only. Apply updates staged captions only.';
+      get('te-batch-reason').textContent=reason;
+      ['btn-run','te-preview-batch'].forEach(id=>{get(id).disabled=busy || !this.projectReady || !known || !targets || !valid;});
+      get('btn-run').textContent=creates?`Create ${images} captions`:`Apply to ${known?captions:0} captions`;
     },
 
     selectedTags(tags, remove) {
@@ -317,32 +390,43 @@
       const nav = get('tagging-desktop-segments');
       if (!nav) return;
       nav.hidden = free;
-      const signature = JSON.stringify(segments.map(segment => [segment.id, segment.label]));
+      const signature = JSON.stringify(segments.map(segment => [segment.id, segment.label, segment.short_label]));
       if (nav.dataset.signature !== signature) {
         nav.replaceChildren();
         segments.forEach((segment, i) => {
           const button = document.createElement('button');
           button.type = 'button';
-          button.addEventListener('click', () => jump(i + 1));
-          const tooltip=document.createElement('span');tooltip.className='te-step-tooltip';tooltip.textContent=segment.label||segment.id;
-          button.append(tooltip);
+          button.addEventListener('click', () => {
+            if (button.dataset.locked !== 'true') jump(i + 1);
+          });
+          const number = document.createElement('span');
+          number.className = 'te-step-number';
+          number.setAttribute('aria-hidden', 'true');
+          const label = document.createElement('span');
+          label.className = 'te-step-label';
+          label.textContent = segment.short_label || segment.label || segment.id;
+          button.append(number, label);
           nav.append(button);
         });
         nav.dataset.signature = signature;
       }
       const {resolved,unlocked}=this.progress(segments,entry);
-      const header=get('tagging-quiz-segment-title').parentElement.querySelector('.quiz-segment-banner-label');
-      header.textContent=`CURRENT STEP · ${String(index+1).padStart(2,'0')} / ${String(segments.length).padStart(2,'0')}`;
       Array.from(nav.children).forEach((button, i) => {
-        const complete = resolved[i];
+        const locked = i > unlocked;
+        const complete = resolved[i] && !locked;
+        const label = segments[i].label || segments[i].id;
         button.dataset.complete = String(complete);
-        const locked=i>unlocked;button.dataset.locked=String(locked);button.setAttribute('aria-disabled',String(locked));
-        button.onclick=event=>{if(locked){event.stopImmediatePropagation();event.preventDefault();}};
-        button.setAttribute('aria-label',`${i+1}. ${segments[i].label}: ${i===index?'current':locked?'locked':complete?'completed':'available'}`);
-        let number=button.querySelector('.te-step-number');
-        if(!number){number=document.createElement('span');number.className='te-step-number';button.prepend(number);}
-        number.textContent=i===index?String(i+1):complete&&!locked?'✓':String(i+1);
-        if(locked){const lock=document.createElement('i');lock.className='bi bi-lock-fill te-lock';lock.setAttribute('aria-hidden','true');number.append(lock);}
+        button.dataset.locked = String(locked);
+        button.setAttribute('aria-disabled', String(locked));
+        button.setAttribute('aria-label', `${i + 1}. ${label}, ${i === index ? 'current' : locked ? 'locked' : complete ? 'completed' : 'available'}`);
+        button.dataset.quizTip = locked ? `${label}. Resolve earlier steps to unlock.` : label;
+        button.toggleAttribute('data-quiz-help', locked);
+        const marker = locked ? 'lock' : complete && i !== index ? 'check' : '';
+        const number = button.firstElementChild;
+        if (number.dataset.marker !== marker || !number.hasChildNodes()) {
+          number.replaceChildren(marker ? window.BatchBenchGuidedTagging.icon(marker) : String(i + 1));
+          number.dataset.marker = marker;
+        }
         if (i === index) button.setAttribute('aria-current', 'step');
         else button.removeAttribute('aria-current');
         button.title = `${segments[i].label}: ${locked ? 'resolve earlier steps first' : complete ? 'completed — revisit' : 'choose tags or Not Applicable'}`;

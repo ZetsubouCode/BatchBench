@@ -2,6 +2,20 @@
 
 BatchBench is a local productivity tool. Optimize for speed, clarity, and low friction rather than visual novelty.
 
+## Tag Editor task 004 polishing
+
+Use **Staging Workspace** consistently for the optional staged-image panel. Its counted
+Workspace toggle belongs beside Dataset Browser Refresh; selection actions stay together.
+Browser filters are local to loaded images and retain selections outside the view.
+Batch target counts use paired captions, not staged image totals; empty captions count,
+missing sidecars follow the existing explicit creation/skip rules. A successful zero-tag
+scan is an empty result, not an instruction to rescan. Export includes dataset subfolders
+regardless of browser recursion and keeps its download action outside the batch disclosure.
+Launcher caption progress counts confirmed writes separately from draft persistence.
+Autosuggest always exposes current status, disables inspection for unavailable models,
+and uses real job phases/counts. Keep manual tagging usable independently. See
+`TAG_EDITOR_POLISHING.md` for implementation ownership and verification.
+
 ## 1. Visual Direction
 
 Use the existing Bootstrap-based visual language and keep the interface utility-first.
@@ -94,12 +108,33 @@ Automated recommendations should look like suggestions, not authoritative answer
 
 Tag Editor uses one compact, information-rich workspace for the launcher, browser,
 staging, and batch operations. Do not split it into a launcher-only Tag Images page
-and a Manage Dataset page. Guided Tagging preserves the original neo panel hierarchy,
-category context, directly accessible recommendations and glossary, and grouped manual
-entry. Segment navigation stays by the segment controls; image navigation and Save &
-Next stay in the action area. Session JSON uses explicit draft statuses; only a
-confirmed caption write may report Caption saved. A failed draft save must keep work
-open on Close. Removing redundant metadata must not hide frequently used controls.
+and a Manage Dataset page. Guided Tagging has a 43/57 desktop split with the image and
+caption on the left and the current step, labeled stepper, tags, and manual entry on
+the right. Requirement and selection mode share the step header's status row. The
+image, session header, and footer remain visible while the tag pane scrolls on desktop.
+Step and save buttons reflect actual validation, with visible instructions when locked.
+Session progress counts resolved steps across available images, including saved drafts.
+
+The desktop footer displays session actions directly. Narrow layouts group secondary
+session actions under **More**. Draft retry appears after a draft persistence error.
+The footer and caption preview report the current image's status. A confirmation
+message identifies a completed caption write after advancing. A failed draft save
+keeps the dialog open when the user tries to close it.
+
+Recommendations show a tag in each group that suggests it. All copies share one
+selection state. Selected tags show one chip in the chosen source group, with
+separate groups for manual and free-tagging additions. Adding a tag places it
+alongside others in its group in the Selected tags display. Search matches tags
+and source names. Help and provenance are available through tooltips. Bulk apply
+shows the affected filenames and count. Manual additions default to the current
+image.
+
+The modal glossary starts with 12 entries and renders 24 at a time when browsing or
+filtering. Search always covers the full loaded catalog. Results use a responsive grid
+and directly toggle current-step selections, preserving filters and scroll position.
+Selected tags owned by another step are identified without silently moving them.
+Tag selection and final-step auto-advance never write captions; the explicit save action
+owns caption writes. Manual typing remains live session-draft input.
 
 The UI must not imply that an autotagger result is inherently correct.
 

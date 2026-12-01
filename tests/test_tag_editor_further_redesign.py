@@ -115,3 +115,7 @@ def test_staged_tag_frequency_counts_caption_files_and_browser_excludes_temp():
         assert dict((item['tag'], item['count']) for item in scan['tags']) == {'duplicate': 1, 'very long tag name': 1}
         listed = tag_editor.list_dataset_images(project, ['.png'], True, 80, 40, include_temp=False)
         assert [image['rel'] for image in listed['images']] == ['a.png']
+        make_pair(root / 'nested', 'b')
+        listed = tag_editor.list_dataset_images(project, ['.png'], False, 1, 40, include_temp=False)
+        assert listed['total'] == 1 and listed['export_image_count'] == 2
+        assert len(listed['images']) == 1
