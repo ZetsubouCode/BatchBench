@@ -122,7 +122,10 @@
         ratio=Math.min(65,Math.max(35,value));
         management.style.setProperty('--te-source-size',ratio+'fr');
         management.style.setProperty('--te-temp-size',(100-ratio)+'fr');
-        if(mode==='full')handle.setAttribute('aria-valuenow',String(Math.round(ratio)));
+        if(mode==='full'){
+          handle.setAttribute('aria-valuenow',String(Math.round(ratio)));
+          handle.setAttribute('aria-valuetext',Math.round(ratio)+' percent dataset width');
+        }
         if(persist){try{localStorage.setItem('bb.tags.workspace.ratio',String(ratio));}catch(_){}}
       };
       const setMode=(next,persist=true)=>{
@@ -136,7 +139,7 @@
         open.setAttribute('aria-expanded',String(next==='full'));
         open.title='Expand staging workspace';
         open.setAttribute('aria-label',`Expand staging workspace, ${this.tempData?this.stagedCount+' staged images':'count pending'}`);
-        shelfMode.title=effective==='mini'?'Show staging preview':'Minimize staging shelf';
+        shelfMode.title=narrow?'Expand staging workspace':effective==='mini'?'Show staging preview':'Minimize staging shelf';
         shelfMode.setAttribute('aria-label',shelfMode.title);
         shelfMode.innerHTML='<i class="bi '+(effective==='mini'?'bi-chevron-bar-left':'bi-chevron-bar-right')+'" aria-hidden="true"></i>';
         handle.setAttribute('aria-valuenow',String(next==='full'?Math.round(ratio):effective==='peek'?85:100));
@@ -164,7 +167,7 @@
         const width=management.getBoundingClientRect().width;
         if(!width)return;
         const nextNarrow=width<880;
-        management.classList.toggle('te-stacked',width<840);
+        management.classList.toggle('te-stacked',width<1000);
         management.classList.toggle('te-compact-shelf',width<550);
         if(narrow!==nextNarrow){narrow=nextNarrow;setMode(userMode?mode:narrow?'mini':'peek',false);}
       };
@@ -186,7 +189,7 @@
       let drag=null;
       handle.addEventListener('pointerdown',event=>{
         if(event.button!==0)return;
-        drag={mode,ratio,x:event.clientX};handle.setPointerCapture(event.pointerId);event.preventDefault();
+        drag={mode,ratio,lastCollapsed,x:event.clientX};handle.setPointerCapture(event.pointerId);event.preventDefault();
       });
       handle.addEventListener('pointermove',event=>{
         if(!drag||!handle.hasPointerCapture(event.pointerId)||Math.abs(event.clientX-drag.x)<4)return;
@@ -198,15 +201,19 @@
       });
       handle.addEventListener('pointerup',event=>{
         if(!drag)return;
+        const previous=drag;drag=null;
         if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId);
-        if(Math.abs(event.clientX-drag.x)>=4){setMode(mode);size(ratio);}
-        drag=null;
+        if(Math.abs(event.clientX-previous.x)>=4){setMode(mode);size(ratio);}
+        else {setMode(previous.mode,false);lastCollapsed=previous.lastCollapsed;size(previous.ratio,false);}
       });
-      handle.addEventListener('pointercancel',()=>{if(drag){const previous=drag;drag=null;setMode(previous.mode,false);size(previous.ratio,false);}});
+      const cancelResize=()=>{if(drag){const previous=drag;drag=null;setMode(previous.mode,false);lastCollapsed=previous.lastCollapsed;size(previous.ratio,false);}};
+      handle.addEventListener('pointercancel',cancelResize);
+      handle.addEventListener('lostpointercapture',cancelResize);
       this.renderShelf=()=>{
         const data=this.tempData;
         const known=!!data;
         const total=known?data.total:0;
+        const failed=!!this.tempError;
         get('te-staged-count').textContent=known?String(total):'—';
         const preview=get('te-shelf-preview');preview.replaceChildren();
         if(known){
@@ -220,17 +227,29 @@
         }
         const empty=get('te-shelf-empty');
         empty.hidden=known&&total>0;
-        empty.querySelector('span').textContent=known?'Drop images here':'Checking staging…';
-        shelf.dataset.inventory=known?(total?'populated':'empty'):'unknown';
-        open.setAttribute('aria-label','Expand staging workspace, '+(known?total+' staged images':'count pending'));
+        empty.querySelector('span').textContent=failed?'Scan failed · expand to retry':known?'Drop images here':'Checking staging…';
+        shelf.dataset.inventory=failed?'error':known?(total?'populated':'empty'):'unknown';
+        open.setAttribute('aria-label','Expand staging workspace, '+(failed?'inventory unavailable':known?total+' staged images':'count pending'));
       };
       // File moves use the app MIME types only; operating-system drops never become moves.
+      let dragOrigin=null;
+      document.addEventListener('dragstart',event=>{
+        const card=event.target.closest?.('.gallery-card,.te-temp-card');
+        if(!card||!management.contains(card))return;
+        dragOrigin=card.classList.contains('te-temp-card')?'staging':'dataset';
+        let count=1;
+        try{const rels=JSON.parse(event.dataTransfer.getData('application/x-bb-files')||'[]');if(Array.isArray(rels)&&rels.length)count=rels.length;}catch(_){}
+        const noun=count===1?'image':count+' images';
+        workspace.dataset.dropLabel=shelf.dataset.dropLabel='Release to stage '+noun;
+        source.dataset.dropLabel='Release to return '+noun;
+      });
       for (const [panel,dst,staging] of [[source,'',false],[workspace,'_temp',true],[shelf,'_temp',true]]) {
         panel.dataset.dropLabel = staging ? 'Release to stage images in dataset/_temp/' : 'Release to return images to dataset/';
         const drop = staging ? get('workdir-temp-drop') : get('workdir-root-drop');
         if(panel!==shelf){panel.prepend(drop);drop.textContent=panel.dataset.dropLabel;drop.hidden=true;}
-        const compatible = event => !this.operationBusy && [...event.dataTransfer.types].some(type=>(panel===shelf?['application/x-bb-files','application/x-bb-file']:['application/x-bb-files','application/x-bb-file','application/x-bb-dir']).includes(type));
+        const compatible = event => !this.operationBusy && (!dragOrigin || dragOrigin===(staging?'dataset':'staging')) && [...event.dataTransfer.types].some(type=>(panel===shelf?['application/x-bb-files','application/x-bb-file']:['application/x-bb-files','application/x-bb-file','application/x-bb-dir']).includes(type));
         panel.addEventListener('dragover',event=>{
+          if(event.target.closest('.workdir-row'))return;
           if (!staging && event.dataTransfer.types.includes('Files') && !compatible(event) && !this.operationBusy) {
             event.preventDefault();event.dataTransfer.dropEffect='copy';panel.classList.add('te-upload-active');return;
           }
@@ -247,13 +266,14 @@
           let rels=[];
           try {rels=JSON.parse(event.dataTransfer.getData('application/x-bb-files')||'[]');} catch (_) {}
           const single=event.dataTransfer.getData('application/x-bb-file');
+          if(!Array.isArray(rels))rels=[];
           if(!rels.length && single) rels=[single];
-          rels=rels.filter(rel=>staging ? !/^_temp\//i.test(rel) : /^_temp\//i.test(rel));
+          rels=rels.filter(rel=>typeof rel==='string' && rel && (staging ? !/^_temp\//i.test(rel) : /^_temp\//i.test(rel)));
           if(rels.length) {move(rels,dst);return;}
           const folder=event.dataTransfer.getData('application/x-bb-dir'); if(folder&&panel!==shelf) moveFolder(folder,dst);
         },true);
       }
-      document.addEventListener('dragend',()=>[source,workspace,shelf].forEach(panel=>panel.classList.remove('te-drop-active','te-drop-invalid','te-upload-active')));
+      document.addEventListener('dragend',()=>{dragOrigin=null;[source,workspace,shelf].forEach(panel=>panel.classList.remove('te-drop-active','te-drop-invalid','te-upload-active'));});
       const datasetMaintenance=document.createElement('details'); datasetMaintenance.className='te-maintenance';
       datasetMaintenance.innerHTML='<summary>Dataset Maintenance <i class="bi bi-chevron-down" aria-hidden="true"></i></summary><div class="small text-muted">Select a dataset folder below. Delete asks for confirmation.</div>';
       const folderActions=get('workdir-actions') || workspace.querySelector('.workdir-actions');
@@ -366,7 +386,7 @@
     },
 
     project({root, dataset, ready, matches}) {
-      if(this.projectRoot !== root) {this.tempSelected?.clear(); this.projectRoot=root; this.sourceTotal=null; this.exportImageCount=null; this.stagedCount=0; this.tempData=null; this.operationError='';this.renderShelf?.();if(get('te-staging-footer'))this.renderTemp();}
+      if(this.projectRoot !== root) {this.tempSelected?.clear(); this.projectRoot=root; this.sourceTotal=null; this.exportImageCount=null; this.stagedCount=0; this.tempData=null; this.tempError=''; this.operationError='';this.renderShelf?.();if(get('te-staging-footer'))this.renderTemp();}
       this.projectReady=ready; this.projectMatches=matches;
       const path = get('te-project-path');
       if (path) {
@@ -424,7 +444,7 @@
 
     tempItems(data) {
       const increased=data.total>(this.stagedCount || 0);
-      this.tempData=data; this.stagedCount=data.total;
+      this.tempData=data; this.tempError=''; this.stagedCount=data.total;
       if(data.items.length===data.total){const available=new Set(data.items.map(item=>item.rel));this.tempSelected=new Set([...this.tempSelected].filter(rel=>available.has(rel)));}
       const folders=[...new Set(data.items.map(item=>item.rel.includes('/')?item.rel.slice(0,item.rel.lastIndexOf('/')):''))].sort();
       const selector=get('te-temp-folder'); const value=selector.value; selector.replaceChildren(new Option('All staged folders',''));
@@ -437,6 +457,12 @@
       get('workdir-temp-count').textContent=`${data.items.length} loaded / ${data.total} staged images`;
       get('te-temp-more').hidden=data.items.length>=data.total;
       get('te-temp-more').textContent=`Load more staged images (${data.items.length} / ${data.total})`;
+    },
+
+    tempFailed(message) {
+      this.tempData=null;this.tempError=message||'Staging inventory unavailable';this.stagedCount=0;
+      this.tempSelected?.clear();this.renderShelf?.();this.renderTemp();this.updateContext();
+      const count=get('workdir-temp-count');if(count)count.textContent='Inventory unavailable';
     },
 
     renderTemp() {
@@ -452,8 +478,9 @@
         this.tempVisible=[];grid.replaceChildren();
         const empty=document.createElement('div');empty.className='te-staging-empty-content';
         empty.innerHTML='<i class="bi bi-folder-symlink" aria-hidden="true"></i><strong></strong><span class="small text-muted"></span>';
-        empty.querySelector('strong').textContent=known?'No staged images':'Checking staging…';
-        empty.querySelector('span').textContent=known?'Drop dataset images here or use Stage selected. Paired captions move with them.':'Rescan files if the inventory cannot be loaded.';
+        empty.querySelector('strong').textContent=this.tempError?'Could not load staging':known?'No staged images':'Checking staging…';
+        empty.querySelector('span').textContent=this.tempError?'Rescan files to retry. '+this.tempError:known?'Drop dataset images here or use Stage selected. Paired captions move with them.':'Waiting for the staging inventory.';
+        get('workdir-temp-count').textContent=this.tempError?'Inventory unavailable':known?'0 staged images':'Checking staging…';
         grid.append(empty);this.syncTempSelection();return;
       }
       const search=get('te-temp-search').value.trim().toLowerCase(); const folder=get('te-temp-folder').value;
@@ -475,8 +502,8 @@
         image.addEventListener('error',()=>{image.hidden=true;thumb.append(document.createTextNode('Preview unavailable'));});thumb.append(image);thumb.addEventListener('click',()=>data.preview(item.rel));
         const name=document.createElement('div');name.className='gallery-name';name.textContent=item.name;name.title=item.rel;
         const caption=document.createElement('div');caption.className='gallery-meta';caption.dataset.captionState=item.has_txt?(item.tag_count?'present':'empty'):'missing';caption.textContent=item.has_txt?(item.tag_count?item.tag_count+' tags':'Empty caption'):'Missing caption';
-        const tags=document.createElement('div');tags.className='te-gallery-summary';tags.textContent=(item.tags||[]).slice(0,4).join(', ');tags.title=(item.tags||[]).join(', ');
-        const remaining=Math.max(0,(item.tag_count || 0)-4);if(remaining)tags.append(document.createTextNode(` +${remaining}`));
+        const tags=document.createElement('div');tags.className='te-gallery-summary';const loaded=item.tags||[];tags.textContent=loaded.join(', ')||(item.has_txt?'Empty caption':'Missing caption');
+        const remaining=Math.max(0,(item.tag_count||0)-loaded.length);if(remaining)tags.append(document.createTextNode(` · +${remaining} more; open preview for full caption.`));
         card.dataset.rel=item.rel;
         const info=document.createElement('details');info.className='te-caption-details';info.innerHTML='<summary title="Show loaded caption tags" aria-label="Show loaded caption tags"><i class="bi bi-info-circle" aria-hidden="true"></i></summary>';info.append(tags);
         card.append(label,thumb,name,caption,info);
