@@ -115,7 +115,9 @@ for name in ['a','b','nested/c','long_filename_'*10]:
     assert.match(await page.locator('#te-file-result').innerText(),/Fixture file locked/);
     await page.locator('#gallery-send-selected-mobile').click();await waitText('workdir-temp-count','2 staged');
     await page.waitForFunction(()=>document.querySelector('#tag-editor-layout').getAttribute('aria-busy')!=='true');
-    assert.equal(await page.locator('#te-workspace-toggle').getAttribute('aria-expanded'),'true');
+    assert.equal(await page.locator('#te-workspace-toggle').getAttribute('aria-expanded'),'false');
+    await page.locator('#te-workspace-toggle').click();
+    assert.equal(await page.locator('#tag-editor-sidebar').isVisible(),true);
     assert.equal(await page.locator('#te-staged-count').innerText(),'2');
     assert.equal(await page.locator('#btn-run').isEnabled(),true,'Clean Duplicates becomes ready immediately after staging');
     assert.match(await page.locator('#te-export-warning').innerText(),/2 staged images excluded/);
@@ -149,10 +151,12 @@ for name in ['a','b','nested/c','long_filename_'*10]:
     await page.route('**/?tab=tags',route=>route.request().method()==='POST'?route.fulfill({status:400,json:{ok:false,error:'Fixture caption locked',result:{counts:{scanned:2,changed:0,unchanged:0,skipped:1,errors:1},artifacts:{}},log:'[ERROR] a.txt: Fixture caption locked'}}):route.continue(),{times:1});
     await page.locator('#btn-run').click();await waitText('tags-status','failed 1');assert.match(await page.locator('#tags-log-pre').textContent(),/Fixture caption locked/);
     await page.locator('#tagviz-filter').fill('no such tag');assert.match(await page.locator('#tagviz-cloud').innerText(),/No tags match your filters/);await page.locator('#tagviz-filter').fill('');
+    await page.locator('.te-view-settings > summary').click();
     await page.locator('#gallery-recursive').uncheck();await waitText('gallery-status','Loaded 1');
     assert.match(await page.locator('#te-export-summary').innerText(),/2 matching images included/,'export includes nested files even when browser does not');
     await page.locator('#gallery-recursive').check();await waitText('gallery-status','Loaded 2');
-    await page.locator('#te-resize').focus();await page.keyboard.press('ArrowRight');assert.equal(await page.locator('#te-resize').getAttribute('aria-valuenow'),'60');await page.keyboard.press('Home');
+    await page.locator('.te-view-settings > summary').click();
+    await page.locator('#te-resize').focus();await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');assert.equal(await page.locator('#te-resize').getAttribute('aria-valuenow'),'65');await page.keyboard.press('Home');
     await page.locator('.te-maintenance summary').click();await page.locator('#workdir-new-name').fill('reviewed');await page.locator('#workdir-create').click();await waitText('workdir-status','Folder created: dataset/reviewed');
     assert.equal(await page.locator('.workdir-row.is-selected .workdir-name').innerText(),'reviewed');
     await page.locator('#bb-rail-toggle').click();
@@ -173,10 +177,12 @@ for name in ['a','b','nested/c','long_filename_'*10]:
     await worker.evaluate(async base=>{const tab=(await chrome.tabs.query({})).find(tab=>tab.url.startsWith(base));await chrome.tabs.setZoom(tab.id,1);},base);
     await page.emulateMedia({reducedMotion:'reduce'});
     assert.equal(await page.locator('#tag-editor-sidebar').evaluate(el=>getComputedStyle(el).animationName),'none');
+    await page.locator('#te-staging-collapse').click();
     await page.locator('#te-workspace-toggle').focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
     assert.equal(await page.locator('#te-workspace-toggle').evaluate(el=>el===document.activeElement),true);
     assert.notEqual(await page.locator('#te-workspace-toggle').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
-    await page.locator('#te-workspace-toggle').click();assert.equal(await page.locator('#te-workspace-toggle').getAttribute('aria-expanded'),'false');
+    await page.locator('#te-workspace-toggle').click();
+    await page.locator('#te-staging-collapse').click();assert.equal(await page.locator('#te-workspace-toggle').getAttribute('aria-expanded'),'false');
     await page.locator('#te-batch-operations > summary').click();await page.waitForFunction(()=>localStorage.getItem('bb.tags.batch.open')==='false');
     await page.reload({waitUntil:'domcontentloaded'});await page.locator('#te-workspace-toggle').waitFor();assert.equal(await page.locator('#te-workspace-toggle').getAttribute('aria-expanded'),'false');assert.equal(await page.locator('#te-batch-operations').getAttribute('open'),null);
     failZip=true;await page.locator('#btn-dataset-zip').click();await waitText('te-export-status','ZIP destination locked');
