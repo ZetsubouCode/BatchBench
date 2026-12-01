@@ -441,3 +441,15 @@
   #tag-editor-layout .tag-editor-content .te-browser-find > input {flex-basis:100%;}
   #tag-editor-layout .te-pane-icon {min-height:40px;}
 }
+
+/* Keep thumbnail geometry independent of intrinsic image dimensions. */
+#tag-editor-layout .te-gallery-status-redundant {display:none;}
+#tag-editor-layout .tag-editor-content .gallery-thumb {display:block;position:relative;padding:0;}
+#tag-editor-layout .tag-editor-content .gallery-thumb > img {position:absolute;inset:0;}
+#tag-editor-layout .tag-editor-content .gallery-thumb-fallback {display:grid;place-items:center;position:absolute;inset:0;padding:.4rem;}
+#tag-editor-layout .te-caption-details {position:static;}
+#tag-editor-layout .te-caption-details > summary {position:absolute;right:.4rem;bottom:.25rem;z-index:3;}
+#tag-editor-layout .te-caption-details .te-gallery-summary {right:.35rem;bottom:1.7rem;width:calc(100% - .7rem);max-width:240px;z-index:6;}
+#tag-editor-layout .te-staging-shelf[data-inventory="error"] .te-shelf-count,
+#tag-editor-layout .te-staging-shelf[data-inventory="error"] .te-shelf-empty {color:var(--te-error);}
+#tag-editor-layout [data-staging-mode="peek"] .te-staging-shelf.te-drop-active::after {content:attr(data-drop-label);position:absolute;inset:40% .35rem auto;z-index:6;padding:.65rem .2rem;border:1px dashed var(--te-warning);border-radius:.35rem;background:var(--bb-card);color:var(--te-warning);font-size:.75rem;text-align:center;}
