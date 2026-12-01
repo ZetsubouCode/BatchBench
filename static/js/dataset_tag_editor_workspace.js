@@ -386,7 +386,7 @@
     },
 
     project({root, dataset, ready, matches}) {
-      if(this.projectRoot !== root) {this.tempSelected?.clear(); this.projectRoot=root; this.sourceTotal=null; this.exportImageCount=null; this.stagedCount=0; this.tempData=null; this.tempError=''; this.operationError='';this.renderShelf?.();if(get('te-staging-footer'))this.renderTemp();}
+      if(this.projectRoot !== root) {this.tempSelected?.clear(); this.projectRoot=root; this.sourceTotal=null; this.exportImageCount=null; this.stagedCount=null; this.tempData=null; this.tempError=''; this.operationError='';this.renderShelf?.();if(get('te-staging-footer'))this.renderTemp();}
       this.projectReady=ready; this.projectMatches=matches;
       const path = get('te-project-path');
       if (path) {
@@ -460,8 +460,8 @@
     },
 
     tempFailed(message) {
-      this.tempData=null;this.tempError=message||'Staging inventory unavailable';this.stagedCount=0;
-      this.tempSelected?.clear();this.renderShelf?.();this.renderTemp();this.updateContext();
+      this.tempData=null;this.tempError=message||'Staging inventory unavailable';this.stagedCount=null;
+      this.renderShelf?.();this.renderTemp();this.updateContext();
       const count=get('workdir-temp-count');if(count)count.textContent='Inventory unavailable';
     },
 
@@ -525,7 +525,7 @@
       get('te-temp-to-folder').textContent=count?`Move selected (${count}) to folder`:'Move selected to folder';
       for(const id of ['te-temp-return','te-temp-to-folder'])get(id).hidden=!count;
       for(const id of ['workdir-return-temp','workdir-move-all-temp'])get(id).hidden=!!count;
-      ['te-temp-return','te-temp-to-folder'].forEach(id=>{get(id).disabled=this.operationBusy || !count;});
+      ['te-temp-return','te-temp-to-folder'].forEach(id=>{get(id).disabled=this.operationBusy || !this.tempData || !count;});
       const visible=this.tempVisible || [];
       get('te-temp-select').disabled=this.operationBusy || !visible.length;
       get('te-temp-select').textContent=visible.length && visible.every(item=>this.tempSelected.has(item.rel))?'Deselect visible':'Select visible';
@@ -553,8 +553,9 @@
       this.publishRailProject();
       const total=this.sourceTotal;
       const count=Number.isFinite(total)?`${total} images${this.sourceLoaded<total?` · ${this.sourceLoaded} loaded`:''}`:'image count pending';
-      if(get('te-project-path'))get('te-project-path').textContent=this.projectRoot?`Working: dataset/ · ${count} · ${this.stagedCount || 0} staged`:'Choose a project';
-      if(get('te-export-summary'))get('te-export-summary').textContent=Number.isFinite(this.exportImageCount)?`${this.exportImageCount} matching images included · ${this.stagedCount || 0} staged excluded`:'Image counts available after loading the dataset.';
+      const staged=Number.isFinite(this.stagedCount)?`${this.stagedCount} staged`:'staging count pending';
+      if(get('te-project-path'))get('te-project-path').textContent=this.projectRoot?`Working: dataset/ · ${count} · ${staged}`:'Choose a project';
+      if(get('te-export-summary'))get('te-export-summary').textContent=Number.isFinite(this.exportImageCount)?`${this.exportImageCount} matching images included · ${Number.isFinite(this.stagedCount)?this.stagedCount+' staged excluded':'staging count pending'}`:'Image counts available after loading the dataset.';
       if(get('te-export-warning'))get('te-export-warning').textContent=this.stagedCount?`${this.stagedCount} staged images excluded. Return staged files to include them. ZIP includes all other dataset files, including subfolders.`:'ZIP includes all dataset files except dataset/_temp/.';
     },
 
