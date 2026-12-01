@@ -44,26 +44,6 @@
     .bb-context-item>span{color:var(--bb-muted);flex:none;}
     .bb-context-item>strong{font-family:ui-monospace,Consolas,monospace;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
     .bb-context-item .btn{padding:.25rem .5rem;min-height:2rem;border-radius:.375rem;flex:none;}
-    .bb-tool-rail{position:fixed;z-index:1015;top:3.55rem;bottom:0;left:0;width:14.5rem;overflow-y:auto;padding:.6rem;border-right:1px solid var(--bb-border);background:var(--bb-card);}
-    .bb-tool-rail .bb-tool-menu{display:block;padding-bottom:1.5rem;}
-    .bb-tool-rail .bb-nav-heading{font-size:.7rem;color:var(--bb-muted);text-transform:uppercase;letter-spacing:.07em;margin:.9rem .5rem .3rem;}
-    .bb-tool-rail .bb-menu-link{width:100%;text-align:left;padding:.38rem .55rem;border:0;border-radius:.3rem;background:transparent;color:var(--bb-text);font-size:.875rem;}
-    .bb-tool-rail .bb-menu-link:hover,.bb-tool-rail .bb-menu-link:focus-visible{background:#1b2b46;color:var(--bb-link-hover);}
-    .bb-tool-rail .bb-menu-link.active{background:#173157;color:var(--bb-link);box-shadow:inset 3px 0 var(--bb-primary);}
-    .bb-tool-rail .bb-nav-primary{font-weight:650;}
-    .bb-rail-search{width:100%;margin-bottom:.5rem;}
-    .bb-rail-backdrop{position:fixed;inset:3.55rem 0 0;background:rgba(0,0,0,.55);z-index:1014;}
-    body:not(.bb-rail-collapsed) .bb-context-bar,body:not(.bb-rail-collapsed) .bb-main-content{margin-left:calc(14.5rem + 1rem);width:calc(100% - 14.5rem - 2rem);}
-    body.bb-rail-collapsed .bb-tool-rail{display:none;}
-    @media(max-width:991.98px){
-      .bb-tool-rail{top:3.55rem;width:min(19rem,85vw);transform:translateX(-105%);transition:transform .15s ease-out;box-shadow:.3rem 0 1.5rem rgba(0,0,0,.3);}
-      .bb-tool-rail .bb-tool-menu{padding-bottom:calc(1.5rem + env(safe-area-inset-bottom));}
-      .bb-tool-rail .bb-menu-link{display:flex;align-items:center;min-height:44px;}
-      #bb-rail-toggle{min-height:44px;}
-      body.bb-rail-open .bb-tool-rail{transform:translateX(0);}
-      body:not(.bb-rail-collapsed) .bb-context-bar,body:not(.bb-rail-collapsed) .bb-main-content{margin-left:auto;width:calc(100% - 1rem);}
-      body.bb-rail-collapsed .bb-tool-rail{display:block;}
-    }
     .bb-operation-result{border:1px solid var(--bb-border);border-left:3px solid var(--bb-primary);border-radius:.35rem;padding:1rem;background:var(--bb-card);}
     .bb-operation-counts{display:flex;flex-wrap:wrap;gap:.6rem 1.5rem;}
     .bb-operation-counts div{display:flex;gap:.45rem;align-items:baseline;}
@@ -185,11 +165,12 @@
       text-align:center;
     }
   </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/batchbench_navigation.css') }}">
 </head>
 <body>
   <nav class="navbar navbar-dark mb-3 bb-top-nav">
     <div class="container-fluid bb-shell">
-      <button class="btn btn-sm btn-outline-light" id="bb-rail-toggle" type="button" aria-controls="bb-navbar-tools" aria-expanded="true" aria-label="Toggle tool navigation"><i class="bi bi-list" aria-hidden="true"></i> Tools</button>
+      <button class="btn btn-sm btn-outline-light" id="bb-rail-toggle" type="button" aria-controls="bb-navbar-tools" aria-expanded="true" aria-label="Toggle tool navigation"><i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i><span class="bb-rail-toggle-label">Tools</span></button>
       <a class="navbar-brand me-auto ms-3" href="/">{{ config.APP_NAME or "BatchBench" }}</a>
     </div>
   </nav>

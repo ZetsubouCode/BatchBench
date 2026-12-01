@@ -4,91 +4,184 @@
     const toggle = document.getElementById('bb-rail-toggle');
     const backdrop = document.getElementById('bb-rail-backdrop');
     const search = document.getElementById('bb-tool-search');
-    if (!rail || !toggle) return;
-    const mobile = () => window.matchMedia('(max-width: 991.98px)').matches;
+    const menu = rail?.querySelector('.bb-tool-menu');
+    if (!rail || !toggle || !menu) return;
+    const media = window.matchMedia('(max-width: 991.98px)');
+    const mobile = () => media.matches;
+    const groups = [...menu.querySelectorAll('[data-bb-nav-group]')];
+    const tabs = [...menu.querySelectorAll('[data-bs-toggle="tab"]')];
+    const read = (key, fallback) => {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; }
+    };
+    const write = (key, value) => {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+    };
+    const groupKey = 'bb-rail-closed-groups';
+    const savedGroups = read(groupKey, []);
+    const closed = new Set(Array.isArray(savedGroups) ? savedGroups : []);
+    let compact = read('bb-rail-collapsed', 0) === 1;
+    const visible = node => !node.closest('[hidden]') && node.getClientRects().length > 0;
+    const activeTab = () => tabs.find(tab => tab.classList.contains('active'));
+    const label = tab => tab.getAttribute('aria-label') || tab.textContent.trim();
+
+    function revealActive() {
+      const group = activeTab()?.closest('[data-bb-nav-group]');
+      if (group) closed.delete(group.dataset.bbNavGroup);
+    }
+    function renderGroups() {
+      const compactDesktop = compact && !mobile();
+      const query = compactDesktop ? '' : (search?.value || '').trim().toLowerCase();
+      let matches = 0;
+      groups.forEach(group => {
+        const heading = group.querySelector('[data-bb-group-toggle]');
+        const items = group.querySelector('.bb-nav-items');
+        const categoryMatch = query && heading.textContent.trim().toLowerCase().includes(query);
+        let count = 0;
+        items.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+          const match = !query || categoryMatch || label(tab).toLowerCase().includes(query);
+          tab.hidden = !match;
+          if (match) count++;
+        });
+        matches += count;
+        group.hidden = count === 0;
+        const open = compactDesktop || !!query || !closed.has(group.dataset.bbNavGroup);
+        items.hidden = !open;
+        heading.setAttribute('aria-expanded', String(open));
+        group.classList.toggle('has-active-tool', !!items.querySelector('.active'));
+      });
+      const empty = document.getElementById('bb-tool-search-empty');
+      if (empty) empty.hidden = matches > 0;
+      // Bootstrap keeps the active tab in the tab sequence. If a category or
+      // search hides it, provide an accessible entry into the visible tools.
+      const available = tabs.filter(tab => !tab.closest('[hidden]'));
+      const entry = available.includes(activeTab()) ? activeTab() : available[0];
+      tabs.forEach(tab => tab.tabIndex = tab === entry ? 0 : -1);
+    }
+
+    const toggleIcon = toggle.querySelector('.bi');
+    const updateToggle = expanded => {
+      toggle.setAttribute('aria-expanded', String(expanded));
+      const description = mobile() ? (expanded ? 'Close tools' : 'Open tools')
+        : (compact ? 'Expand tools' : 'Compact tools');
+      toggle.setAttribute('aria-label', description);
+      toggle.title = description;
+      if (toggleIcon) toggleIcon.className = 'bi ' + (mobile() ? 'bi-list' : compact ? 'bi-layout-sidebar' : 'bi-layout-sidebar-inset');
+    };
     const close = (restoreFocus = false) => {
       document.body.classList.remove('bb-rail-open');
       backdrop.hidden = true;
-      toggle.setAttribute('aria-expanded', 'false');
-      if (mobile()) rail.inert = true;
+      if (mobile()) {
+        rail.inert = true;
+        updateToggle(false);
+      }
       if (restoreFocus) toggle.focus();
     };
-    const setDesktop = collapsed => {
-      document.body.classList.toggle('bb-rail-collapsed', collapsed);
-      toggle.setAttribute('aria-expanded', String(!collapsed));
-      try { localStorage.setItem('bb-rail-collapsed', collapsed ? '1' : '0'); } catch (_) {}
+    const syncMode = () => {
+      document.body.classList.toggle('bb-rail-collapsed', compact && !mobile());
+      if (mobile()) {
+        rail.setAttribute('role', 'dialog');
+        rail.setAttribute('aria-modal', 'true');
+        close(rail.contains(document.activeElement));
+      } else {
+        document.body.classList.remove('bb-rail-open');
+        backdrop.hidden = true;
+        rail.inert = false;
+        rail.removeAttribute('role');
+        rail.removeAttribute('aria-modal');
+        updateToggle(!compact);
+      }
+      renderGroups();
     };
-    if (!mobile()) {
-      rail.inert = false;
-      try { setDesktop(localStorage.getItem('bb-rail-collapsed') === '1'); } catch (_) {}
-    } else {
-      rail.setAttribute('role', 'dialog');
-      rail.setAttribute('aria-modal', 'true');
-      close();
-    }
+    // Actual header height, including zoom/wrapping, determines the rail start.
+    const header = document.querySelector('.bb-top-nav');
+    const measureHeader = () => {
+      const height = header?.getBoundingClientRect().height;
+      if (height > 0) document.documentElement.style.setProperty('--bb-rail-top', `${height}px`);
+    };
+    if (header && typeof ResizeObserver !== 'undefined') new ResizeObserver(measureHeader).observe(header);
+    measureHeader();
+    revealActive();
+    syncMode();
+    media.addEventListener('change', syncMode);
+
     toggle.addEventListener('click', () => {
       if (mobile()) {
-        const opening = !document.body.classList.contains('bb-rail-open');
-        document.body.classList.toggle('bb-rail-open', opening);
-        backdrop.hidden = !opening;
-        toggle.setAttribute('aria-expanded', String(opening));
-        rail.inert = !opening;
-        if (opening) search?.focus();
-      } else setDesktop(!document.body.classList.contains('bb-rail-collapsed'));
+        if (document.body.classList.contains('bb-rail-open')) return close(true);
+        document.body.classList.add('bb-rail-open');
+        backdrop.hidden = false;
+        rail.inert = false;
+        updateToggle(true);
+        search?.focus();
+      } else {
+        compact = !compact;
+        if (compact && search) search.value = '';
+        if (!compact) revealActive();
+        write('bb-rail-collapsed', compact ? 1 : 0);
+        syncMode();
+      }
     });
     backdrop.addEventListener('click', () => close(true));
+    rail.querySelector('.bb-rail-close')?.addEventListener('click', () => close(true));
     document.addEventListener('keydown', event => {
       if (!mobile() || !document.body.classList.contains('bb-rail-open')) return;
-      if (event.key === 'Escape') { close(true); return; }
+      if (event.key === 'Escape') { event.preventDefault(); close(true); return; }
       if (event.key !== 'Tab') return;
-      const focusable = Array.from(rail.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'))
-        .filter(element => element.getClientRects().length);
+      const focusable = [...rail.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]')]
+        .filter(element => element.tabIndex >= 0 && visible(element));
       if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
+      const first = focusable[0], last = focusable.at(-1);
       if (event.shiftKey && (document.activeElement === first || !rail.contains(document.activeElement))) {
-        event.preventDefault();
-        last.focus();
+        event.preventDefault(); last.focus();
       } else if (!event.shiftKey && (document.activeElement === last || !rail.contains(document.activeElement))) {
-        event.preventDefault();
-        first.focus();
+        event.preventDefault(); first.focus();
       }
     });
     document.addEventListener('focusin', event => {
       if (mobile() && document.body.classList.contains('bb-rail-open') && !rail.contains(event.target)) search?.focus();
     });
-    window.matchMedia('(max-width: 991.98px)').addEventListener('change', () => {
-      if (mobile()) {
-        rail.setAttribute('role', 'dialog');
-        rail.setAttribute('aria-modal', 'true');
-        close();
-      } else {
-        rail.inert = false;
-        rail.removeAttribute('role');
-        rail.removeAttribute('aria-modal');
-      }
-    });
+    // Limit tablist arrow navigation to visible items, not collapsed groups.
+    menu.addEventListener('keydown', event => {
+      const tab = event.target.closest('[role="tab"]');
+      if (!tab || !['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+      const available = tabs.filter(visible);
+      if (!available.length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const index = available.indexOf(tab);
+      const next = event.key === 'Home' ? available[0] : event.key === 'End' ? available.at(-1)
+        : available[(index + (['ArrowDown','ArrowRight'].includes(event.key) ? 1 : -1) + available.length) % available.length];
+      next.focus();
+      bootstrap.Tab.getOrCreateInstance(next).show();
+    }, true);
     rail.addEventListener('click', event => {
-      if (event.target.closest('[data-bs-toggle="tab"]') && mobile()) close();
+      const heading = event.target.closest('[data-bb-group-toggle]');
+      if (heading) {
+        if (search?.value.trim()) search.value = '';
+        const id = heading.closest('[data-bb-nav-group]').dataset.bbNavGroup;
+        if (closed.has(id)) closed.delete(id); else closed.add(id);
+        write(groupKey, [...closed]);
+        renderGroups();
+        return;
+      }
+      if (event.target.closest('[data-bs-toggle="tab"]') && mobile()) close(true);
     });
     document.addEventListener('click', event => {
       const target = event.target.closest('[data-bb-target]')?.dataset.bbTarget;
-      if (target) rail.querySelector(`[data-bs-target="${target}"]`)?.click();
+      if (target) tabs.find(tab => tab.dataset.bsTarget === target)?.click();
     });
     const recentKey = 'bb-recent-tabs';
     const renderRecent = () => {
       const wrap = document.getElementById('bb-recent-tools');
       if (!wrap) return;
-      let targets = [];
-      try { targets = JSON.parse(localStorage.getItem(recentKey) || '[]'); } catch (_) {}
+      const targets = read(recentKey, []);
       wrap.replaceChildren();
-      targets.forEach(target => {
-        const source = rail.querySelector(`[data-bs-target="${target}"]`);
+      (Array.isArray(targets) ? targets : []).forEach(target => {
+        const source = tabs.find(tab => tab.dataset.bsTarget === target);
         if (!source) return;
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'btn btn-sm btn-outline-secondary';
         button.dataset.bbTarget = target;
-        button.textContent = source.textContent.trim();
+        button.textContent = label(source);
         wrap.appendChild(button);
       });
       if (!wrap.childElementCount) wrap.textContent = 'No recent tools yet.';
@@ -96,27 +189,23 @@
     renderRecent();
     rail.addEventListener('shown.bs.tab', event => {
       const target = event.target?.dataset.bsTarget;
-      if (!target || ['#tab-home', '#tab-guide'].includes(target)) return;
-      let targets = [];
-      try { targets = JSON.parse(localStorage.getItem(recentKey) || '[]'); } catch (_) {}
-      targets = [target, ...targets.filter(item => item !== target)].slice(0, 4);
-      try { localStorage.setItem(recentKey, JSON.stringify(targets)); } catch (_) {}
+      if (!target) return;
+      revealActive();
+      write(groupKey, [...closed]);
+      if (search?.value.trim() && event.target.hidden) search.value = '';
+      renderGroups();
+      if (['#tab-home', '#tab-guide'].includes(target)) return;
+      let targets = read(recentKey, []);
+      if (!Array.isArray(targets)) targets = [];
+      write(recentKey, [target, ...targets.filter(item => item !== target)].slice(0, 4));
       renderRecent();
     });
-    search?.addEventListener('input', () => {
-      const query = search.value.trim().toLowerCase();
-      rail.querySelectorAll('[data-bs-toggle="tab"]').forEach(button => {
-        button.classList.toggle('d-none', !!query && !button.textContent.toLowerCase().includes(query));
-      });
-      rail.querySelectorAll('.bb-nav-heading').forEach(heading => {
-        let next = heading.nextElementSibling;
-        let visible = false;
-        while (next && !next.classList.contains('bb-nav-heading')) {
-          visible ||= next.matches('[data-bs-toggle="tab"]') && !next.classList.contains('d-none');
-          next = next.nextElementSibling;
-        }
-        heading.classList.toggle('d-none', !!query && !visible);
-      });
+    search?.addEventListener('input', renderGroups);
+    search?.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        const match = tabs.find(visible);
+        if (match) { event.preventDefault(); match.click(); if (!mobile()) match.focus(); }
+      }
     });
   });
 })();

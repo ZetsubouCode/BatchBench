@@ -2,6 +2,16 @@
 
 Last reviewed against the local working tree on 2026-10-03. Existing unrelated working-tree edits were preserved.
 
+## 2026-12-02 Compact Workspace Navigation
+
+- Refined the shared sidebar into expanded and icon-only desktop modes, with persistent
+  category disclosures, filtered tool search, measured header positioning, and mobile
+  drawer focus behavior. Existing tab targets, recent tools and lazy loading are retained.
+- The project summary consumes live Tag Editor state for the matching project without
+  extra scanning or persisted counts. The original workspace path controls remain intact.
+- Added rendered-menu and browser regression coverage. Actual browser execution and
+  visual verification remain pending.
+
 ## 2026-11-19 Guided Tagging design handoff
 
 - Rebuilt the modal's desktop split, labeled stepper, adjacent requirement and

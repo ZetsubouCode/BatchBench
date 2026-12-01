@@ -1,0 +1,97 @@
+/* Compact Workspace Navigation. Keep the existing BatchBench theme tokens. */
+:root {
+  --bb-rail-top: 3.55rem;
+  --bb-rail-expanded: 14.5rem;
+  --bb-rail-compact: 3.75rem;
+}
+body { --bb-rail-width: var(--bb-rail-expanded); }
+body.bb-rail-collapsed { --bb-rail-width: var(--bb-rail-compact); }
+#bb-rail-toggle { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.125rem; }
+.bb-tool-rail {
+  position: fixed;
+  z-index: 1015;
+  inset: var(--bb-rail-top) auto 0 0;
+  width: var(--bb-rail-width);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: .65rem .55rem;
+  border-right: 1px solid var(--bb-border);
+  background: var(--bb-card);
+}
+.bb-tool-rail [hidden] { display: none !important; }
+.bb-rail-header { flex: 0 0 auto; display: grid; gap: .75rem; padding: .15rem .2rem .65rem; }
+.bb-rail-search-row { display: flex; gap: .5rem; align-items: center; }
+.bb-rail-search-wrap { flex: 1; min-width: 0; position: relative; }
+.bb-rail-search-wrap > i { position: absolute; top: 50%; left: .65rem; transform: translateY(-50%); color: var(--bb-muted); pointer-events: none; }
+.bb-rail-search { min-height: 2.125rem; padding-left: 2rem; border-color: var(--bb-border); background: var(--bb-input-bg); }
+.bb-rail-search::placeholder { color: var(--bb-muted); }
+.bb-rail-close { display: none; }
+.bb-rail-project-card { display: grid; gap: .5rem; background: color-mix(in srgb, var(--bb-card) 85%, var(--bb-link)); padding: .7rem; border-radius: .45rem; min-width: 0; }
+.bb-rail-project-label { font-size: .67rem; letter-spacing: .045em; text-transform: uppercase; color: var(--bb-muted); }
+.bb-rail-project-identity { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.bb-rail-project-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .375rem; flex: none; background: #243954; color: var(--bb-link); font-size: 1rem; }
+.bb-rail-project-copy { display: grid; gap: .15rem; min-width: 0; }
+#bb-rail-project { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .84rem; font-weight: 600; }
+#bb-rail-project-count { color: var(--bb-muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.bb-rail-project-status { display: flex; align-items: center; gap: .4rem; color: var(--bb-muted); font-size: .72rem; overflow-wrap: anywhere; }
+.bb-rail-project-status::before { content: ''; width: .42rem; height: .42rem; border-radius: 50%; background: currentColor; flex: none; }
+.bb-rail-project-status[data-state="ready"] { color: #a5dfb6; }
+.bb-rail-project-status[data-state="warning"], .bb-rail-project-status[data-state="busy"] { color: #ffd18a; }
+.bb-rail-project-status[data-state="error"] { color: #ffb4b4; }
+.bb-tool-rail .bb-tool-menu {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #344760 transparent;
+  display: block;
+  padding: .15rem .2rem .65rem;
+}
+.bb-nav-group + .bb-nav-group { margin-top: .65rem; }
+.bb-tool-rail .bb-nav-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: .35rem;
+  width: 100%; border: 0; background: transparent; color: var(--bb-muted);
+  font-size: .68rem; letter-spacing: .05em; text-transform: uppercase;
+  padding: .38rem .45rem; border-radius: .3rem; font-weight: 600; text-align: left;
+}
+.bb-nav-heading:hover, .bb-nav-heading:focus-visible, .bb-nav-group.has-active-tool > .bb-nav-heading { color: var(--bb-link-hover); }
+.bb-nav-heading i { font-size: .7rem; transition: transform .15s ease; }
+.bb-nav-heading[aria-expanded="false"] i { transform: rotate(-90deg); }
+.bb-nav-items { display: grid; gap: .15rem; }
+.bb-tool-rail .bb-menu-link {
+  position: relative; display: flex; align-items: center; gap: .6rem;
+  width: 100%; min-height: 2.1rem; padding: .42rem .55rem;
+  border: 0; border-radius: .35rem; background: transparent;
+  color: var(--bb-muted); font-size: .82rem; text-align: left; white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease;
+}
+.bb-tool-rail .bb-menu-link i { width: 1.05rem; flex: none; text-align: center; font-size: .95rem; }
+.bb-menu-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bb-tool-rail .bb-menu-link:is(:hover, :focus-visible) { background: #1b2b46; color: var(--bb-link-hover); }
+.bb-tool-rail .bb-menu-link.active { background: #1c3457; color: var(--bb-text); font-weight: 600; padding-right: .9rem; }
+.bb-tool-rail .bb-menu-link.active i { color: var(--bb-link); }
+.bb-tool-rail .bb-menu-link.active::after { content: ''; position: absolute; right: .3rem; width: .18rem; height: 55%; border-radius: .2rem; background: var(--bb-focus); }
+.bb-rail-empty { padding: .6rem .45rem; }
+.bb-rail-backdrop { position: fixed; inset: var(--bb-rail-top) 0 0; background: rgba(0,0,0,.55); z-index: 1014; }
+@media (min-width: 992px) {
+  body .bb-context-bar, body .bb-main-content { margin-left: calc(var(--bb-rail-width) + 1rem); width: calc(100% - var(--bb-rail-width) - 2rem); }
+  body.bb-rail-collapsed .bb-rail-header, body.bb-rail-collapsed .bb-nav-heading { display: none; }
+  body.bb-rail-collapsed .bb-tool-rail { padding-inline: .3rem; }
+  body.bb-rail-collapsed .bb-tool-rail .bb-tool-menu { padding-inline: .1rem; }
+  body.bb-rail-collapsed .bb-menu-label { display: none; }
+  body.bb-rail-collapsed .bb-tool-rail .bb-menu-link { justify-content: center; min-height: 2.5rem; padding: .35rem; }
+  body.bb-rail-collapsed .bb-nav-group + .bb-nav-group { margin-top: .7rem; }
+}
+@media (max-width: 991.98px) {
+  .bb-tool-rail { width: min(19rem, 85vw); transform: translateX(-105%); transition: transform .15s ease-out; visibility: hidden; }
+  body.bb-rail-open .bb-tool-rail { transform: translateX(0); visibility: visible; }
+  .bb-rail-close { display: inline-grid; place-items: center; min-height: 44px; min-width: 44px; }
+  .bb-tool-rail .bb-menu-link, .bb-tool-rail .bb-nav-heading, .bb-rail-search, #bb-rail-toggle { min-height: 44px; }
+  .bb-tool-rail .bb-tool-menu { padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+  body .bb-context-bar, body .bb-main-content { margin-inline: auto; width: calc(100% - 1rem); }
+}
+body.bb-fullscreen-active .bb-tool-rail, body.bb-fullscreen-active .bb-rail-backdrop { display: none; }
+body.bb-fullscreen-active .bb-main-content, body.bb-fullscreen-active .bb-context-bar { margin-inline: auto; width: calc(100% - 1rem); }

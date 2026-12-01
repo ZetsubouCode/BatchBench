@@ -174,6 +174,22 @@ class WorkflowMenuTests(unittest.TestCase):
             self.assertEqual(matching_controls[0]["attrs"].get("type"), "button")
             self.assertIn(label, _text(matching_controls[0]))
 
+    def test_sidebar_groups_and_project_summary_preserve_tab_contract(self):
+        parsed = _parse(self.client.get("/"))
+        self.assertEqual(len(parsed.by_id("bb-tool-search")), 1)
+        self.assertEqual(len(parsed.by_id("bb-rail-project")), 1)
+        self.assertEqual(len(parsed.by_id("bb-rail-project-count")), 1)
+        self.assertEqual(len(parsed.by_id("bb-rail-project-status")), 1)
+        headings = [el for el in parsed.elements if "data-bb-group-toggle" in el["attrs"]]
+        self.assertEqual(len(headings), 7)
+        for heading in headings:
+            self.assertEqual(heading["attrs"].get("aria-expanded"), "true")
+            self.assertEqual(len(parsed.by_id(heading["attrs"]["aria-controls"])), 1)
+        for control in self._menu_controls(parsed):
+            self.assertEqual(control["attrs"]["role"], "tab")
+            self.assertEqual(control["attrs"]["aria-label"], control["attrs"]["title"])
+            self.assertEqual(control["attrs"]["aria-controls"], control["attrs"]["data-bs-target"][1:])
+
     def test_each_workflow_menu_tab_round_trips_to_one_active_control_and_pane(self):
         for tab, (target, _, _) in WORKFLOW_MENU_TABS.items():
             with self.subTest(tab=tab):

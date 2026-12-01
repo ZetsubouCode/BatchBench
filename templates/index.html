@@ -1,26 +1,51 @@
 {% extends "base.html" %}
 {% block navbar_menu %}
   {% set tab = active_tab or 'home' %}
-  <nav class="bb-tool-menu" role="tablist" aria-label="BatchBench tools">
-    <label class="visually-hidden" for="bb-tool-search">Search tools</label>
-    <input id="bb-tool-search" class="form-control form-control-sm bb-rail-search" type="search" placeholder="Search tools…">
-    <div class="small text-muted px-2 mb-1">Current project</div>
-    <div class="small px-2 text-truncate mb-2" id="bb-rail-project" title="">No project selected</div>
+  <div class="bb-rail-header">
+    <div class="bb-rail-search-row">
+      <label class="visually-hidden" for="bb-tool-search">Search tools</label>
+      <div class="bb-rail-search-wrap">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="bb-tool-search" class="form-control form-control-sm bb-rail-search" type="search" placeholder="Find a tool…" autocomplete="off">
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-light bb-rail-close" aria-label="Close tool navigation"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    <div class="bb-rail-project-card">
+      <span class="bb-rail-project-label">Current project</span>
+      <div class="bb-rail-project-identity">
+        <i class="bi bi-folder2-open bb-rail-project-icon" aria-hidden="true"></i>
+        <div class="bb-rail-project-copy">
+          <strong id="bb-rail-project" title="">No project selected</strong>
+          <span id="bb-rail-project-count" hidden></span>
+        </div>
+      </div>
+      <span id="bb-rail-project-status" class="bb-rail-project-status" hidden></span>
+    </div>
+  </div>
+  <nav class="bb-tool-menu" role="tablist" aria-label="BatchBench tools" aria-orientation="vertical">
     {% set groups = [
-      ('', [('home', 'Home', 'house', 'tab-home'), ('tags', 'Tag Editor', 'tags', 'tab-tags'), ('health', 'Dataset Health', 'heart-pulse', 'tab-health')]),
+      ('Workspace', [('home', 'Home', 'house', 'tab-home'), ('tags', 'Tag Editor', 'tags', 'tab-tags'), ('health', 'Dataset Health', 'heart-pulse', 'tab-health')]),
       ('Image preparation', [('webp', 'Image → PNG', 'images', 'tab-webp'), ('batch', 'Photo Adjust', 'sliders2', 'tab-batch'), ('blur_brush', 'Brush Blur', 'brush', 'tab-blur-brush'), ('color_brush', 'Color Brush', 'palette2', 'tab-color-brush'), ('palette_helper', 'Manga Palette Helper', 'palette', 'tab-palette-helper')]),
       ('Assembly', [('epub_extractor', 'EPUB Extractor', 'book', 'tab-epub-extractor'), ('webtoon', 'Webtoon Splitter', 'scissors', 'tab-webtoon'), ('merge', 'Stitch Groups', 'columns-gap', 'tab-merge'), ('rename', 'Flatten & Renumber', 'sort-numeric-down', 'tab-rename'), ('combine', 'Combine Dataset', 'collection', 'tab-combine')]),
       ('Tag tools', [('normalize', 'Normalization', 'funnel', 'tab-normalize'), ('offline_tagger', 'Auto Tag Assist', 'cpu', 'tab-offline-tagger'), ('clip_tokens', 'CLIP Token Check', 'body-text', 'tab-clip-tokens')]),
       ('Workflow', [('pipeline', 'Dataset Workflow', 'diagram-3', 'tab-pipeline')]),
       ('Reference', [('tag_wiki', 'Tag Glossary Wiki', 'journal-richtext', 'tab-tag-wiki'), ('guide', 'Guide', 'signpost-split', 'tab-guide')]),
-      ('', [('settings', 'Settings', 'gear', 'tab-settings')])
+      ('Utilities', [('settings', 'Settings', 'gear', 'tab-settings')])
     ] %}
     {% for heading, items in groups %}
-      {% if heading %}<div class="bb-nav-heading">{{ heading }}</div>{% endif %}
-      {% for key, label, icon, target in items %}
-        <button class="bb-menu-link {{ 'bb-nav-primary' if key in ['tags', 'health'] }} {{ 'active' if tab == key }}" data-bs-toggle="tab" data-bs-target="#{{ target }}" type="button"><i class="bi bi-{{ icon }}" aria-hidden="true"></i><span>{{ label }}</span></button>
-      {% endfor %}
+      {% set group_id = heading|lower|replace(' ', '-') %}
+      <div class="bb-nav-group" data-bb-nav-group="{{ group_id }}" role="presentation">
+        <button type="button" class="bb-nav-heading" data-bb-group-toggle aria-expanded="true" aria-controls="bb-nav-{{ group_id }}">
+          <span>{{ heading }}</span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div id="bb-nav-{{ group_id }}" class="bb-nav-items" role="group" aria-label="{{ heading }}">
+          {% for key, label, icon, target in items %}
+            <button id="bb-tool-{{ key }}" class="bb-menu-link {{ 'bb-nav-primary' if key in ['tags', 'health'] }} {{ 'active' if tab == key }}" data-bs-toggle="tab" data-bs-target="#{{ target }}" type="button" role="tab" aria-controls="{{ target }}" aria-selected="{{ 'true' if tab == key else 'false' }}" aria-label="{{ label }}" title="{{ label }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i><span class="bb-menu-label">{{ label }}</span></button>
+          {% endfor %}
+        </div>
+      </div>
     {% endfor %}
+    <p class="bb-rail-empty small text-muted" id="bb-tool-search-empty" hidden>No matching tools.</p>
   </nav>
 {% endblock %}
 

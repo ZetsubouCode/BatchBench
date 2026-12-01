@@ -268,6 +268,7 @@
       else if(active && /saving|writing/i.test(draft+' '+text)) {state='busy';label='Saving';hint=draft+' · '+text;}
       else if(active && (caption?.dataset.state==='draft' || /pending/i.test(draft))) {state='warning';label='Unsaved Changes';hint='Session drafts and caption files are saved separately. '+text;}
       status.dataset.state=state; status.textContent=label; status.title=hint;
+      this.publishRailProject();
     },
 
     busy(value) {
@@ -358,7 +359,21 @@
       if(!button)return;button.classList.toggle('te-processing',!!busy);button.setAttribute('aria-busy',String(!!busy));
     },
 
+    publishRailProject() {
+      const status = get('te-project-state');
+      window.bbPathContext?.setProjectSnapshot({
+        root: this.projectRoot || '',
+        ready: !!this.projectReady && !!this.projectMatches,
+        total: this.sourceTotal,
+        staged: this.stagedCount,
+        state: status?.dataset.state,
+        label: status?.textContent,
+        hint: status?.title,
+      });
+    },
+
     updateContext() {
+      this.publishRailProject();
       const total=this.sourceTotal;
       const count=Number.isFinite(total)?`${total} images${this.sourceLoaded<total?` · ${this.sourceLoaded} loaded`:''}`:'image count pending';
       if(get('te-project-path'))get('te-project-path').textContent=this.projectRoot?`Working: dataset/ · ${count} · ${this.stagedCount || 0} staged`:'Choose a project';

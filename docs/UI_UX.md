@@ -201,6 +201,9 @@ The application is desktop-first, with intentional tablet and mobile task views.
 
 ## Shared workspace behavior
 
+- Compact Workspace Navigation keeps a fixed, independently scrolling tool list beneath the measured top header. Desktop uses an expanded text-and-icon rail or a compact icon-only rail; the preference and collapsed tool categories persist locally. Search reveals matching tools/categories without changing stored group preferences, and full tool labels remain available in compact mode. Mobile retains a keyboard-accessible off-canvas drawer.
+- The project card shows the selected folder name and only live, matching Tag Editor counts/status. Unknown or unloaded project status is explicitly marked unchecked; the card does not trigger filesystem scans or store stale readiness. Full paths remain in the workspace context bar.
+
 - Keep project, dataset, source, output, and working paths distinct. Only Tag Editor understands `<project>/dataset` as a project convention.
 - Browse prefers the operating system's native folder dialog for local Windows sessions, starts at the current or remembered path when possible, and preserves the input on cancellation. Non-Windows, remote, or unavailable native environments keep the existing BatchBench folder dialog as a fallback. The selected path still passes existing allowed-root and tool validation.
 - The home workspace exposes Tag Editor, Dataset Health, and recent tools directly. Heavy Tag Editor, Workflow, Settings, and Glossary panes load when opened.

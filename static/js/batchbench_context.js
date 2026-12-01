@@ -7,12 +7,36 @@
   const recent = role => { try { return JSON.parse(read(recentKey(role))) || []; } catch (_) { return []; } };
   const roleName = role => ({project:'Project root', dataset:'Dataset folder', source:'Source folder', output:'Output folder', working:'Working folder'})[role] || 'Folder';
 
+  let projectSnapshot = null;
+
+  function renderRailProject() {
+    const project = read(key('project'));
+    const name = document.getElementById('bb-rail-project');
+    const count = document.getElementById('bb-rail-project-count');
+    const status = document.getElementById('bb-rail-project-status');
+    if (!name || !count || !status) return;
+    const trimmed = project.replace(/[\\/]+$/, '');
+    name.textContent = (trimmed.split(/[\\/]/).pop() || project) || 'No project selected';
+    name.title = project;
+    // Only show live editor data for the exact selected project. Never persist
+    // stale counts/readiness or scan a dataset merely to populate navigation.
+    const snapshot = project && projectSnapshot?.root === project ? projectSnapshot : null;
+    const known = snapshot && snapshot.ready && Number.isFinite(snapshot.total);
+    count.hidden = !known;
+    count.textContent = known ? `${snapshot.total} images · ${snapshot.staged || 0} staged` : '';
+    status.hidden = !project;
+    status.dataset.state = snapshot?.state || 'unknown';
+    status.textContent = project ? (snapshot?.label || 'Status not checked') : '';
+    status.title = snapshot?.hint || '';
+  }
+
+  function setProjectSnapshot(snapshot) {
+    projectSnapshot = snapshot;
+    renderRailProject();
+  }
+
   function renderContext() {
-    const railProject = document.getElementById('bb-rail-project');
-    if (railProject) {
-      railProject.textContent = read(key('project')) || 'No project selected';
-      railProject.title = read(key('project'));
-    }
+    renderRailProject();
     for (const role of ['project', 'dataset']) {
       const node = document.getElementById(`bb-context-${role}`);
       if (!node) continue;
@@ -124,6 +148,6 @@
       }
     }));
   }
-  window.bbPathContext = {recent, readRole: role => read(key(role)), remember, roleName, bindInputs};
+  window.bbPathContext = {recent, readRole: role => read(key(role)), remember, roleName, bindInputs, setProjectSnapshot};
   document.addEventListener('DOMContentLoaded', init);
 })();
