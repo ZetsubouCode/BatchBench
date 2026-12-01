@@ -7,8 +7,15 @@
   #tag-editor-layout.workspace-locked .tag-editor-shell > .advanced-tool-panel,
   #tag-editor-layout.workspace-locked .tag-editor-shell > .dataset-export-panel {display:none!important;}
   #tag-editor-layout.workspace-locked .tag-editor-shell {max-width:1060px;width:100%;margin-inline:auto;gap:20px;}
-  #tag-editor-layout.workspace-locked .tag-editor-left-rail #te-project-state {display:none;}
-  #tag-editor-layout .project-inline-host {padding:0;border-radius:12px;background:var(--bb-card);}
+  #tag-editor-layout .project-setup-summary #te-project-state {flex-shrink:0;}
+  #tag-editor-layout .project-setup-summary #te-project-state + .project-status-pill {display:none;}
+  #tag-editor-layout .te-setup-copy {padding:3px 6px;border:0;color:var(--bb-muted);}
+  #tag-editor-layout .te-setup-copy:hover {color:var(--bb-text);background:var(--bb-border);}
+  #tag-editor-layout .te-setup-report pre {font-size:12px;max-height:260px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;}
+  #tag-editor-layout .te-setup-page-heading {font-size:24px;font-weight:600;margin:0 0 12px;}
+  #tag-editor-layout .project-inline-host {border:0;background:transparent;}
+  #tag-editor-layout .project-inline-host .project-setup-card {background:var(--bb-card);border:1px solid var(--bb-border);border-radius:12px;}
+  #tag-editor-layout .project-inline-host {padding:0;border-radius:12px;}
   #tag-editor-layout .project-setup-card > .project-setup-summary {padding:22px 24px;border-bottom:0;align-items:center;}
   #tag-editor-layout .project-setup-body {padding:0 24px 24px;gap:16px;}
   .te-setup-heading {display:flex;align-items:center;gap:12px;min-width:0;}
@@ -5689,7 +5696,7 @@
     const wrap = get(PROJECT.infoList);
     if (!wrap) return;
     wrap.innerHTML = '';
-    (messages || []).filter(Boolean).slice(0, 2).forEach(message=>{
+    (messages || []).filter(Boolean).forEach(message=>{
       if (!message) return;
       const row = document.createElement('div');
       row.textContent = message;
@@ -5910,7 +5917,7 @@
   }
 
   function isWorkspaceReady(){
-    return !!projectState.ready;
+    return !!projectState.ready && !projectInitBusy;
   }
 
   function syncProjectSetupPlacement(){
@@ -5955,6 +5962,18 @@
     layout.classList.toggle('workspace-locked', !!locked);
     const banner = get(LAYOUT.lockBanner);
     if (banner) banner.classList.toggle('d-none', !locked);
+    const railStatus = get('te-project-state');
+    const compactStatus = get(PROJECT.compactStatusPill);
+    const rail = layout.querySelector('.tag-editor-left-rail');
+    if (railStatus && compactStatus && rail) {
+      if (locked) {
+        compactStatus.before(railStatus);
+        compactStatus.classList.add('d-none');
+      } else {
+        rail.append(railStatus);
+        compactStatus.classList.remove('d-none');
+      }
+    }
     layout.querySelectorAll('.workspace-lock-target, .tag-editor-content, .advanced-tool-panel, .dataset-export-panel').forEach(el=>{
       el.inert = !!locked;
       el.setAttribute('aria-hidden', String(!!locked));
@@ -6165,7 +6184,11 @@
     const legacy = document.createElement('div');
     legacy.className = 'd-none';
     legacy.append(editCol, projectStatusCol);
-    setupBody.append(folderCol, error, planPanel, advanced, actions, legacy);
+    const report = document.createElement('details');
+    report.className = 'te-setup-details te-setup-report d-none';
+    report.id = 'te-setup-report';
+    report.innerHTML = '<summary><i class="bi bi-file-text" aria-hidden="true"></i> Initialization log <i class="bi bi-chevron-down ms-auto te-setup-chevron" aria-hidden="true"></i></summary><pre id="te-setup-report-text"></pre>';
+    setupBody.append(folderCol, error, planPanel, advanced, actions, report, legacy);
     if (triggerSafetyCol) {
       const safety = document.createElement('details');
       safety.className = 'te-setup-details te-setup-safety';
@@ -6317,6 +6340,7 @@
     const inlineProjectHost = document.createElement('div');
     inlineProjectHost.id = LAYOUT.projectInlineHost;
     inlineProjectHost.className = 'project-inline-host d-none';
+    inlineProjectHost.innerHTML = '<h1 class="te-setup-page-heading">Dataset Tag Editor</h1>';
 
     gallerySection.classList.add('workspace-lock-target');
     quizCol.classList.add('workspace-lock-target');
@@ -6427,7 +6451,24 @@
         const status = document.createElement('span');
         status.className = 'te-folder-status ' + (conflict ? 'is-conflict' : creates ? 'is-create' : 'is-exists');
         status.textContent = conflict ? 'Conflict' : creates ? 'Will create' : 'Exists';
-        row.append(icon, body, status);
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'btn btn-sm te-setup-copy';
+        copy.title = 'Copy full path: ' + (path || '');
+        copy.setAttribute('aria-label', 'Copy path for ' + name);
+        copy.innerHTML = '<i class="bi bi-copy" aria-hidden="true"></i>';
+        copy.disabled = !path;
+        copy.addEventListener('click', async ()=>{
+          try {
+            await navigator.clipboard.writeText(path);
+            copy.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i>';
+            setTimeout(()=>{copy.innerHTML = '<i class="bi bi-copy" aria-hidden="true"></i>';},1200);
+          } catch (_) {
+            copy.title = 'Clipboard unavailable. Full path: ' + path;
+            copy.setAttribute('aria-label', copy.title);
+          }
+        });
+        row.append(icon, body, status, copy);
         tree.append(row);
       }
       const count = get('te-plan-count');
@@ -6456,7 +6497,24 @@
       if (input) input.disabled = projectInitBusy;
     }
     const browse = get(IDS.folder)?.parentElement.querySelector('.btn-browse');
-    if (browse) browse.disabled = projectInitBusy;
+    if (browse) {
+      browse.disabled = projectInitBusy;
+      browse.classList.toggle('btn-primary', !projectState.validRoot && !projectState.checking);
+      browse.classList.toggle('btn-outline-light', projectState.validRoot || projectState.checking);
+    }
+    const railStatus = get('te-project-state');
+    if (railStatus) {
+      if (!isWorkspaceReady()) {
+        railStatus.dataset.setupLabel = label;
+        railStatus.dataset.setupHint = message;
+        railStatus.dataset.setupTone = tone === 'is-missing' ? 'error' : projectState.checking || projectInitBusy ? 'busy' : 'warning';
+      } else {
+        delete railStatus.dataset.setupLabel;
+        delete railStatus.dataset.setupHint;
+        delete railStatus.dataset.setupTone;
+      }
+      window.BatchBenchTagWorkspace?.updateStatus();
+    }
     refreshWorkspaceGating();
   }
 
@@ -6748,6 +6806,8 @@
     const unchanged = () => folder === getProjectRootInput() && exts === (get(IDS.exts)?.value || '') && multi_trigger_mode === isProjectMultiTriggerEnabled();
     projectInitBusy = true;
     projectState.error = '';
+    get('te-setup-report')?.classList.add('d-none');
+    if (get('te-setup-report-text')) get('te-setup-report-text').textContent = '';
     renderProjectState();
     try {
       const previewRes = await fetch('/api/tags/project-init', {
@@ -6781,6 +6841,13 @@
       showLog('');
       (data?.logs || []).forEach(line => appendTagsLog(line));
       (data?.errors || []).forEach(line => appendTagsLog(line));
+      const report = get('te-setup-report');
+      const reportText = get('te-setup-report-text');
+      if (report && reportText) {
+        reportText.textContent = [...(data?.logs || []), ...(data?.errors || [])].join('\n');
+        report.classList.toggle('d-none', !reportText.textContent);
+        report.open = !res.ok || !data.ok || !!data.errors?.length;
+      }
       if (!res.ok || !data.ok || data.errors?.length) throw new Error(data.error || data.errors?.join('; ') || `Initialization failed (HTTP ${res.status}).`);
       const ready = await loadProjectState({silent:true});
       if (!ready) throw new Error(projectState.error || 'Initialization finished, but the project is not ready. Review the status and retry if needed.');
@@ -6789,6 +6856,8 @@
       const message = err?.message || 'Unknown error';
       await loadProjectState({silent:true});
       projectState.error = message;
+      const report = get('te-setup-report');
+      if (report && !report.classList.contains('d-none')) report.open = true;
       projectState.ready = false;
       showStatus(message);
     } finally {
@@ -11713,7 +11782,12 @@
       qRenderGlossaryTags();
       scheduleGlossaryMetaHydration();
     });
-    get(PROJECT.refresh)?.addEventListener('click', async ()=>{ if (await loadProjectState({silent:false})) await refreshReadyWorkspace(); });
+    get(PROJECT.refresh)?.addEventListener('click', async ()=>{
+      const wasReady = isWorkspaceReady();
+      if (!await loadProjectState({silent:false})) return;
+      if (!wasReady) await refreshReadyWorkspace();
+      else { await loadGallery(); await loadWorkdirRoot(); await scanTagViz(); }
+    });
     get(PROJECT.initPreview)?.addEventListener('click', previewProjectInit);
     get(PROJECT.multiTrigger)?.addEventListener('change', async ()=>{
       projectState.initPreview = null;
@@ -12002,6 +12076,7 @@
       projectState.checking = !!getProjectRootInput();
       projectState.conflicts = [];
       projectState.initPreview = null;
+      get('te-setup-report')?.classList.add('d-none');
       renderProjectState();
       galleryState.items = [];
       galleryState.total = 0;
