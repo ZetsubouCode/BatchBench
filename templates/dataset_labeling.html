@@ -1,5 +1,60 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dataset_tag_editor_mobile.css') }}">
 <style>
+
+  /* Project setup state: keep operational UI mounted but out of view until ready. */
+  #tag-editor-layout.workspace-locked .tag-editor-shell > .workspace-lock-target,
+  #tag-editor-layout.workspace-locked .tag-editor-shell > .tag-editor-content,
+  #tag-editor-layout.workspace-locked .tag-editor-shell > .advanced-tool-panel,
+  #tag-editor-layout.workspace-locked .tag-editor-shell > .dataset-export-panel {display:none!important;}
+  #tag-editor-layout.workspace-locked .tag-editor-shell {max-width:1060px;width:100%;margin-inline:auto;gap:20px;}
+  #tag-editor-layout.workspace-locked .tag-editor-left-rail #te-project-state {display:none;}
+  #tag-editor-layout .project-inline-host {padding:0;border-radius:12px;background:var(--bb-card);}
+  #tag-editor-layout .project-setup-card > .project-setup-summary {padding:22px 24px;border-bottom:0;align-items:center;}
+  #tag-editor-layout .project-setup-body {padding:0 24px 24px;gap:16px;}
+  .te-setup-heading {display:flex;align-items:center;gap:12px;min-width:0;}
+  .te-setup-icon {display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:10px;background:rgba(59,130,246,.15);color:var(--bb-link);font-size:22px;}
+  .te-setup-title {font-size:clamp(18px,2vw,24px);font-weight:600;margin:0;overflow-wrap:anywhere;}
+  .te-setup-heading .project-setup-compact-note {font-size:13px;line-height:1.5;}
+  .te-setup-root {min-width:0;}
+  .te-setup-root .form-control,.te-setup-root .btn,.te-setup-footer .btn {min-height:38px;}
+  .te-setup-root .form-control {min-width:0;}
+  .te-setup-plan {padding:16px;background:var(--bb-bg);border-radius:8px;display:grid;gap:12px;}
+  .te-setup-plan-head,.te-locked-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .te-setup-plan-head h3,.te-locked-heading h3 {font-size:16px;font-weight:600;margin:0;}
+  .te-folder-tree {display:grid;gap:6px;}
+  .te-folder-row {display:flex;align-items:center;gap:10px;min-width:0;padding:6px 0;}
+  .te-folder-row > .bi {color:var(--bb-link);font-size:17px;}
+  .te-folder-nested {padding-inline-start:25px;}
+  .te-folder-name {flex:1;min-width:0;overflow-wrap:anywhere;}
+  .te-folder-name strong {font-size:14px;font-weight:500;}
+  .te-folder-status {font-size:12px;white-space:nowrap;color:var(--bb-muted);}
+  .te-folder-status.is-create {color:var(--bb-link);}
+  .te-folder-status.is-exists {color:#a5dfb6;}
+  .te-folder-status.is-conflict,.te-setup-error {color:#ffb4b4;}
+  .te-setup-error {padding:12px;border:1px solid #6f1f26;border-radius:8px;background:#2b1416;overflow-wrap:anywhere;}
+  .te-plan-actions {display:flex;gap:6px;flex-wrap:wrap;}
+  .te-plan-actions:empty,#tag-editor-layout .project-info-list:empty {display:none;}
+  .te-setup-details {min-width:0;}
+  .te-setup-details > summary {list-style:none;display:flex;gap:8px;align-items:center;cursor:pointer;padding:10px 0;color:var(--bb-muted);font-size:14px;}
+  .te-setup-details > summary::-webkit-details-marker {display:none;}
+  .te-setup-details > summary:hover {color:var(--bb-text);}
+  .te-setup-details[open] > summary .te-setup-chevron {transform:rotate(180deg);}
+  .te-setup-advanced {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:10px 0;align-items:center;}
+  .te-setup-advanced > *,.te-setup-safety > .col-md-12 {width:100%;min-width:0;}
+  .te-setup-safety {border-top:1px solid var(--bb-border);padding-top:6px;}
+  .te-setup-safety > summary {color:var(--bb-text);font-weight:500;}
+  .te-setup-safety .tag-explorer {border:0;padding:8px 0;background:transparent;}
+  .te-setup-safety .tag-explorer > div:first-child > div:first-child {display:none;}
+  .te-setup-safety .trigger-safety-suggestions:empty {display:none;}
+  .te-setup-footer {display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+  .te-locked-summary {display:grid;gap:12px;padding:4px 0;}
+  .te-locked-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .te-locked-item {display:flex;align-items:center;gap:10px;background:var(--bb-card);padding:12px;border-radius:8px;color:var(--bb-muted);min-width:0;}
+  .te-locked-item strong {color:var(--bb-text);font-size:13px;font-weight:500;}
+  .te-locked-item > .bi:first-child {font-size:20px;color:var(--bb-link);}
+  .te-setup-chevron,.te-setup-footer .btn {transition:transform 150ms ease,background-color 150ms ease,border-color 150ms ease;}
+  @media(max-width:650px){#tag-editor-layout .project-setup-card > .project-setup-summary {padding:16px;}#tag-editor-layout .project-setup-body {padding:0 16px 16px;} .te-locked-grid,.te-setup-advanced {grid-template-columns:1fr;} .te-setup-footer .btn-primary {flex:1;} .te-folder-status {white-space:normal;text-align:right;}}
+  @media(prefers-reduced-motion:reduce){.te-setup-chevron,.te-setup-footer .btn {transition:none;}}
   .mode-banner { border:1px solid var(--bb-border); padding:.75rem 1rem; border-radius:.5rem; margin-bottom:1rem; }
   .mode-insert  { background:#0d2d1f; color:#e6fff1; border-color:#1f6f4a; }
   .mode-delete  { background:#2b1416; color:#ffe8ea; border-color:#6f1f26; }
@@ -1845,7 +1900,13 @@
     marqueeAdditive: false,
     marqueeElement: null
   };
+  let projectCheckSequence = 0;
+  let projectInitBusy = false;
   const projectState = {
+    checking: false,
+    error: '',
+    validRoot: false,
+    conflicts: [],
     root: '',
     databaseRoot: '',
     datasetRoot: '',
@@ -3091,6 +3152,7 @@
   }
 
   async function qLoadSession(silent = false){
+    if (!isWorkspaceReady()) return null;
     const root = qProjectRoot();
     if (!root) return null;
     try{
@@ -5860,7 +5922,9 @@
     const shouldInline = !isWorkspaceReady();
     const destination = shouldInline ? inlineHost : drawerBody;
     // Reparenting a focused field fires change/blur and can re-enter this function.
-    if (!destination.contains(panel) && panel.contains(document.activeElement)) return;
+    if (!destination.contains(panel) && panel.contains(document.activeElement) && !shouldInline) {
+      document.activeElement.blur();
+    }
     const movePanel = parent => {
       const focused = document.activeElement;
       if (typeof parent.moveBefore === 'function') parent.moveBefore(panel, null);
@@ -5890,15 +5954,10 @@
     if (!layout) return;
     layout.classList.toggle('workspace-locked', !!locked);
     const banner = get(LAYOUT.lockBanner);
-    if (banner){
-      banner.classList.toggle('d-none', !locked);
-      banner.textContent = locked
-        ? 'Set up the project first. After that, the tagging flow and dataset tools unlock.'
-        : '';
-    }
-    layout.querySelectorAll('.workspace-lock-target').forEach(el=>{
+    if (banner) banner.classList.toggle('d-none', !locked);
+    layout.querySelectorAll('.workspace-lock-target, .tag-editor-content, .advanced-tool-panel, .dataset-export-panel').forEach(el=>{
       el.inert = !!locked;
-      el.setAttribute('aria-hidden', locked ? 'true' : 'false');
+      el.setAttribute('aria-hidden', String(!!locked));
     });
     const cheatBtn = get(LEFT.cheatBtn);
     if (cheatBtn) cheatBtn.disabled = !!locked;
@@ -6044,36 +6103,75 @@
     });
     setupPanel.innerHTML = `
       <div class="project-setup-summary">
-        <div>
-          <div class="project-setup-title">Project Setup</div>
-          <div class="project-setup-compact" id="${PROJECT.compactSummary}">Project root not checked yet.</div>
-          <div class="project-setup-compact-note" id="${PROJECT.compactNote}"></div>
+        <div class="te-setup-heading">
+          <i class="bi bi-folder2-open te-setup-icon" aria-hidden="true"></i>
+          <div>
+            <h2 class="te-setup-title" id="te-setup-title">Set up your project</h2>
+            <div class="project-setup-compact-note" id="${PROJECT.compactSummary}" role="status" aria-live="polite">Choose a project root.</div>
+            <div class="project-setup-compact-note" id="${PROJECT.compactNote}"></div>
+          </div>
         </div>
-        <div class="project-status-ribbon">
-          <span class="project-status-pill" id="${PROJECT.compactStatusPill}">Unchecked</span>
-          <span class="project-status-pill" id="${PROJECT.compactTriggerPill}">Trigger not detected</span>
-        </div>
+        <span class="project-status-pill" id="${PROJECT.compactStatusPill}">Unchecked</span>
       </div>
     `;
     const setupBody = document.createElement('div');
     setupBody.className = 'project-setup-body';
-    const metaGrid = document.createElement('div');
-    metaGrid.className = 'project-setup-grid';
-    metaGrid.append(folderCol, extsCol, editCol);
-    const cueWrap = document.createElement('div');
-    cueWrap.className = 'project-cue-wrap';
-    cueWrap.innerHTML = `
-      <div class="project-cue-list" id="${PROJECT.cues}"></div>
-      <div class="project-info-list" id="${PROJECT.infoList}"></div>
-    `;
+    folderCol.classList.add('te-setup-root');
     const browseNote = folderCol.querySelector('.form-text');
-    setupBody.append(metaGrid);
-    if (browseNote) setupBody.append(browseNote);
-    setupBody.append(projectStatusCol, cueWrap);
+    const browseButton = folderCol.querySelector('.btn-browse');
+    if (browseNote && browseButton) {
+      browseButton.dataset.bsTitle = browseNote.textContent.trim();
+      browseNote.remove();
+    }
+    if (browseButton) browseButton.innerHTML = '<i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Browse';
+    const advanced = document.createElement('details');
+    advanced.className = 'te-setup-details';
+    advanced.innerHTML = '<summary><i class="bi bi-sliders" aria-hidden="true"></i> Advanced settings <i class="bi bi-chevron-down ms-auto te-setup-chevron" aria-hidden="true"></i></summary>';
+    const advancedBody = document.createElement('div');
+    advancedBody.className = 'te-setup-advanced';
+    const multiSwitch = projectStatusCol.querySelector('.project-init-switch');
+    if (multiSwitch) {
+      multiSwitch.querySelector('.small.text-muted')?.remove();
+      advancedBody.append(extsCol, multiSwitch);
+    } else advancedBody.append(extsCol);
+    advanced.append(advancedBody);
+
+    const planPanel = document.createElement('section');
+    planPanel.className = 'te-setup-plan d-none';
+    planPanel.id = 'te-setup-plan';
+    planPanel.innerHTML = `
+      <div class="te-setup-plan-head"><h3>Initialization plan</h3><span id="te-plan-count" class="small text-muted"></span></div>
+      <div class="te-folder-tree" id="te-folder-tree"></div>
+      <div id="${PROJECT.cues}" class="te-plan-actions"></div>
+      <div id="${PROJECT.infoList}" class="project-info-list" aria-live="polite"></div>
+      <div class="small text-muted" id="te-plan-protection"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Existing files are preserved by the initialization workflow.</div>
+    `;
+    const multiPreview = get(PROJECT.multiPreview);
+    if (multiPreview) planPanel.append(multiPreview);
+    const error = document.createElement('div');
+    error.id = 'te-setup-error';
+    error.className = 'te-setup-error d-none';
+    error.setAttribute('role', 'alert');
+    const actions = document.createElement('div');
+    actions.className = 'te-setup-footer';
+    const refresh = get(PROJECT.refresh);
+    const initialize = get(PROJECT.initPreview);
+    refresh.className = 'btn btn-outline-light btn-sm';
+    refresh.innerHTML = '<i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh status';
+    initialize.className = 'btn btn-primary btn-sm d-none';
+    initialize.innerHTML = '<i class="bi bi-folder-plus me-1" aria-hidden="true"></i>Initialize Project';
+    actions.append(refresh, initialize);
+    // Retain legacy ID targets used by existing path/help logic; never duplicate the controls.
+    const legacy = document.createElement('div');
+    legacy.className = 'd-none';
+    legacy.append(editCol, projectStatusCol);
+    setupBody.append(folderCol, error, planPanel, advanced, actions, legacy);
     if (triggerSafetyCol) {
       const safety = document.createElement('details');
-      safety.className = 'te-reference';
-      safety.innerHTML = '<summary>Trigger safety check</summary>';
+      safety.className = 'te-setup-details te-setup-safety';
+      safety.innerHTML = '<summary><i class="bi bi-shield-check" aria-hidden="true"></i><span class="flex-grow-1">Trigger Safety Check</span><i class="bi bi-chevron-down te-setup-chevron" aria-hidden="true"></i></summary>';
+      const badge = get(TRIGGER_SAFETY.badge);
+      if (badge) safety.querySelector('.te-setup-chevron').before(badge);
       safety.append(triggerSafetyCol);
       setupBody.append(safety);
     }
@@ -6204,7 +6302,17 @@
 
     const lockBanner = document.createElement('div');
     lockBanner.id = LAYOUT.lockBanner;
-    lockBanner.className = 'workspace-lock-banner d-none';
+    lockBanner.className = 'te-locked-summary d-none';
+    lockBanner.innerHTML = `
+      <div class="te-locked-heading"><h3>Dataset workspace</h3><span class="small text-muted"><i class="bi bi-lock me-1" aria-hidden="true"></i>Available after initialization</span></div>
+      <div class="te-locked-grid">
+        ${[
+          ['list-check','Guided Tagging Flow','Structured image tagging'],
+          ['images','Dataset Browser','Browse and organize images'],
+          ['tags','Batch Tag Operations','Bulk caption management'],
+          ['file-earmark-zip','Dataset Export','Package your prepared dataset']
+        ].map(([icon,title,description])=>`<div class="te-locked-item"><i class="bi bi-${icon}" aria-hidden="true"></i><div><strong>${title}</strong><div class="small text-muted">${description}</div></div><i class="bi bi-lock ms-auto" aria-hidden="true"></i></div>`).join('')}
+      </div>`;
 
     const inlineProjectHost = document.createElement('div');
     inlineProjectHost.id = LAYOUT.projectInlineHost;
@@ -6215,7 +6323,7 @@
 
     const mainCol = document.createElement('div');
     mainCol.className = 'tag-editor-main';
-    mainCol.append(lockBanner, gallerySection);
+    mainCol.append(gallerySection);
 
     const content = document.createElement('div');
     content.className = 'tag-editor-content';
@@ -6223,7 +6331,7 @@
 
     const shell = document.createElement('div');
     shell.className = 'tag-editor-shell';
-    shell.append(inlineProjectHost, quizCol, content);
+    shell.append(inlineProjectHost, lockBanner, quizCol, content);
 
     if (topCard && topCard.parentElement){
       topCard.parentElement.insertBefore(form, topCard);
@@ -6262,91 +6370,93 @@
     setProjectChip(PROJECT.datasetChip, getDatasetRoot());
     setProjectChip(PROJECT.tempChip, getTempRoot());
     setProjectChip(PROJECT.promptChip, projectState.promptPath || '');
+    const hasRoot = !!getProjectRootInput();
+    const preview = projectState.initPreview;
+    const canInit = projectState.validRoot && projectState.needsInit && !projectState.conflicts.length;
+    let title = 'Set up your project', message = 'Choose an existing project folder to begin.', label = 'Not selected', tone = '';
+    if (projectInitBusy) { message = 'Initialization in progress. Keep BatchBench open.'; label = 'Initializing'; }
+    else if (projectState.checking) { message = 'Checking project structure…'; label = 'Checking'; }
+    else if (projectState.error) { message = 'Check the project folder or refresh its status.'; label = 'Needs attention'; tone = 'is-missing'; }
+    else if (projectState.ready) { title = getResolvedProjectRoot().split(/[\\\\/]/).filter(Boolean).pop() || 'Project setup'; message = 'Ready for tagging.'; label = 'Ready'; tone = 'is-ready'; }
+    else if (canInit) { message = 'Review the changes below, then initialize to unlock the workspace.'; label = 'Setup required'; tone = 'is-partial'; }
+    else if (hasRoot) { message = 'Check the selected project folder.'; label = 'Unchecked'; }
+    const titleEl = get('te-setup-title');
+    if (titleEl) titleEl.textContent = title;
+    const compact = get(PROJECT.compactSummary);
+    if (compact) compact.textContent = message;
+    const note = get(PROJECT.compactNote);
+    if (note) note.textContent = projectState.ready ? (projectState.triggerWord ? `Trigger: ${projectState.triggerWord}` : 'Trigger not detected') : '';
+    renderProjectPillState(PROJECT.compactStatusPill, label, tone);
+    renderProjectPillState(PROJECT.statusPill, label, tone);
     const summary = get(PROJECT.summary);
-    const note = get(PROJECT.note);
-    const compactSummary = get(PROJECT.compactSummary);
-    const compactNote = get(PROJECT.compactNote);
-    const initBtn = get(PROJECT.initPreview);
-    const planWrap = get(PROJECT.planWrap);
-    const plan = get(PROJECT.plan);
-    const missingItems = Array.isArray(projectState.missing) ? projectState.missing : [];
-    const preview = projectState.initPreview || null;
-    const warnings = Array.isArray(projectState.warnings) ? projectState.warnings : [];
-    const info = Array.isArray(projectState.info) ? projectState.info : [];
-    let summaryText = 'Checking project...';
-    let compactText = 'Choose a project root.';
-    if (!getProjectRootInput()){
-      summaryText = 'Choose a folder to begin.';
-      compactText = 'Choose a folder to begin.';
-    } else if (projectState.ready){
-      summaryText = 'Ready for tagging.';
-      compactText = 'Ready for tagging.';
-    } else if (projectState.needsInit){
-      summaryText = 'Project setup needed.';
-      compactText = 'Project setup needed.';
+    if (summary) summary.textContent = message;
+    const error = get('te-setup-error');
+    if (error) {
+      error.textContent = projectState.error || '';
+      error.classList.toggle('d-none', !projectState.error);
     }
-    if (summary) summary.textContent = summaryText;
-    if (compactSummary) compactSummary.textContent = compactText;
-
-    const noteParts = [];
-    if (projectState.normalizedFromLegacy) noteParts.push('Legacy path normalized to project root.');
-    if (projectState.triggerWord) noteParts.push(`Trigger: ${projectState.triggerWord}`);
-    if (!projectState.ready && preview){
-      const previewParts = [];
-      if ((preview.create_dirs || []).length) previewParts.push('create folders');
-      if ((preview.copy_images || 0) > 0 || (preview.copy_dataset_images || 0) > 0) previewParts.push('copy images');
-      if ((preview.generate_txt || 0) > 0) previewParts.push('create captions');
-      if ((preview.conflict_rename || 0) > 0) previewParts.push('rename conflicts safely');
-      if (previewParts.length) noteParts.push(`Initialize will ${previewParts.join(', ')}.`);
-    }
-    const noteText = noteParts.join(' ');
-    if (note) note.textContent = noteText;
-    if (compactNote) compactNote.textContent = noteText;
-
-    if (!getProjectRootInput()){
-      renderProjectPillState(PROJECT.statusPill, 'Unchecked');
-      renderProjectPillState(PROJECT.compactStatusPill, 'Unchecked');
-    } else if (projectState.ready){
-      renderProjectPillState(PROJECT.statusPill, 'Ready', 'is-ready');
-      renderProjectPillState(PROJECT.compactStatusPill, 'Ready', 'is-ready');
-    } else if (projectState.needsInit){
-      renderProjectPillState(PROJECT.statusPill, 'Needs init', 'is-partial');
-      renderProjectPillState(PROJECT.compactStatusPill, 'Needs init', 'is-partial');
-    } else {
-      renderProjectPillState(PROJECT.statusPill, 'Missing', 'is-missing');
-      renderProjectPillState(PROJECT.compactStatusPill, 'Missing', 'is-missing');
-    }
-
-    if (projectState.triggerWord){
-      renderProjectPillState(PROJECT.triggerPill, `Trigger: ${projectState.triggerWord}`, 'is-ready');
-      renderProjectPillState(PROJECT.compactTriggerPill, `Trigger: ${projectState.triggerWord}`, 'is-ready');
-    } else {
-      renderProjectPillState(PROJECT.triggerPill, 'Trigger not detected');
-      renderProjectPillState(PROJECT.compactTriggerPill, 'Trigger not detected');
-    }
-
-    const cueItems = [];
-    missingItems.forEach(item=> cueItems.push({ label: `Missing ${item}`, tone: 'is-missing' }));
-    if ((preview?.create_dirs || []).length) cueItems.push({ label: 'Create folders', tone: 'is-warning' });
-    if ((preview?.copy_images || 0) > 0 || (preview?.copy_dataset_images || 0) > 0) cueItems.push({ label: `Copy images: ${(preview?.copy_images || 0) + (preview?.copy_dataset_images || 0)}`, tone: 'is-warning' });
-    if ((preview?.generate_txt || 0) > 0) cueItems.push({ label: `Create captions: ${preview.generate_txt}`, tone: 'is-warning' });
-    if ((preview?.conflict_rename || 0) > 0) cueItems.push({ label: `Rename conflicts: ${preview.conflict_rename}`, tone: 'is-warning' });
-    if (!getProjectRootInput() && !cueItems.length) cueItems.push({ label: 'Choose folder', tone: 'is-warning' });
-    if (projectState.ready && !cueItems.length) cueItems.push({ label: 'Ready', tone: 'is-ready' });
-    renderProjectCueList(cueItems);
-    renderProjectInfoList([...warnings, ...info]);
-    renderProjectMultiTriggerPreview();
-
-    if (initBtn) initBtn.classList.toggle('d-none', !projectState.needsInit);
-    if (planWrap && plan){
-      if (preview && projectState.needsInit){
-        planWrap.classList.remove('d-none');
-        plan.textContent = 'Initialize creates missing folders, copies images, and creates captions. Existing files are kept.';
-      } else {
-        planWrap.classList.add('d-none');
-        plan.textContent = '';
+    const panel = get('te-setup-plan');
+    const tree = get('te-folder-tree');
+    if (panel) panel.classList.toggle('d-none', !projectState.validRoot || projectState.checking);
+    if (tree) {
+      tree.replaceChildren();
+      const missing = new Set(projectState.missing);
+      const dirs = [
+        ['database', 'database/', 'Source/reference images', getDatabaseRoot(), false],
+        ['dataset', 'dataset/', 'Prepared dataset', getDatasetRoot(), false],
+        ['dataset/_temp', '_temp/', 'Staging and batch editing target', getTempRoot(), true],
+        ['prompt.txt', 'prompt.txt', 'Trigger and tagging reference', projectState.promptPath, false]
+      ];
+      for (const [key,name,description,path,nested] of dirs) {
+        const row = document.createElement('div');
+        row.className = 'te-folder-row' + (nested ? ' te-folder-nested' : '');
+        const conflict = projectState.conflicts.includes(key);
+        const creates = missing.has(key);
+        const icon = document.createElement('i');
+        icon.className = 'bi bi-' + (key === 'prompt.txt' ? 'file-earmark-text' : 'folder');
+        icon.setAttribute('aria-hidden','true');
+        const body = document.createElement('div');
+        body.className = 'te-folder-name';
+        const strong = document.createElement('strong');
+        strong.textContent = name;
+        strong.title = path || '';
+        const desc = document.createElement('div');
+        desc.className = 'small text-muted';
+        desc.textContent = description;
+        body.append(strong, desc);
+        const status = document.createElement('span');
+        status.className = 'te-folder-status ' + (conflict ? 'is-conflict' : creates ? 'is-create' : 'is-exists');
+        status.textContent = conflict ? 'Conflict' : creates ? 'Will create' : 'Exists';
+        row.append(icon, body, status);
+        tree.append(row);
       }
+      const count = get('te-plan-count');
+      if (count) count.textContent = projectState.ready ? 'Structure ready' : `${dirs.filter(([key])=>missing.has(key) && !projectState.conflicts.includes(key)).length} items to create`;
     }
+    const cues = [];
+    if (preview && canInit) {
+      const count = Number(preview.copy_images || 0) + Number(preview.copy_dataset_images || 0);
+      if (count) cues.push({label:`Prepare ${count} image(s)`,tone:''});
+      if (preview.generate_txt) cues.push({label:`Create ${preview.generate_txt} caption(s)`,tone:''});
+      if (preview.conflict_rename) cues.push({label:`Rename ${preview.conflict_rename} conflict(s) safely`,tone:'is-warning'});
+    }
+    renderProjectCueList(cues);
+    renderProjectInfoList([...projectState.warnings, ...projectState.info.filter(x=>!x.startsWith('Trigger word detected:'))]);
+    renderProjectMultiTriggerPreview();
+    const init = get(PROJECT.initPreview);
+    if (init) {
+      init.classList.toggle('d-none', !canInit && !projectInitBusy);
+      init.disabled = projectInitBusy || projectState.checking || !canInit;
+      init.innerHTML = projectInitBusy ? '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Initializing…' : '<i class="bi bi-folder-plus me-1" aria-hidden="true"></i>Initialize Project';
+    }
+    const refresh = get(PROJECT.refresh);
+    if (refresh) refresh.disabled = !hasRoot || projectState.checking || projectInitBusy;
+    for (const id of [IDS.folder, IDS.exts, PROJECT.multiTrigger]) {
+      const input = get(id);
+      if (input) input.disabled = projectInitBusy;
+    }
+    const browse = get(IDS.folder)?.parentElement.querySelector('.btn-browse');
+    if (browse) browse.disabled = projectInitBusy;
     refreshWorkspaceGating();
   }
 
@@ -6535,6 +6645,11 @@
 
   async function loadProjectState(opts={}){
     const folder = getProjectRootInput();
+    const sequence = ++projectCheckSequence;
+    projectState.checking = !!folder;
+    projectState.error = '';
+    projectState.validRoot = false;
+    projectState.conflicts = [];
     projectState.root = folder;
     projectState.databaseRoot = folder ? `${folder}${sepFor(folder)}database` : '';
     projectState.datasetRoot = folder ? `${folder}${sepFor(folder)}dataset` : '';
@@ -6564,9 +6679,12 @@
       });
       let data = null;
       try { data = await res.json(); } catch(_) {}
-      if (qRootKey(folder) !== qRootKey(getProjectRootInput())) return false;
+      if (sequence !== projectCheckSequence || qRootKey(folder) !== qRootKey(getProjectRootInput())) return false;
+      projectState.checking = false;
       if (!res.ok || !data || !data.ok){
-        showStatus((data && data.error) ? data.error : `Project check failed (HTTP ${res.status})`);
+        projectState.error = data?.error || `Project check failed (HTTP ${res.status})`;
+        renderProjectState();
+        showStatus(projectState.error);
         return false;
       }
       projectState.root = data.project_root || folder;
@@ -6574,8 +6692,12 @@
       projectState.datasetRoot = data.dataset_root || projectState.datasetRoot;
       projectState.tempRoot = data.temp_root || projectState.tempRoot;
       projectState.promptPath = data.prompt_path || projectState.promptPath;
-      projectState.ready = !!data.ready;
-      projectState.needsInit = !!data.needs_init;
+      projectState.validRoot = data.exists === true && data.is_dir === true;
+      projectState.conflicts = Array.isArray(data.conflicts) ? data.conflicts : [];
+      projectState.ready = projectState.validRoot && !!data.ready && !projectState.conflicts.length;
+      projectState.needsInit = projectState.validRoot && !!data.needs_init && !projectState.conflicts.length;
+      if (!projectState.validRoot) projectState.error = 'Project root not found. Browse to an existing folder.';
+      else if (projectState.conflicts.length) projectState.error = 'File or folder conflict: ' + projectState.conflicts.join(', ') + '. Resolve the conflict, then refresh.';
       projectState.status = data.status || '';
       projectState.missing = Array.isArray(data.missing) ? data.missing : [];
       projectState.warnings = Array.isArray(data.warnings) ? data.warnings : [];
@@ -6592,72 +6714,87 @@
       renderProjectState();
       refreshTempHints();
       if (!opts.silent){
-        if (projectState.ready) showStatus('Project ready.');
+        if (projectState.error) showStatus(projectState.error);
+        else if (projectState.ready) showStatus('Project ready.');
         else if (projectState.missing.length) showStatus(`Project needs initialization: missing ${projectState.missing.join(', ')}.`);
         else showStatus('Project needs initialization.');
       }
       return projectState.ready;
     } catch (err) {
-      showStatus(`Project check failed: ${err && err.message ? err.message : 'Unknown error'}`);
+      if (sequence !== projectCheckSequence) return false;
+      projectState.checking = false;
+      projectState.error = `Project check failed: ${err?.message || 'Unknown error'}`;
+      renderProjectState();
+      showStatus(projectState.error);
       return false;
     }
   }
 
+  async function refreshReadyWorkspace(){
+    if (!isWorkspaceReady()) return;
+    await qLoadSession(true);
+    await loadCheatsheet();
+    await loadGallery();
+    await loadWorkdirRoot();
+    await scanTagViz();
+  }
+
   async function previewProjectInit(){
+    if (projectInitBusy || projectState.checking || !projectState.validRoot || !projectState.needsInit) return;
     const folder = getProjectRootInput();
-    if (!folder) return;
-    let preview = null;
+    const exts = get(IDS.exts)?.value || '';
+    const multi_trigger_mode = isProjectMultiTriggerEnabled();
+    const payload = {folder, exts, multi_trigger_mode};
+    const unchanged = () => folder === getProjectRootInput() && exts === (get(IDS.exts)?.value || '') && multi_trigger_mode === isProjectMultiTriggerEnabled();
+    projectInitBusy = true;
+    projectState.error = '';
+    renderProjectState();
     try {
       const previewRes = await fetch('/api/tags/project-init', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ folder, exts: get(IDS.exts)?.value || '', apply: false, multi_trigger_mode: isProjectMultiTriggerEnabled() })
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({...payload, apply:false})
       });
-      try { preview = await previewRes.json(); } catch(_) {}
-      if (!previewRes.ok || !preview || !preview.ok){
-        showStatus((preview && preview.error) ? preview.error : `Init preview failed (HTTP ${previewRes.status})`);
-        return;
-      }
-      projectState.initPreview = preview.init_preview || null;
+      const preview = await previewRes.json();
+      if (!previewRes.ok || !preview.ok || !preview.exists || !preview.is_dir || preview.conflicts?.length) throw new Error(preview.error || 'Project structure changed. Refresh status before initializing.');
+      if (!unchanged()) throw new Error('Project selection changed. Refresh status and retry.');
+      if (preview.ready) { await loadProjectState({silent:true}); return; }
+      const plan = preview.init_preview || {};
+      projectState.initPreview = plan;
       projectState.multiTriggerPreview = preview.multi_trigger_preview || null;
-      projectState.missing = Array.isArray(preview.missing) ? preview.missing : projectState.missing;
-      projectState.warnings = Array.isArray(preview.warnings) ? preview.warnings : projectState.warnings;
-      projectState.info = Array.isArray(preview.info) ? preview.info : projectState.info;
+      projectState.missing = preview.missing || [];
+      projectState.warnings = preview.warnings || [];
+      projectState.info = preview.info || [];
       renderProjectState();
-    } catch (err) {
-      showStatus(`Init preview failed: ${err && err.message ? err.message : 'Unknown error'}`);
-      return;
-    }
-    if (preview && preview.ready) return;
-    const initPreview = preview?.init_preview || {};
-    const imageCount = (initPreview.copy_dataset_images || 0) + (initPreview.copy_images || 0);
-    const confirmed = await showConfirm(
-      `Initialize this project? Missing folders will be created, ${imageCount} image(s) prepared, and ${initPreview.generate_txt || 0} caption file(s) created. Existing files stay untouched.`,
-      'Initialize Project'
-    );
-    if (!confirmed) return;
-    showStatus('Initializing project...');
-    try {
+      const imageCount = Number(plan.copy_dataset_images || 0) + Number(plan.copy_images || 0);
+      const confirmed = await showConfirm(
+        `Initialize this project? Missing folders will be created, ${imageCount} image(s) prepared, and ${plan.generate_txt || 0} caption file(s) created. Existing files stay untouched.`,
+        'Initialize Project'
+      );
+      if (!confirmed) return;
+      if (!unchanged()) throw new Error('Project selection changed. Refresh status and retry.');
+      showStatus('Initializing project...');
       const res = await fetch('/api/tags/project-init', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ folder: getProjectRootInput(), exts: get(IDS.exts)?.value || '', apply: true, multi_trigger_mode: isProjectMultiTriggerEnabled() })
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({...payload, apply:true})
       });
-      let data = null;
-      try { data = await res.json(); } catch(_) {}
+      const data = await res.json();
       showLog('');
       (data?.logs || []).forEach(line => appendTagsLog(line));
-      if (!res.ok || !data || !data.ok){
-        showStatus((data && data.error) ? data.error : `Init failed (HTTP ${res.status})`);
-        return;
-      }
-      await loadProjectState({ silent: true });
-      await loadGallery();
-      await loadWorkdirRoot();
-      await scanTagViz();
+      (data?.errors || []).forEach(line => appendTagsLog(line));
+      if (!res.ok || !data.ok || data.errors?.length) throw new Error(data.error || data.errors?.join('; ') || `Initialization failed (HTTP ${res.status}).`);
+      const ready = await loadProjectState({silent:true});
+      if (!ready) throw new Error(projectState.error || 'Initialization finished, but the project is not ready. Review the status and retry if needed.');
       showStatus('Project initialized.');
     } catch (err) {
-      showStatus(`Init failed: ${err && err.message ? err.message : 'Unknown error'}`);
+      const message = err?.message || 'Unknown error';
+      await loadProjectState({silent:true});
+      projectState.error = message;
+      projectState.ready = false;
+      showStatus(message);
+    } finally {
+      projectInitBusy = false;
+      renderProjectState();
+      if (isWorkspaceReady()) await refreshReadyWorkspace();
     }
   }
 
@@ -7295,6 +7432,7 @@
   }
 
   async function loadCheatsheet(){
+    if (!isWorkspaceReady()) return;
     const root = getCheatsheetRoot();
     const fileInput = get(GALLERY.cheatFile);
     const rel = (fileInput?.value || galleryState.cheatsheetFile || 'prompt.txt').trim();
@@ -7813,6 +7951,7 @@
   }
 
   async function loadGallery(){
+    if (!isWorkspaceReady()) return;
     if (galleryLoadBusy){
       galleryLoadQueued = true;
       return;
@@ -8334,6 +8473,7 @@
   }
 
   async function loadTempItems(){
+    if (!isWorkspaceReady()) return;
     const root = getResolvedProjectRoot();
     if (!root || (projectState.needsInit && !projectState.ready)){
       workdirState.tempItems = []; workdirState.tempTotal = 0; renderTempItems(); return;
@@ -8515,6 +8655,7 @@
   }
 
   async function loadWorkdirRoot(){
+    if (!isWorkspaceReady()) return;
     const tree = get(WORKDIR.tree);
     const root = getDatasetRoot();
     const prevRoot = workdirState.root;
@@ -10983,6 +11124,7 @@
   }
 
   async function scanTagViz(){
+    if (!isWorkspaceReady()) return;
     if (tagScanBusy) return;
     tagScanBusy = true;
     setTagScanButtonBusy(true);
@@ -11476,15 +11618,11 @@
       moveFolder:moveWorkdirFolder, selectedFolder:() => workdirState.selected, previewBatch:() => runTagsForm(form,{preview:true})});
     renderProjectState();
     window.dispatchEvent(new CustomEvent('bb:dataset-tag-editor-ready', {detail: qMobileState()}));
-    void loadProjectState({ silent: true }).then(()=>{
+    void loadProjectState({ silent: true }).then(async ()=>{
       setGalleryPath(getGalleryRoot());
       setWorkdirPath(getWorkdirRoot());
       qLoadSettings();
-      qLoadSession(true);
-      loadCheatsheet();
-      loadGallery();
-      loadWorkdirRoot();
-      scanTagViz();
+      await refreshReadyWorkspace();
       applyPipelineReviewMode();
     });
 
@@ -11575,12 +11713,12 @@
       qRenderGlossaryTags();
       scheduleGlossaryMetaHydration();
     });
-    get(PROJECT.refresh)?.addEventListener('click', async ()=>{ await loadProjectState({ silent: false }); await loadGallery(); await loadWorkdirRoot(); await scanTagViz(); });
+    get(PROJECT.refresh)?.addEventListener('click', async ()=>{ if (await loadProjectState({silent:false})) await refreshReadyWorkspace(); });
     get(PROJECT.initPreview)?.addEventListener('click', previewProjectInit);
     get(PROJECT.multiTrigger)?.addEventListener('change', async ()=>{
       projectState.initPreview = null;
       projectState.multiTriggerPreview = null;
-      await loadProjectState({ silent: true });
+      if (await loadProjectState({silent:true})) await refreshReadyWorkspace();
     });
     get(TRIGGER_SAFETY.check)?.addEventListener('click', checkTriggerSafety);
     get(TRIGGER_SAFETY.add)?.addEventListener('click', addTriggerSafetyBlacklistEntry);
@@ -11630,7 +11768,7 @@
       applyGalleryGridColumns(e.target?.value);
       renderGalleryItems();
     });
-    get(IDS.exts)?.addEventListener('change', scheduleGalleryRefresh);
+    get(IDS.exts)?.addEventListener('change', async ()=>{ if (await loadProjectState({silent:true})) await refreshReadyWorkspace(); });
     get(GALLERY.drop)?.addEventListener('click', ()=> get(GALLERY.input)?.click());
     get(GALLERY.cheatLoad)?.addEventListener('click', loadCheatsheet);
     get(GALLERY.cheatFile)?.addEventListener('keydown', (e)=>{
@@ -11851,19 +11989,20 @@
       }
       if (projectState.ready && qRootKey(getProjectRootInput()) === qRootKey(getResolvedProjectRoot())) return;
       refreshTempHints();
-      loadProjectState({ silent: true }).then(()=>{
-        qLoadSession(true);
-        loadCheatsheet();
-        scheduleGalleryRefresh();
-        scheduleWorkdirRefresh();
-        scanTagViz();
-      });
+      loadProjectState({silent:true}).then(ready=>{ if (ready) return refreshReadyWorkspace(); });
     };
     let folderChangeTimer = null;
     get(IDS.folder)?.addEventListener('input', () => {
       clearTimeout(folderChangeTimer);
+      ++projectCheckSequence;
       projectState.ready = false;
-      refreshWorkspaceGating();
+      projectState.needsInit = false;
+      projectState.validRoot = false;
+      projectState.error = '';
+      projectState.checking = !!getProjectRootInput();
+      projectState.conflicts = [];
+      projectState.initPreview = null;
+      renderProjectState();
       galleryState.items = [];
       galleryState.total = 0;
       galleryState.selected = new Set();
