@@ -67,28 +67,31 @@ for rel in ['a','b','nested/c','nested/d','_temp/staged']:
     // Resizing, persistence, and representative visual states.
     await page.locator('#te-temp-focus').click();assert.equal(await page.locator('#te-resize').getAttribute('aria-valuenow'),'35');
     await page.locator('#te-source-focus').click();assert.equal(await page.locator('#te-resize').getAttribute('aria-valuenow'),'65');
-    await page.locator('#te-resize').focus();await page.keyboard.press('Home');assert.equal(await page.locator('#te-resize').getAttribute('aria-valuenow'),'55');
-    const handle=await page.locator('#te-resize').boundingBox();await page.mouse.move(handle.x+10,handle.y+30);await page.mouse.down();await page.mouse.move(handle.x+70,handle.y+30);await page.mouse.up();
-    assert.ok(Number(await page.locator('#te-resize').getAttribute('aria-valuenow'))>55);
-    await page.locator('#te-resize').dblclick();assert.equal(await page.locator('#te-resize').getAttribute('aria-valuenow'),'55');
+    await page.locator('#te-resize').focus();await page.keyboard.press('Home');assert.equal(await page.locator('#te-resize').getAttribute('aria-valuenow'),'60');
+    const handle=await page.locator('#te-resize').boundingBox();await page.mouse.move(handle.x+6,handle.y+30);await page.mouse.down();await page.mouse.move(handle.x+65,handle.y+30);await page.mouse.up();
+    assert.ok(Number(await page.locator('#te-resize').getAttribute('aria-valuenow'))>60);
+    await page.locator('#te-resize').dblclick();assert.equal(await page.locator('#te-resize').getAttribute('aria-valuenow'),'60');
     for(const width of [1920,1440,1366,1024,768,390,375]){
       await page.setViewportSize({width,height:900});await page.evaluate(()=>scrollTo(0,0));
       await page.screenshot({path:path.join(artifacts,`workspace-${width}.png`),fullPage:true});
       const result=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,source:document.querySelector('.gallery-section').getBoundingClientRect().toJSON(),temp:document.querySelector('.workdir-panel').getBoundingClientRect().toJSON()}));
       assert.ok(result.scrollWidth<=width+1,`workspace overflow at ${width}: ${result.scrollWidth}`);
-      if(width<=1024) assert.ok(result.temp.top>=result.source.bottom-1);else assert.ok(Math.abs(result.temp.top-result.source.top)<2);
+      if(await page.locator('.tag-editor-content').evaluate(el=>el.classList.contains('te-stacked'))) assert.ok(result.temp.top>=result.source.bottom-1);else assert.ok(Math.abs(result.temp.top-result.source.top)<2);
       geometry.push(result);
     }
     await page.setViewportSize({width:1440,height:900});
-    await page.locator('#te-workspace-toggle').click();assert.equal(await page.locator('#tag-editor-sidebar').isVisible(),false);
+    await page.locator('#te-staging-collapse').click();assert.equal(await page.locator('#tag-editor-sidebar').isVisible(),false);
     assert.ok(fs.existsSync(path.join(root,'dataset/_temp/staged.png')));
     await page.reload({waitUntil:'domcontentloaded'});await page.locator('#te-workspace-toggle').waitFor();assert.equal(await page.locator('#tag-editor-sidebar').isVisible(),false);
     await page.waitForFunction(()=>document.querySelectorAll('#gallery-grid .gallery-card').length===4);
-    // Multi-file staging opens the pane; return preserves nested paths and captions.
+    // Multi-file staging updates the collapsed shelf without opening it; return preserves nested paths and captions.
     await page.locator('#gallery-filename-search').fill('nested');
     await page.locator('#gallery-select-toggle').click();
     await page.locator('#gallery-send-selected-mobile').click();
     await page.waitForFunction(()=>document.querySelectorAll('.te-temp-card').length===3);
+    assert.equal(await page.locator('#tag-editor-sidebar').isVisible(),false);
+    await page.waitForFunction(()=>document.querySelector('#te-staged-count').textContent==='3');
+    await page.locator('#te-workspace-toggle').click();
     assert.equal(await page.locator('#tag-editor-sidebar').isVisible(),true);
     assert.ok(fs.existsSync(path.join(root,'dataset/_temp/nested/c.txt')));
     await page.locator('#te-temp-folder').selectOption('nested');assert.equal(await page.locator('.te-temp-card').count(),2);
