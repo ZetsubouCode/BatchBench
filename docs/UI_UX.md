@@ -239,3 +239,20 @@ Tag Explorer scans staged captions only, renders 40 chips initially, keeps a rem
 selection area, and separates selection from optional Danbooru inspection. Manual
 composer input pauses auto-sync until Sync to Tags. Batch tools and Dataset Export
 span the available width below the browsers.
+
+
+## 13. Dataset Tag Editor setup state
+
+The Tag Editor uses a dedicated inline setup state until the selected project is
+ready. The main project-root field is the initial focus of the layout; the
+folder tree shows existing and planned filesystem items, with copyable absolute
+paths. Missing folders are normal planned work, while incompatible filesystem
+types and invalid roots are blocking errors. Additional initialization settings
+and the independent Trigger Safety Check are expandable by default.
+
+The full operational workspace stays mounted but hidden and inert while setup
+is incomplete, checking, or initializing. Gallery, staging, tag scan, session
+and cheat-sheet requests require project readiness. Initialization still uses
+preview and explicit confirmation; partial failures retain a visible error and
+initialization log. A successful check unlocks the existing workspace and moves
+project settings back into the drawer. No automatic initialization is performed.

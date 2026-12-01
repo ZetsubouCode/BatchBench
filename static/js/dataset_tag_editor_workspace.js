@@ -259,7 +259,8 @@
       const text=caption?.textContent || '';
       const active=!!get('tagging-quiz-image-name')?.textContent?.trim() && get('tagging-quiz-image-name')?.textContent !== '-';
       let state='ready', label='Editor Ready', hint='Project is ready for local editing.';
-      if(!this.projectMatches) {state='error';label='Session project mismatch';hint='Reopen a session belonging to this project.';}
+      if(status.dataset.setupLabel) {state=status.dataset.setupTone || 'warning';label=status.dataset.setupLabel;hint=status.dataset.setupHint || '';}
+      else if(!this.projectMatches) {state='error';label='Session project mismatch';hint='Reopen a session belonging to this project.';}
       else if(!this.projectReady) {state='warning';label='Setup needed';hint='Choose and initialize a project.';}
       else if(this.operationBusy) {state='busy';label='Processing';hint='Updating local files and browser data. Wait before starting another operation.';}
       else if(this.operationError) {state='error';label='Operation Error';hint=this.operationError;}
