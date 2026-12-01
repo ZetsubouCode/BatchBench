@@ -23,7 +23,7 @@ const path = require('node:path');
     page.on('pageerror', e=>errors.push(e.message));
     page.on('request', req=>{
       const url = new URL(req.url());
-      if (/^\/api\/tags\/(images|scan|tag-scan|workdir|list-dirs)/.test(url.pathname) || url.pathname === '/api/tagging-quiz/session/load') scans.push(url.pathname);
+      if (/^\/api\/tags\/(images|scan|tag-scan|workdir|list-dirs|dirs)/.test(url.pathname) || url.pathname === '/api/tagging-quiz/session/load') scans.push(url.pathname);
     });
     await page.route('**/*', route=>['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
     await page.goto((process.env.BATCHBENCH_URL||'http://127.0.0.1:5091')+'/?tab=tags',{waitUntil:'domcontentloaded'});
@@ -72,6 +72,23 @@ const path = require('node:path');
     }
     await page.setViewportSize({width:1440,height:900});
     assert.equal(scans.length,0);
+    await page.locator('#project-init-preview').click();
+    await page.locator('#tagsConfirmModal').waitFor();
+    await page.locator('#tags-confirm-cancel').click();
+    await status('Setup required');
+    assert.deepEqual(fs.readdirSync(incomplete), []);
+    // Supply an existing prompt to remain independent of local prompt-init settings.
+    fs.writeFileSync(path.join(incomplete,'prompt.txt'),'keep this trigger\n');
+    await page.locator('#project-refresh').click();
+    await status('Setup required');
+    await page.locator('#project-init-preview').click();
+    await page.locator('#tagsConfirmModal').waitFor();
+    await page.locator('#tags-confirm-ok').click();
+    await status('Editor Ready');
+    await page.locator('.tag-editor-content').waitFor();
+    assert.equal(fs.readFileSync(path.join(incomplete,'prompt.txt'),'utf8'),'keep this trigger\n');
+    assert.equal(fs.statSync(path.join(incomplete,'database')).isDirectory(),true);
+    assert.equal(fs.statSync(path.join(incomplete,'dataset','_temp')).isDirectory(),true);
     await choose(ready);
     await status('Editor Ready');
     await page.locator('.tag-editor-content').waitFor();
