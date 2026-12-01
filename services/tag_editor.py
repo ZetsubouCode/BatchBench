@@ -790,7 +790,40 @@ def inspect_project_layout(project_root: Path, exts: List[str], multi_trigger_mo
     database_exists = paths["database_root"].is_dir()
     dataset_exists = paths["dataset_root"].is_dir()
     temp_exists = paths["temp_root"].is_dir()
-    prompt_exists = paths["prompt_path"].exists()
+    prompt_exists = paths["prompt_path"].is_file()
+    # Wrong filesystem types are conflicts, not missing initialization targets.
+    # Reject them before scanning or performing any writes.
+    conflicts = [
+        name
+        for name, path, correct_type in (
+            ("database", paths["database_root"], database_exists),
+            ("dataset", paths["dataset_root"], dataset_exists),
+            ("dataset/_temp", paths["temp_root"], temp_exists),
+            ("prompt.txt", paths["prompt_path"], prompt_exists),
+        )
+        if (path.exists() or path.is_symlink()) and not correct_type
+    ]
+    if conflicts:
+        return {
+            "ok": True,
+            **_make_serializable_path_info(paths),
+            "exists": root.exists(),
+            "is_dir": root.is_dir(),
+            "ready": False,
+            "needs_init": False,
+            "status": "conflict",
+            "conflicts": conflicts,
+            "missing": [
+                name
+                for name, present in (
+                    ("database", database_exists), ("dataset", dataset_exists),
+                    ("dataset/_temp", temp_exists), ("prompt.txt", prompt_exists),
+                )
+                if not present
+            ],
+            "warnings": [],
+            "info": [],
+        }
     missing = []
     if not database_exists:
         missing.append("database")
@@ -943,6 +976,12 @@ def initialize_project_layout(
     inspect = inspect_project_layout(root, exts, multi_trigger_mode=multi_trigger_mode)
     if not inspect.get("ok"):
         return inspect
+    if inspect.get("conflicts"):
+        return {
+            **inspect,
+            "ok": False,
+            "error": "Resolve initialization path conflicts: " + ", ".join(inspect["conflicts"]),
+        }
     if root.exists() and not root.is_dir():
         return {"ok": False, "error": f"Project root is not a folder: {root}", **_make_serializable_path_info(paths)}
     if not root.exists():
