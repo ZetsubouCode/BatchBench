@@ -9,7 +9,7 @@ Current feature set:
 - **Workflow Guide** generated from this README.
 - **Image Tools**: Image to PNG Converter, Photo Adjust, Brush Blur, Color Brush, Manga Palette Studio.
 - **Dataset Assembly**: EPUB Image Extractor, Webtoon Panel Splitter, Image Stitcher, Flatten and Renumber, Combine Datasets.
-- **Tag Tools**: Dataset Tag Editor, Dataset Normalization, multi-model Auto Tag Assist, CLIP Token Check.
+- **Tag Tools**: Dataset Tag Editor, Caption Normalizer, multi-model Auto Tag Assist, CLIP Token Check.
 - **Dataset Workflow** with reorderable step cards and pause/resume controls.
 - **Tag Glossary Wiki** with reusable glossary categories and Danbooru reference lookup.
 - **Settings** for Guided Tagging Flow, local Danbooru tag suggestions, and tag catalog sync/import.
