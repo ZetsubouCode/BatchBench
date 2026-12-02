@@ -13,7 +13,7 @@
   const defaults = {wt_glob:'*.*',wt_exts:'.png,.jpg,.jpeg,.webp',wt_sort_by:'name',wt_sort_dir:'asc',wt_resize:'match-width',wt_stripe_colors:'#FFFFFF'};
   const storageKey = 'bb-form-webtoon';
   const mode = () => form.querySelector('[name="wt_destination_mode"]:checked').value;
-  let chapters = [], inspectedKey = '', inspectVersion = 0, previewVersion = 0;
+  let chapters = [], inspectedKey = '', inspectVersion = 0, previewVersion = 0, preferredChapter = '';
   let inspectTimer, inspecting = false, previewing = false, splitting = false;
   const setText = (id, text) => { q(id).textContent = text; };
   const status = (id, message, error = false) => {
@@ -118,6 +118,7 @@
     q('wt-split').disabled = !ready || splitting || previewing;
     chapter.disabled = !ready || splitting || previewing;
     q('wt-inspect').disabled = inspecting || previewing || splitting;
+    q('wt-reset').disabled = previewing || splitting;
   }
   function clearPreview(title, note) {
     previewVersion++;
@@ -149,6 +150,7 @@
   function queueInspect() {
     clearTimeout(inspectTimer);
     inspectVersion++;
+    if (chapters.length) preferredChapter = chapter.value;
     inspectedKey = ''; chapters = [];
     chapter.replaceChildren(new Option('Choose source first',''));
     setText('wt-chapter-info','');
@@ -162,8 +164,8 @@
   }
   async function inspect() {
     clearTimeout(inspectTimer);
-    if (splitting || previewing || !source.value.trim() || (mode()==='custom' && !output.value.trim())) return;
-    const key = discoveryKey(), version = ++inspectVersion, previous = chapter.value;
+    if (!visible() || splitting || previewing || !source.value.trim() || (mode()==='custom' && !output.value.trim())) return;
+    const key = discoveryKey(), version = ++inspectVersion, previous = preferredChapter || chapter.value;
     inspectedKey = ''; inspecting = true;
     clearPreview('Inspecting source','Finding chapter folders and page files.');
     status('wt-source-status','Inspecting source…'); updateActions();
@@ -190,7 +192,7 @@
     }
   }
   function changed(discovery = false) {
-    syncMode(); syncTune(); renderExts(); persist();
+    syncMode(); syncTune(); if(discovery)renderExts(); persist();
     if (discovery || inspectedKey !== discoveryKey()) queueInspect();
     else { clearPreview('Preview needs refresh','Settings changed. Preview again to verify cuts.'); updateActions(); }
   }
@@ -204,6 +206,7 @@
     // Freeze controls while a request owns the settings; restore the exact
     // previous disabled states (e.g. automatic destination) on completion.
     if (active) {
+      q('wt-reset').disabled = true;
       form.setAttribute('aria-busy','true');
       form.querySelectorAll('input:not([type=hidden]),select,button').forEach(el=>{
         el.dataset.wtWasDisabled=el.disabled?'1':'0'; el.disabled=true;
@@ -237,11 +240,11 @@
       q('wt-empty').hidden=true; q('wt-image-wrap').hidden=false; q('wt-preview-results').hidden=false;
       setText('wt-stat-pages',result.pages); setText('wt-stat-separators',result.separator_count); setText('wt-stat-panels',result.panel_count);
       status('wt-stat-warnings',result.discarded_count+' short segments discarded · '+result.conflicts+' existing output files'+(!result.panel_count?' · No panels detected':''),Boolean(result.discarded_count||result.conflicts||!result.panel_count));
-      setText('wt-preview-examples',result.output_examples.join(' · '));
+      setText('wt-preview-examples',result.output_examples.length ? 'Output: '+result.output_examples.join(' · ') : 'No output files planned.');
       status('wt-preview-status','Selected chapter only · '+result.width+' × '+result.height+' px · No files written.');
     } catch(error) {
       if(version===previewVersion) { clearPreview('Preview failed','Check the source images and detection settings.'); status('wt-preview-status',error.message,true); }
-    } finally { previewing=false; setBusy(false); }
+    } finally { previewing=false; setBusy(false); if(inspectedKey!==discoveryKey())queueInspect(); }
   }
   function renderResult(response) {
     const result=response.result||{}, ok=response.ok===true;
@@ -282,11 +285,12 @@
     q('wt-result').hidden=true;
     try { renderResult(await call('split',payload)); status('wt-action-status','Split completed.'); }
     catch(error){renderResult(error.result||{ok:false,error:error.message});status('wt-action-status',error.message,true);}
-    finally { splitting=false;setBusy(false);clearPreview('Preview needs refresh','Output files may have changed. Preview again to check conflicts.'); }
+    finally { splitting=false;setBusy(false);clearPreview('Preview needs refresh','Output files may have changed. Preview again to check conflicts.'); if(inspectedKey!==discoveryKey())queueInspect(); }
   });
   form.querySelectorAll('[data-wt-preset]').forEach(btn=>btn.addEventListener('click',()=>{applyPreset(btn.dataset.wtPreset);changed();}));
   q('wt-reset-detection').addEventListener('click',()=>{applyPreset('standard');changed();});
   q('wt-reset').addEventListener('click',()=>{
+    if(splitting || previewing)return;
     for(const [id,value] of Object.entries(defaults))q(id).value=value;
     q('wt_save_strip').checked=true;q('wt-conflict').value='skip';
     applyPreset('standard');renderColors();changed(true);
@@ -321,7 +325,7 @@
   for(const id of ['wt_sort_by','wt_sort_dir'])q(id).addEventListener('change',()=>changed(true));
   for(const id of ['wt_resize','wt_save_strip','wt-conflict'])q(id).addEventListener('change',()=>changed());
   form.querySelectorAll('[name="wt_destination_mode"]').forEach(el=>el.addEventListener('change',()=>changed(true)));
-  chapter.addEventListener('change',()=>{renderChapterInfo();clearPreview('Chapter selected','Click Preview to inspect this chapter.');});
+  chapter.addEventListener('change',()=>{preferredChapter=chapter.value;renderChapterInfo();clearPreview('Chapter selected','Click Preview to inspect this chapter.');});
   q('wt-inspect').addEventListener('click',inspect);
   q('wt-preview-button').addEventListener('click',preview);q('wt-preview-refresh').addEventListener('click',preview);
   q('wt-copy-log').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(q('wt-result-log').textContent);status('wt-action-status','Log copied.');}catch(_){status('wt-action-status','Could not copy log.',true);}});

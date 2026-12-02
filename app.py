@@ -3515,6 +3515,8 @@ def index():
                 "work_dir": str(WORK_DIR),
                 "discord_presence": get_discord_presence(),
             }
+            if tool == "webtoon":
+                ctx["webtoon_allowed_path"] = _is_allowed_path
             try:
                 raw_result = handler(request.form, ctx)
                 active_tab, log, meta = unpack_tool_result(raw_result)

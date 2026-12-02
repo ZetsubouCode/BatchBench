@@ -197,9 +197,12 @@ def _number(form, key, default, minimum, maximum=None, cast=int):
     raw = form.get(key)
     try:
         value = cast(default if raw is None or str(raw).strip() == "" else raw)
+        if cast is int and isinstance(raw, float) and raw != value:
+            raise ValueError("Expected an integer")
+        finite = math.isfinite(value)
     except (ValueError, TypeError, OverflowError):
         raise ValueError(f"Invalid value for {key}.") from None
-    if not math.isfinite(value) or value < minimum or (maximum is not None and value > maximum):
+    if not finite or value < minimum or (maximum is not None and value > maximum):
         raise ValueError(f"{key} must be at least {minimum}" + (f" and at most {maximum}." if maximum is not None else "."))
     return value
 

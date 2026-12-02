@@ -56,6 +56,8 @@
   .wt-actions { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.65rem; margin-top:1.25rem; }
   .wt-actions .btn { min-height:40px; }
   .wt-workspace button { transition:background-color .15s,border-color .15s,color .15s; }
+  .wt-workspace button:disabled { opacity:.55; cursor:not-allowed; }
+  .wt-workspace .wt-note:empty { display:none; }
   .wt-workspace [hidden] { display:none !important; }
   @media (max-width:1150px) { .wt-layout { grid-template-columns:minmax(0,1fr); } .wt-preview { position:static; } }
   @media (max-width:575px) { .wt-workspace { padding:.85rem; } .wt-tune-grid { grid-template-columns:minmax(0,1fr); } .wt-preset { padding:.55rem; } .wt-path .btn { min-height:44px; } }
@@ -141,7 +143,7 @@
                   <label for="{{ key }}" class="wt-label">{{ label }} {{ wt_help(tip) }}</label>
                   <div class="wt-range-row">
                     <input type="range" class="form-range" id="{{ key }}_range" min="{{ low }}" max="{{ high }}" value="{{ val }}" aria-label="{{ label }} slider">
-                    <input type="number" class="form-control" id="{{ key }}" name="{{ key }}" value="{{ val }}" min="{{ 0 if key == 'wt_row_ratio' else low }}" {% if key in ('wt_tolerance','wt_row_ratio') %}max="{{ high }}"{% endif %} step="{{ 'any' if key == 'wt_row_ratio' else '1' }}" required aria-label="{{ label }} ({{ unit }})">
+                    <input type="number" class="form-control" id="{{ key }}" name="{{ key }}" value="{{ val }}" min="{{ low }}" {% if key in ('wt_tolerance','wt_row_ratio') %}max="{{ high }}"{% endif %} step="{{ 'any' if key == 'wt_row_ratio' else '1' }}" required aria-label="{{ label }} ({{ unit }})">
                   </div>
                   <div class="wt-note">{{ unit }} · Default {{ val }}</div>
                 </div>
