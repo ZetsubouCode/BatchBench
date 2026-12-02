@@ -1,219 +1,169 @@
-<style>
-  .guide-shell{
-    background:
-      radial-gradient(circle at top right, rgba(121,192,255,.14), transparent 28rem),
-      linear-gradient(180deg, rgba(15,23,42,.96), rgba(10,16,32,.98));
-    border:1px solid var(--bb-border);
-    border-radius:1rem;
-    overflow:hidden;
-  }
-  .guide-hero{
-    padding:1.5rem;
-    border-bottom:1px solid rgba(121,192,255,.12);
-    background:linear-gradient(135deg, rgba(59,130,246,.14), rgba(15,23,42,.12));
-  }
-  .guide-kicker,.guide-badge{
-    display:inline-flex;
-    align-items:center;
-    gap:.45rem;
-    padding:.35rem .75rem;
-    border-radius:999px;
-    font-size:.84rem;
-  }
-  .guide-kicker{
-    border:1px solid rgba(121,192,255,.22);
-    background:rgba(121,192,255,.08);
-    color:#cfe7ff;
-  }
-  .guide-badge{
-    background:rgba(245,184,76,.12);
-    border:1px solid rgba(245,184,76,.28);
-    color:#ffd997;
-  }
-  .guide-lead,.guide-section-head p,.guide-title-copy p{color:#bfd0e1;}
-  .guide-tip-grid,.guide-grid{
-    display:grid;
-    grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
-    gap:1rem;
-  }
-  .guide-tip-grid{margin-top:1.25rem;}
-  .guide-tip-card,.guide-panel{
-    background:rgba(11,18,32,.68);
-    border:1px solid rgba(121,192,255,.12);
-    border-radius:.95rem;
-    padding:1rem;
-  }
-  .guide-tip-card p,.guide-panel p,.guide-panel li{color:#d8e3ee;}
-  .guide-tip-card .bi,.guide-title-icon{color:#9ed0ff;}
-  .guide-section{padding:1.5rem;}
-  .guide-section-head{
-    display:flex;
-    flex-wrap:wrap;
-    justify-content:space-between;
-    gap:1rem;
-    margin-bottom:1rem;
-  }
-  .guide-accordion.accordion{
-    --bs-accordion-bg:transparent;
-    --bs-accordion-border-color:rgba(121,192,255,.12);
-    --bs-accordion-btn-bg:rgba(15,23,42,.88);
-    --bs-accordion-active-bg:rgba(59,130,246,.1);
-    --bs-accordion-active-color:var(--bb-text);
-    --bs-accordion-btn-color:var(--bb-text);
-  }
-  .guide-accordion .accordion-item{
-    border-radius:.95rem;
-    overflow:hidden;
-    background:rgba(11,18,32,.74);
-    margin-bottom:.9rem;
-    border:1px solid rgba(121,192,255,.12);
-  }
-  .guide-category{
-    margin:1.25rem 0 .65rem;
-    color:#9ed0ff;
-    font-size:.78rem;
-    font-weight:700;
-    letter-spacing:.12em;
-    text-transform:uppercase;
-  }
-  .guide-category:first-child{margin-top:0;}
-  .guide-accordion .accordion-button{padding:1rem 1.1rem;}
-  .guide-accordion .accordion-button:not(.collapsed){box-shadow:none;}
-  .guide-title{
-    display:flex;
-    align-items:center;
-    gap:.9rem;
-    width:100%;
-  }
-  .guide-title-icon{
-    width:2.3rem;
-    height:2.3rem;
-    flex:0 0 auto;
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    border-radius:.75rem;
-    border:1px solid rgba(121,192,255,.18);
-    background:linear-gradient(135deg, rgba(59,130,246,.18), rgba(121,192,255,.08));
-  }
-  .guide-title-copy h6,.guide-panel h6{margin:0;}
-  .guide-title-copy p{margin:.2rem 0 0;font-size:.9rem;}
-  .guide-panel h6{
-    margin-bottom:.55rem;
-    color:#d8ebff;
-    font-size:.92rem;
-    text-transform:uppercase;
-    letter-spacing:.04em;
-  }
-  .guide-panel ul{margin:0;padding-left:1.1rem;}
-  .guide-panel li + li{margin-top:.4rem;}
-  .guide-note{
-    margin-top:1rem;
-    padding:.9rem 1rem;
-    border-left:3px solid rgba(121,192,255,.48);
-    border-radius:.7rem;
-    background:rgba(59,130,246,.08);
-    color:#dbe8f5;
-  }
-</style>
-
-<div class="guide-shell">
-  <div class="guide-hero">
-    <div class="guide-kicker"><i class="bi bi-signpost-split"></i> Workflow Guide</div>
-    <h4 class="mt-3 mb-2">Tool reference</h4>
-    <p class="guide-lead mb-0">Choose a tool for the current dataset task. Start from Home for recent work, Tag Editor for manual tagging, or Dataset Health to inspect captions.</p>
-
-    <div class="guide-tip-grid">
-      <div class="guide-tip-card">
-        <i class="bi bi-folder-check"></i>
-        <h6 class="mt-3 mb-2">Folder roles</h6>
-        <p><strong>Source</strong> reads your current files. <strong>Temp</strong> is a staging area. <strong>Output</strong> writes new results. <strong>Working</strong> is Pipeline's scratch space.</p>
-      </div>
-      <div class="guide-tip-card">
-        <i class="bi bi-eye"></i>
-        <h6 class="mt-3 mb-2">Preview first</h6>
-        <p>Use Generate captions in Auto Tag Assist, Preview changes in Caption Normalizer, and Preview Workflow before writing.</p>
-      </div>
-      <div class="guide-tip-card">
-        <i class="bi bi-shield-check"></i>
-        <h6 class="mt-3 mb-2">Review the target</h6>
-        <p>Check the destination and file counts before moves or replacements. Existing caption backups remain available where the tool offers them.</p>
-      </div>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/batchbench_knowledge.css') }}">
+<section id="bb-kb" class="kb" aria-label="Knowledge Base">
+  {% set categories = [('Getting Started','compass','Learn the basics'),('Tool Reference','book','Explore each tool'),('Workflow Recipes','diagram-3','Follow a practical task'),('Troubleshooting','life-preserver','Find a solution')] %}
+  <div id="kb-home" class="kb-home">
+    <header class="kb-heading">
+      <div><h1>Knowledge Base</h1><p>Find the right tool, learn how it works, and solve dataset problems.</p></div>
+      <button class="kb-quiet" type="button" data-kb-view="saved"><i class="bi bi-bookmark" aria-hidden="true"></i> Saved articles</button>
+    </header>
+    <div class="kb-search">
+      <i class="bi bi-search" aria-hidden="true"></i><label for="kb-home-search" class="visually-hidden">Search knowledge base</label>
+      <input id="kb-home-search" type="search" placeholder="Search tools, tasks, parameters or problems…" autocomplete="off"><kbd>/</kbd>
     </div>
+    <div id="kb-home-content">
+      <div class="kb-categories">
+        {% for category, icon, subtitle in categories %}
+        <button type="button" class="kb-category" data-kb-category="{{ category }}"><i class="bi bi-{{ icon }} kb-category-icon" aria-hidden="true"></i><span><strong>{{ category }}</strong><small>{{ subtitle }}</small></span><i class="bi bi-chevron-right kb-chevron" aria-hidden="true"></i></button>
+        {% endfor %}
+      </div>
+      <section class="kb-home-section">
+        <h2>What do you want to do?</h2>
+        <p>Choose a goal, not a tool name.</p>
+        <div class="kb-goals">
+          {% for title, subtitle, icon, ids in [
+            ('Prepare raw images','Convert, extract, split or adjust images','images','webp,epub-extractor,webtoon,batch,blur,color-brush,palette_helper'),
+            ('Organize my dataset','Rename, stitch or combine files','folder2-open','rename,merge,combine'),
+            ('Create or clean captions','Generate proposals, tag manually or normalize','tags','offline,tags,normalize'),
+            ('Check dataset quality','Find missing pairs and caption issues','shield-check','health,clip-tokens'),
+            ('Run a repeatable workflow','Plan steps and review before executing','diagram-3','pipeline,first-dataset,final-review'),
+            ('Understand a tag or setting','Look up vocabulary or configure review steps','journal-text','tag-wiki,settings,caption-format')
+          ] %}
+          <button type="button" class="kb-goal" data-kb-goal="{{ ids }}" data-kb-goal-title="{{ title }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i><span><strong>{{ title }}</strong><small>{{ subtitle }}</small></span><i class="bi bi-chevron-right kb-chevron" aria-hidden="true"></i></button>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="kb-home-section">
+        <h2>Recommended reading</h2>
+        <div class="kb-reading">
+          {% for id in ['first-dataset','folder-roles','fragment-recipe','safe-files'] %}
+          {% set article = workflow_guide_items|selectattr('id','equalto',id)|first %}
+          <button type="button" data-kb-open="{{ id }}"><i class="bi bi-journal-text" aria-hidden="true"></i><span>{{ article.title }}</span><small>{{ article.category }}</small><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+          {% endfor %}
+        </div>
+      </section>
+      <section id="kb-home-recent" class="kb-home-section" hidden><h2>Recently viewed</h2><div class="kb-reading" data-kb-recent></div></section>
+    </div>
+    <section id="kb-results" class="kb-home-section" hidden>
+      <div class="kb-result-head"><h2 id="kb-results-title" tabindex="-1">Search results</h2><button type="button" class="kb-quiet" data-kb-view="home"><i class="bi bi-arrow-left"></i> Overview</button></div>
+      <p id="kb-result-count" role="status"></p><div id="kb-result-list" class="kb-results-list"></div>
+    </section>
   </div>
 
-  <div class="guide-section">
-    <div class="guide-section-head">
-      <div>
-        <h5 class="mb-1">Menu explanations</h5>
-        <p>Open the section for the tool you want to use. Each dropdown explains when to use it, the normal steps, and the most common source of confusion.</p>
-      </div>
-      <div class="guide-badge"><i class="bi bi-lightbulb"></i> Choose the simplest tool that matches the job</div>
-    </div>
+  <div id="kb-reader" class="kb-reader" hidden>
+    <aside class="kb-navigation" aria-label="Article navigation">
+      <div class="kb-nav-heading"><button type="button" class="kb-quiet" data-kb-view="home"><i class="bi bi-arrow-left"></i> Knowledge Base</button></div>
+      <div class="kb-search kb-search-small"><i class="bi bi-search" aria-hidden="true"></i><label for="kb-reader-search" class="visually-hidden">Find articles</label><input id="kb-reader-search" type="search" placeholder="Find articles…" autocomplete="off"></div>
+      <nav class="kb-tree">
+        {% for category, icon, subtitle in categories %}
+        <details data-kb-tree-category="{{ category }}">
+          <summary><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ category }}<i class="bi bi-chevron-down kb-chevron" aria-hidden="true"></i></summary>
+          {% if category == 'Tool Reference' %}
+            {% for group in ['Image Tools','Dataset Assembly','Tag Tools','Workflow','Reference',''] %}
+            {% set members = workflow_guide_items|selectattr('category','equalto',category)|selectattr('group','equalto',group)|list %}
+            {% if members %}
+            <details class="kb-tree-group"><summary>{{ group or 'Other tools' }}<i class="bi bi-chevron-down kb-chevron"></i></summary>
+              {% for item in members %}<button type="button" class="kb-tree-link" data-kb-open="{{ item.id }}"><i class="bi bi-{{ item.icon }}" aria-hidden="true"></i>{{ item.title }}</button>{% endfor %}
+            </details>
+            {% endif %}
+            {% endfor %}
+          {% else %}
+            {% for item in workflow_guide_items if item.category == category %}<button type="button" class="kb-tree-link" data-kb-open="{{ item.id }}">{{ item.title }}</button>{% endfor %}
+          {% endif %}
+        </details>
+        {% endfor %}
+      </nav>
+      <div class="kb-nav-bottom"><button class="kb-quiet" data-kb-view="saved" type="button"><i class="bi bi-bookmark"></i> Saved articles</button><h3>Recently viewed</h3><div data-kb-recent></div></div>
+    </aside>
 
-    <div class="accordion guide-accordion" id="workflowGuideAccordion">
+    <div class="kb-reader-body" id="kb-reader-body">
       {% for item in workflow_guide_items %}
-      {% if item.group and loop.changed(item.group) %}
-      <div class="guide-category">{{ item.group }}</div>
-      {% endif %}
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="guide-heading-{{ item.id }}">
-          <button class="accordion-button {{ '' if loop.first else 'collapsed' }}" type="button" data-bs-toggle="collapse" data-bs-target="#guide-collapse-{{ item.id }}" aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="guide-collapse-{{ item.id }}">
-            <div class="guide-title">
-              <span class="guide-title-icon"><i class="bi bi-{{ item.icon }}"></i></span>
-              <div class="guide-title-copy">
-                <h6>{{ item.title }}</h6>
-                <p>{{ item.summary|guide_inline }}</p>
-              </div>
-            </div>
-          </button>
-        </h2>
-        <div id="guide-collapse-{{ item.id }}" class="accordion-collapse collapse {{ 'show' if loop.first else '' }}" aria-labelledby="guide-heading-{{ item.id }}" data-bs-parent="#workflowGuideAccordion">
-          <div class="accordion-body">
-            <div class="guide-grid">
-              <div class="guide-panel">
-                <h6>How to use it</h6>
-                {% if item.steps %}
-                <ul>
-                  {% for step in item.steps %}
-                  <li>{{ step|guide_inline }}</li>
-                  {% endfor %}
-                </ul>
-                {% else %}
-                <p>No README usage steps found yet.</p>
-                {% endif %}
-              </div>
-              {% for detail in item.details %}
-              <div class="guide-panel">
-                <h6>{{ detail.label }}</h6>
-                <ul>
-                  {% for row in detail["items"] %}
-                  <li>{{ row|guide_inline }}</li>
-                  {% endfor %}
-                </ul>
-              </div>
-              {% endfor %}
-              <div class="guide-panel">
-                <h6>Watch for</h6>
-                {% if item.watch %}
-                <ul>
-                  {% for note in item.watch %}
-                  <li>{{ note|guide_inline }}</li>
-                  {% endfor %}
-                </ul>
-                {% else %}
-                <p>No special cautions listed in README.</p>
-                {% endif %}
-              </div>
-            </div>
-            <div class="guide-note">
-              Source: README section <strong>{{ item.source_title }}</strong>.
-              Edit that README section to update this guide.
-            </div>
+      <article class="kb-article" data-kb-id="{{ item.id }}" data-kb-category-name="{{ item.category }}" data-kb-title="{{ item.title }}" data-kb-purpose="{{ item.purpose }}" data-kb-target="{{ item.target }}" data-kb-aliases="{{ item.aliases }}" hidden>
+        <div class="kb-breadcrumb"><button type="button" class="kb-quiet" data-kb-toggle-nav aria-expanded="true" aria-label="Toggle article navigation" title="Toggle article navigation"><i class="bi bi-layout-sidebar"></i></button><button type="button" class="kb-quiet" data-kb-view="home">Knowledge Base</button><i class="bi bi-chevron-right" aria-hidden="true"></i><button type="button" class="kb-quiet" data-kb-category="{{ item.category }}">{{ item.category }}</button>{% if item.group %}<i class="bi bi-chevron-right" aria-hidden="true"></i><span>{{ item.group }}</span>{% endif %}</div>
+        <header class="kb-article-heading">
+          <div><h1 tabindex="-1">{% if item.icon %}<i class="bi bi-{{ item.icon }}" aria-hidden="true"></i>{% endif %}{{ item.title }}</h1><p>{{ item.purpose }}</p></div>
+          <div class="kb-article-actions">
+            <button type="button" class="kb-quiet kb-icon-button" data-kb-bookmark="{{ item.id }}" aria-label="Save article" aria-pressed="false" title="Save article"><i class="bi bi-bookmark" aria-hidden="true"></i></button>
+            {% if item.target %}<button type="button" class="btn btn-primary" data-kb-tool="{{ item.target }}">Open {{ item.title }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></button>{% endif %}
           </div>
+        </header>
+        {% if item.missing %}<div class="kb-warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Source section unavailable. Check {{ item.source }} — {{ item.source_title }}. Do not infer missing instructions.</span></div>{% endif %}
+        {% if item.category == 'Tool Reference' %}
+        <nav class="kb-section-nav" aria-label="Article sections">
+          <button type="button" data-kb-section="overview" aria-pressed="true">Overview</button>
+          <button type="button" data-kb-section="usage" aria-pressed="false">How to use</button>
+          <button type="button" data-kb-section="parameters" aria-pressed="false">Parameters &amp; reference</button>
+          <button type="button" data-kb-section="limitations" aria-pressed="false">Limitations</button>
+        </nav>
+        <div class="kb-section-content" data-kb-section-panel="overview">
+          <section data-kb-heading><h2>What this tool does</h2>
+            {% if item.example %}
+              {% set example = item.example %}
+              <div class="kb-example" aria-label="Illustrative input and output example">
+                <div class="kb-example-side"><span class="kb-example-label">Input</span>
+                  {% if example.kind == 'stitch' %}<div class="kb-fragments">{% for name in example.before %}<div><div class="kb-art-tile kb-art-{{ loop.index }}"><i class="bi bi-image"></i></div><code>{{ name }}</code></div>{% endfor %}</div>
+                  {% elif example.kind == 'tags' %}<div class="kb-tag-diff">{% for tag in example.before %}<span class="{{ 'kb-tag-removed' if tag not in example.after or (item.id == 'normalize' and loop.last) else '' }}">{{ tag }}</span>{% endfor %}</div>
+                  {% else %}<div class="kb-files">{% for name in example.before %}<div><i class="bi bi-{{ 'folder2-open' if '/' in name else 'file-earmark-image' }}"></i><code>{{ name }}</code></div>{% endfor %}</div>{% endif %}
+                </div>
+                <i class="bi bi-arrow-right kb-example-arrow" aria-hidden="true"></i>
+                <div class="kb-example-side"><span class="kb-example-label">Output</span>
+                  {% if example.kind == 'stitch' %}<div class="kb-stitched">{% for n in [1,2,3] %}<div class="kb-art-tile kb-art-{{ n }}"><i class="bi bi-image"></i></div>{% endfor %}<code>001.png</code></div>
+                  {% elif example.kind == 'tags' %}<div class="kb-tag-diff">{% for tag in example.after %}<span class="{{ 'kb-tag-added' if tag not in example.before else '' }}">{{ tag }}</span>{% endfor %}</div>
+                  {% else %}<div class="kb-files">{% for name in example.after %}<div><i class="bi bi-file-earmark-check"></i><code>{{ name }}</code></div>{% endfor %}</div>{% endif %}
+                </div>
+              </div>
+              <p class="kb-caption">Illustrative example{% if item.id == 'normalize' %} — assumes a preset configured to remove watermark and duplicates{% elif item.id == 'combine' %} — assumes Dataset A is the base and the default suffix is used{% elif item.id == 'offline' %} — proposals are illustrative, not guaranteed predictions{% endif %}.</p>
+            {% else %}
+              <div class="kb-example kb-input-output"><div><i class="bi bi-box-arrow-in-down"></i><span class="kb-example-label">Input</span><strong>{{ item.input }}</strong></div><i class="bi bi-arrow-right kb-example-arrow"></i><div><i class="bi bi-box-arrow-up"></i><span class="kb-example-label">Output</span><strong>{{ item.output }}</strong></div></div>
+            {% endif %}
+          </section>
+          <section data-kb-heading><h2>When to use it</h2><p class="kb-use-case"><i class="bi bi-check-circle" aria-hidden="true"></i>{{ item.best }}</p>
+            {% if item.id in ['merge','rename','combine'] %}
+            <div class="kb-comparison"><h3>Choose the right assembly tool</h3>
+              {% for id, outcome in [('merge','Join image pixels into one picture'),('rename','Change folder structure and filenames'),('combine','Merge separate image-caption collections')] %}
+              {% set related = workflow_guide_items|selectattr('id','equalto',id)|first %}
+              <button type="button" data-kb-open="{{ id }}" {{ 'aria-current=true' if item.id == id }}><strong>{{ related.title }}</strong><span>{{ outcome }}</span><i class="bi bi-chevron-right"></i></button>
+              {% endfor %}
+            </div>{% endif %}
+          </section>
+          <section data-kb-heading><h2>Quick start</h2>
+            <ol class="kb-steps">{% for step in item.steps[:3] %}<li>{{ step|guide_inline }}</li>{% endfor %}</ol>
+            {% if item.steps|length > 3 %}<button type="button" class="kb-link" data-kb-section="usage">Read all {{ item.steps|length }} steps <i class="bi bi-arrow-right"></i></button>{% endif %}
+          </section>
+          {% if item.watch %}<section data-kb-heading><h2>Before you begin</h2><div class="kb-warning"><i class="bi bi-exclamation-triangle"></i><div>{% for note in item.watch %}<p>{{ note|guide_inline }}</p>{% endfor %}</div></div></section>{% endif %}
         </div>
-      </div>
+        <div class="kb-section-content" data-kb-section-panel="usage" hidden><section data-kb-heading><h2>How to use it</h2><ol class="kb-steps">{% for step in item.steps %}<li>{{ step|guide_inline }}</li>{% else %}<li>Usage is not documented in the source yet.</li>{% endfor %}</ol></section></div>
+        <div class="kb-section-content" data-kb-section-panel="parameters" hidden>
+          {% for detail in item.details %}<section data-kb-heading><h2>{{ detail.label }}</h2>
+          {% if detail.label|lower == 'parameters' %}<dl class="kb-parameters">{% for line in detail["items"] %}{% set parts = line.split(': ',1) %}{% if parts|length == 2 and parts[0]|length < 65 %}<div><dt>{{ parts[0]|guide_inline }}</dt><dd>{{ parts[1]|guide_inline }}</dd></div>{% else %}<div class="kb-parameter-full"><dd>{{ line|guide_inline }}</dd></div>{% endif %}{% endfor %}</dl>
+          {% else %}<ul class="kb-bullets">{% for line in detail["items"] %}<li>{{ line|guide_inline }}</li>{% endfor %}</ul>{% endif %}</section>
+          {% else %}<p class="kb-muted">No separate parameters are documented for this tool.</p>{% endfor %}
+        </div>
+        <div class="kb-section-content" data-kb-section-panel="limitations" hidden><section data-kb-heading><h2>Watch out</h2>{% if item.watch %}<div class="kb-warning"><i class="bi bi-exclamation-triangle"></i><div>{% for note in item.watch %}<p>{{ note|guide_inline }}</p>{% endfor %}</div></div>{% else %}<p class="kb-muted">No specific cautions are listed in the source.</p>{% endif %}</section></div>
+        {% else %}
+        <div class="kb-section-content" data-kb-section-panel="overview">
+          <section data-kb-heading><h2>{{ 'Steps and guidance' if item.category in ['Workflow Recipes','Troubleshooting'] else 'Overview' }}</h2>
+          {% for block in item.blocks %}
+            {% if block.kind == 'p' %}<p>{{ block.text|guide_inline }}</p>
+            {% elif block.kind == 'heading' %}<h3>{{ block.text|guide_inline }}</h3>
+            {% elif block.kind == 'code' %}<pre><code>{{ block.text }}</code></pre>
+            {% elif block.kind == 'step' %}<ol class="kb-steps">{% for line in block["items"] %}<li>{{ line|guide_inline }}</li>{% endfor %}</ol>
+            {% elif block.kind == 'bullet' %}<ul class="kb-bullets">{% for line in block["items"] %}<li>{{ line|guide_inline }}</li>{% endfor %}</ul>{% endif %}
+          {% endfor %}</section>
+        </div>
+        {% endif %}
+        <section class="kb-related" data-kb-heading><h2>Related articles</h2>
+          <div class="kb-reading">{% for id in item.related %}{% set related = workflow_guide_items|selectattr('id','equalto',id)|first %}{% if related %}<button type="button" data-kb-open="{{ id }}"><i class="bi bi-journal-text"></i><span>{{ related.title }}</span><i class="bi bi-chevron-right"></i></button>{% endif %}{% endfor %}</div>
+        </section>
+        <details class="kb-source"><summary><i class="bi bi-file-earmark-text"></i> Documentation source <i class="bi bi-chevron-down"></i></summary><p><code>{{ item.source }}</code> · {{ item.source_title }}.{% if item.source == 'README.md' %} Edit that README section to update this guide.{% endif %}</p><p>Source changes appear on the next page load.</p></details>
+      </article>
       {% endfor %}
     </div>
+    <aside id="kb-toc" class="kb-toc" aria-label="On this page"><h3>On this page</h3><nav id="kb-toc-links"></nav></aside>
   </div>
-</div>
+  <div id="kb-status" class="visually-hidden" role="status" aria-live="polite"></div>
+</section>
+<aside id="kb-context-help" class="kb-context-help" role="region" aria-label="Contextual help" hidden>
+  <header><div><span class="kb-caption">Tool help</span><h2 id="kb-help-title"></h2></div><button type="button" class="kb-quiet kb-icon-button" id="kb-help-close" aria-label="Close help"><i class="bi bi-x-lg"></i></button></header>
+  <p id="kb-help-purpose"></p><div id="kb-help-content"></div><button type="button" class="btn btn-outline-light w-100" id="kb-help-full">Open full guide <i class="bi bi-arrow-right"></i></button>
+</aside>
+<script defer src="{{ url_for('static', filename='js/batchbench_knowledge.js') }}"></script>
