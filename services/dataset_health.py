@@ -1,73 +1,376 @@
-"""Caption inspection and guarded manual edits for Dataset Health."""
+"""Dataset Health review jobs, guarded caption changes and recovery."""
+from __future__ import annotations
 
+import base64
 import hashlib
+import json
 import os
-import tempfile
+import threading
+from datetime import datetime, timezone
+from io import BytesIO
 from pathlib import Path
-from typing import Any, Dict
+from uuid import uuid4
+
+from PIL import Image
+from services import dataset_inspection as engine
+from services.paths import user_path
+from utils.tags import tag_compare_key, to_caption_tag
+
+LOCK = threading.RLock()
+JOB = None
+PLAN = None
+MAX_RECOVERY = 32 * 1024 * 1024
 
 
-def _caption_path(root: Path, relative: str) -> Path:
-    root = root.resolve()
-    rel = Path(str(relative or '').replace('\\', '/'))
-    if not relative or rel.is_absolute() or '..' in rel.parts:
-        raise ValueError('Invalid caption path.')
-    if rel.suffix.lower() != '.txt':
-        rel = rel.with_suffix('.txt')
-    target = (root / rel).resolve()
-    if root not in target.parents:
-        raise ValueError('Caption path is outside the dataset.')
-    return target
+def _hash(raw):
+    return hashlib.sha256(raw).hexdigest()
 
 
-def inspect_pair_image(root: Path, relative: str) -> Path | None:
-    """Find the paired image within a dataset without allowing path traversal."""
-    root = root.resolve()
-    if not root.is_dir():
-        raise ValueError(f'Dataset folder not found: {root}')
-    rel = Path(str(relative or '').replace('\\', '/'))
-    if not relative or rel.is_absolute() or '..' in rel.parts:
-        raise ValueError('Invalid pair path.')
-    stem = rel.with_suffix('')
-    extensions = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'}
-    for candidate in sorted((root / stem.parent).glob(stem.name + '.*')):
-        resolved = candidate.resolve()
-        if root in resolved.parents and candidate.suffix.lower() in extensions and resolved.is_file():
-            return resolved
-    return None
+def _read(path):
+    if path.stat().st_size > engine.MAX_CAPTION:
+        raise ValueError("Caption exceeds safe read limit.")
+    return path.read_bytes()
 
 
-def inspect_caption(root: Path, relative: str) -> Dict[str, Any]:
-    if not root.is_dir():
-        raise ValueError(f'Dataset folder not found: {root}')
-    target = _caption_path(root, relative)
-    exists = target.exists()
-    if exists and not target.is_file():
-        raise ValueError('Caption path is not a file.')
-    content = target.read_text(encoding='utf-8-sig') if exists else ''
-    old_hash = hashlib.sha256(target.read_bytes()).hexdigest() if exists else None
-    return {'ok': True, 'relative_path': target.relative_to(root.resolve()).as_posix(),
-            'exists': exists, 'content': content, 'fingerprint': old_hash}
+def _caption_path(root, relative):
+    path = engine.safe_path(root, relative)
+    candidates = [p for p in path.parent.iterdir() if p.is_file() and p.stem.casefold() == path.stem.casefold() and p.suffix.lower() == ".txt"]
+    if len(candidates) > 1:
+        raise ValueError("Ambiguous caption path.")
+    return engine.safe_path(root, candidates[0].relative_to(root).as_posix()) if candidates else path.with_suffix(".txt")
 
 
-def save_caption(root: Path, relative: str, content: str, expected_hash: str | None) -> Dict[str, Any]:
-    if not root.is_dir():
-        raise ValueError(f'Dataset folder not found: {root}')
-    target = _caption_path(root, relative)
-    if target.exists() and not target.is_file():
-        raise ValueError('Caption path is not a file.')
-    current_hash = hashlib.sha256(target.read_bytes()).hexdigest() if target.exists() else None
-    if current_hash != expected_hash:
-        raise ValueError('Caption changed since opening. Inspect it again before saving.')
+def inspect_pair_image(root, relative):
+    root = Path(root).resolve()
+    path = engine.safe_path(root, relative)
+    if path.suffix.lower() in engine.IMAGE_EXTS and path.is_file():
+        return path
+    matches = [p for p in path.parent.iterdir() if p.is_file() and p.stem.casefold() == path.stem.casefold() and p.suffix.lower() in engine.IMAGE_EXTS]
+    if len(matches) > 1:
+        raise ValueError("Ambiguous image pair.")
+    return engine.safe_path(root, matches[0].relative_to(root).as_posix()) if matches else None
+
+
+def _writable(root, target):
+    rel = target.relative_to(root)
+    if any(p.lower() in {"_temp", "database"} for p in rel.parts) or any(p.lower() == "database" for p in root.parts):
+        raise ValueError("Source/reference and staging files are read-only here.")
+    if target.name.lower() == "prompt.txt" and (root / "dataset").is_dir() and (root / "database").is_dir():
+        raise ValueError("Project prompt is not a caption.")
     if not target.parent.is_dir():
-        raise ValueError('Caption parent folder is missing.')
-    normalized = str(content).replace('\r\n', '\n').replace('\r', '\n')
-    fd, temp_name = tempfile.mkstemp(prefix='.batchbench-caption-', suffix='.tmp', dir=str(target.parent))
+        raise ValueError("Caption parent folder is missing.")
+    matches = [p for p in target.parent.iterdir() if p.is_file() and p.stem.casefold() == target.stem.casefold() and p.suffix.lower() in engine.IMAGE_EXTS]
+    if len(matches) > 1:
+        raise ValueError("Resolve ambiguous image pairing first.")
+    if not target.exists() and len(matches) != 1:
+        raise ValueError("A missing caption requires an unambiguous image.")
+    engine.safe_path(root, target.relative_to(root).as_posix())
+
+
+def inspect_caption(root, relative):
+    root = Path(root).resolve()
+    target = _caption_path(root, relative)
+    raw = _read(target) if target.exists() else None
+    writable = True
     try:
-        with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as stream:
-            stream.write(normalized)
-        os.replace(temp_name, target)
-    finally:
-        if os.path.exists(temp_name):
-            os.unlink(temp_name)
-    return inspect_caption(root, relative)
+        _writable(root, target)
+    except (OSError, ValueError):
+        writable = False
+    return dict(ok=True, relative_path=target.relative_to(root).as_posix(), exists=raw is not None,
+                content=raw.decode("utf-8-sig") if raw is not None else "", fingerprint=_hash(raw) if raw is not None else None,
+                writable=writable)
+
+
+def save_caption(root, relative, content, expected_hash):
+    root = Path(root).resolve()
+    with LOCK:
+        if JOB and JOB["state"] == "running":
+            raise ValueError("Wait for inspection to finish.")
+        target = _caption_path(root, relative)
+        _writable(root, target)
+        raw = _read(target) if target.exists() else None
+        if (_hash(raw) if raw is not None else None) != expected_hash:
+            raise ValueError("Caption changed since opening. Inspect again before saving.")
+        new = str(content).replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+        if len(new) > engine.MAX_CAPTION:
+            raise ValueError("Caption exceeds safe write limit.")
+        engine.atomic_bytes(target, new)
+        return inspect_caption(root, relative)
+
+
+def thumbnail(root, relative):
+    image = inspect_pair_image(root, relative)
+    if image is None:
+        raise ValueError("Paired image not found.")
+    with Image.open(image) as im:
+        if im.width * im.height > engine.MAX_PIXELS:
+            raise ValueError("Preview skipped due to pixel safety limit.")
+        im.thumbnail((384, 384))
+        converted = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+        out = BytesIO()
+        converted.save(out, "PNG")
+        converted.close()
+        out.seek(0)
+        return out
+
+
+def _ready_job(job_id):
+    if not JOB or JOB["id"] != job_id or JOB["state"] != "done":
+        raise ValueError("Inspection is unavailable or has changed. Inspect again.")
+    return JOB
+
+
+def start(root, opt):
+    global JOB, PLAN
+    root = Path(root).resolve()
+    if not root.is_dir():
+        raise ValueError("Dataset folder not found.")
+    if opt["profile"] != "raw" and opt["trigger_mode"] == "manual" and not opt["trigger"]:
+        raise ValueError("Enter a manual trigger or disable trigger validation.")
+    with LOCK:
+        if JOB and JOB["state"] == "running":
+            raise ValueError("An inspection is already running.")
+        PLAN = None
+        job = dict(id=uuid4().hex, root=root, options=opt, state="running", done=0, total=None, current="", cache_hits=0,
+                   cancel=threading.Event(), report=None, error=None)
+        JOB = job
+        def progress(done, total, current, hits):
+            with LOCK:
+                job.update(done=done, total=total, current=current, cache_hits=hits)
+        def run():
+            try:
+                report = engine.scan(root, opt, progress=progress, cancelled=job["cancel"].is_set)
+                report["inspected_at"] = datetime.now(timezone.utc).isoformat()
+                with LOCK:
+                    job.update(report=report, state="cancelled" if job["cancel"].is_set() else "done")
+            except Exception as exc:
+                with LOCK:
+                    job.update(state="failed", error=str(exc))
+        threading.Thread(target=run, name="bb-health-inspection", daemon=True).start()
+        return job["id"]
+
+
+def status(job_id=None):
+    with LOCK:
+        if not JOB or job_id and JOB["id"] != job_id:
+            return {"ok": True, "state": "idle"}
+        job = JOB
+        result = {k: job[k] for k in ("id", "state", "done", "total", "current", "cache_hits", "error", "options")}
+        result.update(ok=True, dataset_path=str(job["root"]))
+        if job["report"]:
+            report = job["report"]
+            result["report"] = {k: v for k, v in report.items() if k not in {"records", "snapshot", "extra_snapshot", "problem_snapshot", "errors", "warnings", "info"}}
+            for group in ("errors", "warnings", "info"):
+                result["report"][group] = [{k: v for k, v in g.items() if k != "items"} for g in report[group]]
+        return result
+
+
+def cancel(job_id):
+    with LOCK:
+        if JOB and JOB["id"] == job_id and JOB["state"] == "running":
+            JOB["cancel"].set()
+        return {"ok": True}
+
+
+def page(job_id, code="", query="", severity="", page_number=1):
+    with LOCK:
+        if not JOB or JOB["id"] != job_id or not JOB.get("report"):
+            raise ValueError("Inspection unavailable.")
+        rows = JOB["report"]["records"]
+        matches = [r for r in rows if (not code or any(i["code"] == code for i in r["issues"])) and
+                   (not severity or any(i["severity"] == severity for i in r["issues"])) and
+                   query.casefold() in r["path"].casefold()]
+        offset = max(0, page_number-1)*50
+        def compact(r):
+            return {k: v for k,v in r.items() if k not in {"tags","stamp","fingerprint"}}
+        return dict(ok=True, total=len(matches), rows=[compact(r) for r in matches[offset:offset+50]])
+
+
+def fresh(job_id):
+    with LOCK:
+        job = _ready_job(job_id)
+        report = job["report"]
+        rows, extras, problems = engine.inventory(job["root"], job["options"]["recursive"])
+        changed = ([(r["path"], r["stamp"]) for r in rows] != report["snapshot"] or
+                   extras != report["extra_snapshot"] or problems != report["problem_snapshot"] or
+                   engine.resolve_trigger(job["root"], job["options"]) != report["trigger"])
+        if changed:
+            report["stale"] = True
+            report["complete"] = False
+        return dict(ok=True, stale=report["stale"])
+
+
+def _fix(raw, code, trigger):
+    text = raw.decode("utf-8-sig")
+    lines, main = engine.caption_parts(text)
+    if len(main) != 1:
+        return raw
+    i = main[0]
+    line = lines[i]
+    body = line.rstrip("\r\n")
+    end = line[len(body):]
+    parts = body.split(",")
+    tags = [p.strip() for p in parts]
+    def key(t):
+        return ("literal:" + t) if t == trigger else tag_compare_key(t)
+    if code == "duplicate_tags":
+        seen = set()
+        keep = []
+        for p,t in zip(parts,tags):
+            k = key(t)
+            if t and k in seen:
+                continue
+            keep.append(p)
+            if t:
+                seen.add(k)
+        parts = keep
+    elif code == "noncanonical_tags":
+        parts = [p if t == trigger or "_" not in t else p[:len(p)-len(p.lstrip())]+to_caption_tag(t)+p[len(p.rstrip()):] for p,t in zip(parts,tags)]
+    elif code == "empty_entries":
+        parts = [p for p,t in zip(parts,tags) if t]
+    elif code == "malformed_tags":
+        parts = [(("" if n == 0 else " ") + (t if t == trigger else " ".join(t.split()))) if t else p for n,(p,t) in enumerate(zip(parts,tags))]
+    elif code == "trigger_position" and trigger in tags:
+        n = tags.index(trigger)
+        if n:
+            parts.pop(n)
+            parts = [trigger, " " + parts[0].lstrip()] + parts[1:]
+    lines[i] = ",".join(parts) + end
+    new = "".join(lines).encode("utf-8")
+    return (b"\xef\xbb\xbf" + new) if raw.startswith(b"\xef\xbb\xbf") else new
+
+
+def _recovery_path():
+    return user_path("data", "recovery", "dataset-health-last.json")
+
+
+def preview(job_id, code, paths, all_affected=False):
+    global PLAN
+    if code not in engine.FIXES:
+        raise ValueError("Unsupported Quick Fix.")
+    with LOCK:
+        job = _ready_job(job_id)
+        if fresh(job_id)["stale"]:
+            raise ValueError("Dataset changed; inspect again.")
+        report = job["report"]
+        if not report["complete"]:
+            raise ValueError("Inspection incomplete; resolve skipped checks or use Quick Scan.")
+        eligible = {r["path"]: r for r in report["records"] if r["kind"] == "caption" and r.get("editable") and any(i["code"] == code for i in r["issues"])}
+        wanted = set(eligible) if all_affected else set(paths)
+        if not wanted or not wanted <= set(eligible):
+            raise ValueError("Choose eligible caption files.")
+        changes = []
+        budget = 0
+        for rel in sorted(wanted):
+            target = engine.safe_path(job["root"], rel)
+            _writable(job["root"], target)
+            raw = _read(target)
+            if _hash(raw) != eligible[rel].get("fingerprint"):
+                raise ValueError("Caption changed; inspect again.")
+            new = _fix(raw, code, report["trigger"])
+            if new != raw:
+                budget += len(raw) + len(new)
+                if budget > MAX_RECOVERY:
+                    raise ValueError("Selection too large for safe recovery. Select fewer captions.")
+                changes.append(dict(path=rel, before=raw, after=new))
+        if not changes:
+            raise ValueError("No deterministic changes available.")
+        PLAN = dict(id=uuid4().hex, job_id=job_id, code=code, changes=changes)
+        return dict(ok=True, plan_id=PLAN["id"], count=len(changes), paths=[c["path"] for c in changes])
+
+
+def preview_item(plan_id, index):
+    with LOCK:
+        if not PLAN or PLAN["id"] != plan_id or not 0 <= index < len(PLAN["changes"]):
+            raise ValueError("Preview expired.")
+        c = PLAN["changes"][index]
+        return dict(ok=True, path=c["path"], before=c["before"].decode("utf-8-sig"), after=c["after"].decode("utf-8-sig"))
+
+
+def apply(plan_id):
+    global PLAN
+    with LOCK:
+        if not PLAN or PLAN["id"] != plan_id:
+            raise ValueError("Preview expired.")
+        plan, PLAN = PLAN, None
+        job = _ready_job(plan["job_id"])
+        if fresh(job["id"])["stale"]:
+            raise ValueError("Dataset changed; inspect again.")
+        root = job["root"]
+        for c in plan["changes"]:
+            target = engine.safe_path(root,c["path"])
+            _writable(root,target)
+            if _read(target) != c["before"]:
+                raise ValueError("Caption changed; preview again.")
+        # Persist all recovery data before touching any caption. Recovery verifies
+        # the intended post-write digest, so failed/untouched entries are skipped.
+        recovery = {"root": str(root), "entries": [{"path": c["path"], "before": base64.b64encode(c["before"]).decode("ascii"),
+                                                     "after_hash": _hash(c["after"])} for c in plan["changes"]]}
+        engine.atomic_bytes(_recovery_path(), json.dumps(recovery).encode("utf-8"))
+        results = []
+        for c in plan["changes"]:
+            try:
+                target = engine.safe_path(root,c["path"])
+                _writable(root,target)
+                if _read(target) != c["before"]:
+                    raise ValueError("Caption changed after confirmation.")
+                engine.atomic_bytes(target,c["after"])
+                results.append(dict(path=c["path"], status="changed"))
+            except (OSError, ValueError) as exc:
+                results.append(dict(path=c["path"], status="failed", error=str(exc)))
+        next_id = start(root, {**job["options"], "force": False})
+        return dict(ok=True, results=results, job_id=next_id)
+
+
+def recover(job_id):
+    with LOCK:
+        job = _ready_job(job_id)
+        path = _recovery_path()
+        if not path.is_file() or path.stat().st_size > MAX_RECOVERY * 2:
+            raise ValueError("No recovery data available.")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data["root"] != str(job["root"]):
+            raise ValueError("Last Quick Fix belongs to another dataset.")
+        results = []
+        for c in data["entries"]:
+            try:
+                target = engine.safe_path(job["root"],c["path"])
+                _writable(job["root"],target)
+                if _hash(_read(target)) != c["after_hash"]:
+                    results.append(dict(path=c["path"], status="skipped", error="Caption no longer matches Quick Fix output"))
+                    continue
+                engine.atomic_bytes(target,base64.b64decode(c["before"], validate=True))
+                results.append(dict(path=c["path"], status="restored"))
+            except (OSError, ValueError) as exc:
+                results.append(dict(path=c["path"], status="failed", error=str(exc)))
+        return dict(ok=True, results=results, job_id=start(job["root"], {**job["options"], "force": False}))
+
+
+def export_report(job_id, fmt):
+    with LOCK:
+        if not JOB or JOB["id"] != job_id or not JOB.get("report"):
+            raise ValueError("No inspection report.")
+        if JOB["state"] == "done":
+            fresh(job_id)
+        report = {k:v for k,v in JOB["report"].items() if k not in {"snapshot","extra_snapshot","problem_snapshot","records"}}
+        report["dataset_root"] = str(JOB["root"])
+        if fmt == "json":
+            return json.dumps(report, indent=2, ensure_ascii=False)
+        lines = ["BATCHBENCH DATASET HEALTH REPORT", f"Dataset: {report['dataset_root']}", f"Profile: {report['profile']}",
+                 f"Scan: {report['depth']}", f"Inspected: {report['inspected_at']}", f"Complete: {report['complete']}", f"Stale: {report['stale']}",
+                 f"Exact token counts: {report['exact_count']}; estimated: {report['estimated_count']}", "", "SUMMARY"]
+        lines += [f"{k}: {v}" for k,v in report["summary"].items()]
+        for severity in ("errors","warnings","info"):
+            lines += ["",severity.upper()]
+            for group in report[severity]:
+                lines.append(group["message"])
+                lines.extend(f"  {i['path']}: {i['detail']}" for i in group["items"])
+        lines += ["", "LIMITATIONS", *report["skipped"], "", "RULES", json.dumps(report["options"], ensure_ascii=False)]
+        return "\n".join(lines)+"\n"
+
+
+def clear_cache(root):
+    with LOCK:
+        if JOB and JOB["state"] == "running":
+            raise ValueError("Cancel or finish inspection first.")
+        engine.cache_path(root.resolve()).unlink(missing_ok=True)

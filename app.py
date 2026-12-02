@@ -3162,6 +3162,88 @@ def api_normalize_scan():
     return jsonify(_serialize_scan_result(result))
 
 
+
+# BB-01 interactive inspection endpoints. The synchronous scan route remains
+# available for existing clients and the Workflow audit contract.
+@app.route("/api/dataset-health/jobs", methods=["GET", "POST"])
+def api_health_jobs():
+    try:
+        if request.method == "GET":
+            return jsonify(dataset_health.status())
+        payload = request.get_json(silent=True) or {}
+        raw = str(payload.get("dataset_path") or "").strip()
+        if not raw:
+            raise ValueError("Dataset folder is required.")
+        from services.dataset_inspection import options
+        return jsonify(ok=True, job_id=dataset_health.start(readable_path(raw), options(payload.get("options"))))
+    except (ValueError, OSError, TypeError) as exc:
+        return _json_error(str(exc), 400)
+
+
+@app.route("/api/dataset-health/jobs/<job_id>/<action>", methods=["GET", "POST"])
+def api_health_job_action(job_id, action):
+    try:
+        if request.method == "GET":
+            if action == "status":
+                return jsonify(dataset_health.status(job_id))
+            if action == "files":
+                return jsonify(dataset_health.page(job_id, request.args.get("code",""), request.args.get("q",""),
+                                                    request.args.get("severity",""), max(1, int(request.args.get("page",1)))))
+            if action in {"json", "txt"}:
+                content = dataset_health.export_report(job_id, action).encode("utf-8")
+                return send_file(BytesIO(content), as_attachment=True, download_name="dataset_health_report."+action,
+                                 mimetype="application/json" if action == "json" else "text/plain")
+        else:
+            payload = request.get_json(silent=True) or {}
+            if action == "cancel":
+                return jsonify(dataset_health.cancel(job_id))
+            if action == "fresh":
+                return jsonify(dataset_health.fresh(job_id))
+            if action == "preview":
+                paths = payload.get("paths", [])
+                if not isinstance(paths, list) or not all(isinstance(p,str) for p in paths):
+                    raise ValueError("Invalid caption selection.")
+                return jsonify(dataset_health.preview(job_id, payload.get("code"), paths, payload.get("all_affected") is True))
+            if action == "recover":
+                return jsonify(dataset_health.recover(job_id))
+        return _json_error("Unknown action.", 404)
+    except (ValueError, OSError, TypeError, KeyError, UnicodeError) as exc:
+        return _json_error(str(exc), 409)
+
+
+@app.route("/api/dataset-health/plans/<plan_id>", methods=["GET", "POST"])
+def api_health_plan(plan_id):
+    try:
+        if request.method == "GET":
+            return jsonify(dataset_health.preview_item(plan_id, int(request.args.get("index",0))))
+        return jsonify(dataset_health.apply(plan_id))
+    except (ValueError, OSError, TypeError, KeyError, UnicodeError) as exc:
+        return _json_error(str(exc), 409)
+
+
+@app.get("/api/dataset-health/thumbnail")
+def api_health_thumbnail():
+    try:
+        raw = str(request.args.get("dataset_path") or "").strip()
+        if not raw:
+            raise ValueError("Dataset folder is required.")
+        return send_file(dataset_health.thumbnail(readable_path(raw), request.args.get("relative_path","")), mimetype="image/png")
+    except (ValueError, OSError, Image.DecompressionBombError, MemoryError) as exc:
+        return _json_error(str(exc) or "Preview unavailable.", 400)
+
+
+@app.post("/api/dataset-health/cache/clear")
+def api_health_cache_clear():
+    try:
+        raw = str((request.get_json(silent=True) or {}).get("dataset_path") or "").strip()
+        if not raw:
+            raise ValueError("Dataset folder is required.")
+        dataset_health.clear_cache(readable_path(raw))
+        return jsonify(ok=True)
+    except (ValueError, OSError) as exc:
+        return _json_error(str(exc), 400)
+
+
 @app.post("/api/dataset-health/scan")
 def api_dataset_health_scan():
     payload = request.get_json(silent=True) or {}

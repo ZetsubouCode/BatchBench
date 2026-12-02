@@ -324,13 +324,6 @@ def _scan_dataset_quality(
                    "recursive": recursive, "token_mode": "estimate" if include_token_check else "off",
                    "token_limit": max(1, token_warning_limit), "cache": False, "trigger_mode": "off"})
     report = scan(root, opt, exts={e.lower() for e in image_exts}, legacy=True, inspect_images=False)
-    # Existing export guard rejects remaining staging files, including runtime data.
-    temp = [p.relative_to(root).as_posix() for p in root.rglob("*")
-            if p.is_file() and not p.is_symlink() and "_temp" in [part.lower() for part in p.relative_to(root).parts]]
-    report["errors"] = [g for g in report["errors"] if g["code"] != "temp_files"]
-    report["summary"]["temp_files"] = len(temp)
-    if temp:
-        report["errors"].append({"code": "temp_files", "severity": "error", "message": f"{len(temp)} file(s) remain in _temp", "items": temp, "count": len(temp)})
     report["ok"] = not report["errors"] and report["complete"]
     for key in ("records", "snapshot", "extra_snapshot", "problem_snapshot"):
         report.pop(key, None)

@@ -163,6 +163,8 @@ def inventory(root, recursive, exts=IMAGE_EXTS):
                 if staged:
                     if ext in exts:
                         extras.append(("staged_pairs", rel, "Staged image"))
+                    else:
+                        extras.append(("staged_runtime", rel, "Staging metadata or other file"))
                     continue
                 if low.startswith(".") or low in {"state.json", "thumbs.db", "desktop.ini"}:
                     continue
@@ -405,8 +407,12 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
             for p in paths:
                 add("duplicate_stems", p, "Basename reused in another folder")
     for code, path, detail in extras + problems:
-        add(code, path, detail)
-    stats["temp_files"] = sum(code == "staged_pairs" for code, _, _ in extras)
+        if code == "staged_runtime":
+            if legacy:
+                add("staged_pairs", path, detail)
+        else:
+            add(code, path, detail)
+    stats["temp_files"] = sum(code == "staged_pairs" or (legacy and code == "staged_runtime") for code, _, _ in extras)
     stats["bak_files"] = sum(code == "bak_files" for code, _, _ in extras)
     if not stats["total_images"]:
         add("no_images", ".", "No supported images in selected scope")
@@ -472,7 +478,7 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
                 stats["empty_txt"] += 1
             if code == "token_limit":
                 stats["token_warnings"] += 1
-    if opt["cache"] and not legacy and complete:
+    if opt["cache"] and not legacy and not (cancelled and cancelled()):
         store_cache(root, next_cache)
     if cancelled and cancelled():
         complete = False
