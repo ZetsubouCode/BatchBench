@@ -173,7 +173,7 @@
 
         <section class="wt-section" aria-labelledby="wt-output-title">
           <div class="wt-section-head"><i class="bi bi-save" aria-hidden="true"></i><h3 id="wt-output-title">Output preferences</h3></div>
-          <div class="form-check form-switch mb-3"><input type="checkbox" class="form-check-input" name="wt_save_strip" id="wt_save_strip" checked><label class="form-check-label small" for="wt_save_strip">Keep merged strip</label>{{ wt_help("Also write the full stacked image as chapter_strip.png.") }}</div>
+          <div class="form-check form-switch mb-3"><input type="checkbox" class="form-check-input" name="wt_save_strip" id="wt_save_strip"><label class="form-check-label small" for="wt_save_strip">Keep merged strip</label>{{ wt_help("Also write the full stacked image as chapter_strip.png.") }}</div>
           <label for="wt-conflict" class="wt-label">When output already exists</label>
           <select class="form-select" id="wt-conflict"><option value="skip">Skip existing files (safe default)</option><option value="overwrite">Overwrite matching output files</option></select>
           <input type="hidden" name="wt_overwrite" id="wt_overwrite" value="0">
@@ -222,7 +222,7 @@
     </div>
     <div class="wt-actions">
       <span class="wt-note"><i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>Original pages are not edited · PNG output</span>
-      <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-light" type="button" id="wt-preview-button" disabled><i class="bi bi-eye me-1" aria-hidden="true"></i>Preview</button><button class="btn btn-primary" type="submit" id="wt-split" disabled><i class="bi bi-scissors me-1" aria-hidden="true"></i>Split panels</button></div>
+      <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-light" type="button" id="wt-preview-button" disabled><i class="bi bi-eye me-1" aria-hidden="true"></i>Preview</button><button class="btn btn-primary" type="submit" id="wt-split" disabled><i class="bi bi-scissors me-1" aria-hidden="true"></i>Automatic Split</button><button class="btn btn-primary" type="button" id="wt-refine" disabled><i class="bi bi-bounding-box-circles"></i> Refine Panels</button></div>
     </div>
     <div id="wt-action-status" class="small mt-2" role="status"></div>
   </form>
@@ -234,4 +234,6 @@
     <details><summary>Technical details</summary><div class="d-flex justify-content-end"><button type="button" class="btn btn-sm btn-outline-secondary" id="wt-copy-log">Copy log</button></div><pre id="wt-result-log" class="mb-0"></pre></details>
   </section>
 </section>
+{% include "webtoon_refinement.html" %}
+<script src="{{ url_for('static', filename='js/webtoon_refinement.js') }}"></script>
 <script src="{{ url_for('static', filename='js/webtoon_splitter.js') }}"></script>

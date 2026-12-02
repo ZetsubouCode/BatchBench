@@ -115,7 +115,7 @@
   function updateActions() {
     const ready = chapters.length > 0 && inspectedKey === discoveryKey() && !inspecting;
     q('wt-preview-button').disabled = q('wt-preview-refresh').disabled = !ready || splitting || previewing;
-    q('wt-split').disabled = !ready || splitting || previewing;
+    q('wt-split').disabled = q('wt-refine').disabled = !ready || splitting || previewing;
     chapter.disabled = !ready || splitting || previewing;
     q('wt-inspect').disabled = inspecting || previewing || splitting;
     q('wt-reset').disabled = previewing || splitting;
@@ -327,6 +327,7 @@
   form.querySelectorAll('[name="wt_destination_mode"]').forEach(el=>el.addEventListener('change',()=>changed(true)));
   chapter.addEventListener('change',()=>{preferredChapter=chapter.value;renderChapterInfo();clearPreview('Chapter selected','Click Preview to inspect this chapter.');});
   q('wt-inspect').addEventListener('click',inspect);
+  q('wt-refine').addEventListener('click',()=>{if(validate()&&!splitting&&!previewing&&inspectedKey===discoveryKey())window.BBPanelRefine.open(data());});
   q('wt-preview-button').addEventListener('click',preview);q('wt-preview-refresh').addEventListener('click',preview);
   q('wt-copy-log').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(q('wt-result-log').textContent);status('wt-action-status','Log copied.');}catch(_){status('wt-action-status','Could not copy log.',true);}});
   // Migrate existing persisted fields, including old threshold, without
