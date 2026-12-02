@@ -24,7 +24,7 @@ from services.registry import TOOL_REGISTRY
 from services import knowledge_base
 from services import normalizer
 from services import offline_tagger
-from services import dataset_health
+from services import dataset_health, duplicate_finder
 from services import combine_datasets, group_renamer, merge_groups_tool
 from services import clip_token_check
 from services import pair_moves
@@ -248,6 +248,7 @@ WORKFLOW_GUIDE_META = [
     {"readme_title": "Combine Dataset", "id": "combine", "icon": "collection", "title": "Combine Datasets"},
     {"readme_title": "Dataset Tag Editor", "id": "tags", "icon": "tags", "title": "Dataset Tag Editor"},
     {"readme_title": "Dataset Health", "id": "health", "icon": "heart-pulse", "title": "Dataset Health"},
+    {"readme_title": "Duplicate Finder", "id": "duplicates", "icon": "images", "title": "Duplicate Finder"},
     {"readme_title": "Caption Normalizer", "id": "normalize", "icon": "funnel", "title": "Caption Normalizer"},
     {"readme_title": "Auto Tag Assist", "id": "offline", "icon": "cpu", "title": "Auto Tag Assist"},
     {"readme_title": "CLIP Token Check", "id": "clip-tokens", "icon": "body-text", "title": "CLIP Token Check"},
@@ -3165,6 +3166,91 @@ def api_normalize_scan():
 
 # BB-01 interactive inspection endpoints. The synchronous scan route remains
 # available for existing clients and the Workflow audit contract.
+
+def _duplicate_root(raw, writable=True):
+    if not isinstance(raw,str) or not raw.strip():
+        raise ValueError("Dataset folder is required")
+    root = duplicate_finder.root_path(readable_path(raw), writable)
+    if not _is_allowed_path(root):
+        raise ValueError("Folder outside allowed roots")
+    if writable and not _is_allowed_path(duplicate_finder.q.quarantine_base(root)):
+        raise ValueError("Quarantine destination outside allowed roots")
+    return root
+
+
+@app.route("/api/duplicate-finder/jobs", methods=["GET","POST"])
+def api_duplicate_jobs():
+    try:
+        if request.method=="GET":
+            return jsonify(duplicate_finder.status())
+        p=request.get_json(silent=True) or {}
+        root=_duplicate_root(p.get("root"))
+        reference=_duplicate_root(p["reference"],False) if p.get("reference") else None
+        return jsonify(ok=True,job_id=duplicate_finder.start(root,reference,duplicate_finder.config(p.get("options"))))
+    except (ValueError,OSError,TypeError) as exc:
+        return _json_error(str(exc),400)
+
+
+@app.route("/api/duplicate-finder/jobs/<job_id>/<action>",methods=["GET","POST"])
+def api_duplicate_action(job_id,action):
+    try:
+        d=duplicate_finder
+        if request.method=="GET":
+            if action=="status":
+                return jsonify(d.status(job_id))
+            if action=="groups":
+                return jsonify(d.list_groups(job_id,request.args.get("kind",""),max(1,int(request.args.get("page",1))),request.args.get("review","")))
+            if action=="group":
+                return jsonify(d.group(job_id,request.args.get("id","")))
+            if action=="caption":
+                return jsonify(d.caption(job_id,request.args.get("id","")))
+            if action=="image":
+                obj,mime=d.preview_image(job_id,request.args.get("id",""),request.args.get("size","compare"))
+                return send_file(obj,mimetype=mime,max_age=60)
+            if action in {"json","txt"}:
+                return send_file(BytesIO(d.report(job_id,action).encode("utf-8")),as_attachment=True,download_name="duplicate_finder_report."+action,mimetype="application/json" if action=="json" else "text/plain")
+        else:
+            p=request.get_json(silent=True) or {}
+            if action=="cancel":
+                return jsonify(d.cancel(job_id))
+            if action=="decision":
+                return jsonify(d.decide(job_id,p.get("id"),p.get("changes"),p.get("reviewed") is True))
+            if action=="batch":
+                return jsonify(d.batch_mark(job_id))
+            if action=="plan":
+                return jsonify(d.plan(job_id))
+            if action=="apply":
+                return jsonify(d.apply(job_id,p.get("token")))
+            if action=="copy-preview":
+                return jsonify(d.copy_preview(job_id,p.get("source"),p.get("target")))
+            if action=="copy-apply":
+                return jsonify(d.copy_apply(job_id,p.get("token")))
+        return _json_error("Unknown action",404)
+    except (ValueError,OSError,TypeError,KeyError,RuntimeError,MemoryError,Image.DecompressionBombWarning,Image.DecompressionBombError) as exc:
+        return _json_error(str(exc) or "Operation failed",409)
+
+
+@app.post("/api/duplicate-finder/history")
+def api_duplicate_history():
+    try:
+        p=request.get_json(silent=True) or {}
+        return jsonify(duplicate_finder.history(_duplicate_root(p.get("root"))))
+    except (ValueError,OSError,TypeError,KeyError) as exc:
+        return _json_error(str(exc),400)
+
+
+@app.post("/api/duplicate-finder/restore")
+def api_duplicate_restore():
+    try:
+        p=request.get_json(silent=True) or {}
+        images=p.get("images")
+        if images is not None and (not isinstance(images,list) or not all(isinstance(i,str) for i in images)):
+            raise ValueError("Invalid restore selection")
+        return jsonify(duplicate_finder.restore(_duplicate_root(p.get("root")),str(p.get("operation") or ""),images))
+    except (ValueError,OSError,TypeError,KeyError) as exc:
+        return _json_error(str(exc),409)
+
+
 @app.post("/api/dataset-health/target")
 def api_health_target():
     try:
