@@ -24,7 +24,7 @@ from services.registry import TOOL_REGISTRY
 from services import knowledge_base
 from services import normalizer
 from services import offline_tagger
-from services import dataset_health, duplicate_finder
+from services import dataset_health, duplicate_finder, image_culling
 from services import combine_datasets, group_renamer, merge_groups_tool
 from services import clip_token_check
 from services import pair_moves
@@ -249,6 +249,7 @@ WORKFLOW_GUIDE_META = [
     {"readme_title": "Dataset Tag Editor", "id": "tags", "icon": "tags", "title": "Dataset Tag Editor"},
     {"readme_title": "Dataset Health", "id": "health", "icon": "heart-pulse", "title": "Dataset Health"},
     {"readme_title": "Duplicate Finder", "id": "duplicates", "icon": "images", "title": "Duplicate Finder"},
+    {"readme_title": "Image Culling", "id": "culling", "icon": "list-check", "title": "Image Culling"},
     {"readme_title": "Caption Normalizer", "id": "normalize", "icon": "funnel", "title": "Caption Normalizer"},
     {"readme_title": "Auto Tag Assist", "id": "offline", "icon": "cpu", "title": "Auto Tag Assist"},
     {"readme_title": "CLIP Token Check", "id": "clip-tokens", "icon": "body-text", "title": "CLIP Token Check"},
@@ -3248,6 +3249,90 @@ def api_duplicate_restore():
             raise ValueError("Invalid restore selection")
         return jsonify(duplicate_finder.restore(_duplicate_root(p.get("root")),str(p.get("operation") or ""),images))
     except (ValueError,OSError,TypeError,KeyError) as exc:
+        return _json_error(str(exc),409)
+
+
+
+def _culling_root(raw):
+    if not isinstance(raw,str) or not raw.strip():
+        raise ValueError("Dataset folder is required")
+    root=duplicate_finder.root_path(readable_path(raw))
+    if not _is_allowed_path(root) or not _is_allowed_path(image_culling.q.quarantine_base(root,"culling")):
+        raise ValueError("Dataset or quarantine destination outside allowed roots")
+    return root
+
+
+@app.route("/api/image-culling/session",methods=["GET","POST"])
+def api_culling_session():
+    try:
+        if request.method=="GET":
+            return jsonify(image_culling.current())
+        p=request.get_json(silent=True) or {}
+        root=_culling_root(p.get("root"))
+        return jsonify(image_culling.start(root,image_culling.config(p.get("options",{})),p.get("reset") is True))
+    except (ValueError,OSError,TypeError,KeyError,RuntimeError) as exc:
+        return _json_error(str(exc),400)
+
+
+@app.post("/api/image-culling/saved")
+def api_culling_saved():
+    try:
+        return jsonify(image_culling.saved(_culling_root((request.get_json(silent=True) or {}).get("root"))))
+    except (ValueError,OSError,TypeError) as exc:
+        return _json_error(str(exc),400)
+
+
+@app.route("/api/image-culling/session/<job_id>/<action>",methods=["GET","POST"])
+def api_culling_action(job_id,action):
+    try:
+        d=image_culling
+        if request.method=="GET":
+            if action=="status":
+                since=request.args.get("since")
+                return jsonify(d.current(job_id,max(0,int(since)) if since is not None else None))
+            if action=="details":
+                return jsonify(d.details(job_id,request.args.get("path","")))
+            if action=="image":
+                obj,mime=d.preview(job_id,request.args.get("path",""),request.args.get("size","main"))
+                return send_file(obj,mimetype=mime,max_age=60)
+            if action in {"json","txt"}:
+                return send_file(BytesIO(d.report(job_id,action).encode("utf-8")),as_attachment=True,download_name="image_culling_report."+action,mimetype="application/json" if action=="json" else "text/plain")
+        else:
+            p=request.get_json(silent=True) or {}
+            if action=="decision":
+                return jsonify(d.decide(job_id,p.get("paths"),p.get("changes"),p.get("cursor")))
+            if action=="cursor":
+                return jsonify(d.cursor(job_id,p.get("path")))
+            if action=="undo":
+                return jsonify(d.undo(job_id))
+            if action=="cancel-analysis":
+                return jsonify(d.cancel_analysis(job_id))
+            if action=="plan":
+                return jsonify(d.plan(job_id,p.get("paths")))
+            if action=="apply":
+                return jsonify(d.apply(job_id,p.get("token")))
+        return _json_error("Unknown action",404)
+    except (ValueError,OSError,TypeError,KeyError,RuntimeError,MemoryError,Image.DecompressionBombWarning,Image.DecompressionBombError) as exc:
+        return _json_error(str(exc) or "Operation failed",409)
+
+
+@app.post("/api/image-culling/history")
+def api_culling_history():
+    try:
+        return jsonify(image_culling.history(_culling_root((request.get_json(silent=True) or {}).get("root"))))
+    except (ValueError,OSError,TypeError,KeyError) as exc:
+        return _json_error(str(exc),400)
+
+
+@app.post("/api/image-culling/restore")
+def api_culling_restore():
+    try:
+        p=request.get_json(silent=True) or {}
+        paths=p.get("paths")
+        if paths is not None and (not isinstance(paths,list) or not all(isinstance(x,str) for x in paths)):
+            raise ValueError("Invalid restore selection")
+        return jsonify(image_culling.restore(_culling_root(p.get("root")),str(p.get("operation") or ""),paths))
+    except (ValueError,OSError,TypeError,KeyError,RuntimeError) as exc:
         return _json_error(str(exc),409)
 
 

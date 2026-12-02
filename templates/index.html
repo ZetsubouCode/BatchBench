@@ -24,7 +24,7 @@
   </div>
   <nav class="bb-tool-menu" role="tablist" aria-label="BatchBench tools" aria-orientation="vertical">
     {% set groups = [
-      ('Workspace', [('home', 'Home', 'house', 'tab-home'), ('tags', 'Tag Editor', 'tags', 'tab-tags'), ('health', 'Dataset Health', 'heart-pulse', 'tab-health'), ('duplicates', 'Duplicate Finder', 'images', 'tab-duplicates')]),
+      ('Workspace', [('home', 'Home', 'house', 'tab-home'), ('tags', 'Tag Editor', 'tags', 'tab-tags'), ('health', 'Dataset Health', 'heart-pulse', 'tab-health'), ('duplicates', 'Duplicate Finder', 'images', 'tab-duplicates'), ('culling', 'Image Culling', 'list-check', 'tab-culling')]),
       ('Image preparation', [('webp', 'Image → PNG', 'images', 'tab-webp'), ('batch', 'Photo Adjust', 'sliders2', 'tab-batch'), ('blur_brush', 'Brush Blur', 'brush', 'tab-blur-brush'), ('color_brush', 'Color Brush', 'palette2', 'tab-color-brush'), ('palette_helper', 'Manga Palette Studio', 'palette', 'tab-palette-helper')]),
       ('Assembly', [('epub_extractor', 'EPUB Extractor', 'book', 'tab-epub-extractor'), ('webtoon', 'Webtoon Splitter', 'scissors', 'tab-webtoon'), ('merge', 'Image Stitcher', 'columns-gap', 'tab-merge'), ('rename', 'Flatten & Renumber', 'sort-numeric-down', 'tab-rename'), ('combine', 'Combine Datasets', 'collection', 'tab-combine')]),
       ('Tag tools', [('normalize', 'Caption Normalizer', 'funnel', 'tab-normalize'), ('offline_tagger', 'Auto Tag Assist', 'cpu', 'tab-offline-tagger'), ('clip_tokens', 'CLIP Token Check', 'body-text', 'tab-clip-tokens')]),
@@ -60,6 +60,9 @@
     </div>
     <div class="tab-pane fade {{ 'show active' if tab=='duplicates' }}" id="tab-duplicates">
       {% include "duplicate_finder.html" %}
+    </div>
+    <div class="tab-pane fade {{ 'show active' if tab=='culling' }}" id="tab-culling">
+      {% include "image_culling.html" %}
     </div>
     <div class="tab-pane fade {{ 'show active' if tab=='guide' }}" id="tab-guide">
       {% include "guide.html" %}
