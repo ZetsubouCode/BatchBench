@@ -339,3 +339,7 @@ Use a desktop master-detail workspace with independent collection/reader scrolli
 ### Assembly workspaces
 
 Image Stitcher joins pixels; Flatten & Renumber reorganizes files; Combine Datasets merges valid image-caption pairs. Use compact transformation examples, distinct sidebar sublabels, shared preview/action hierarchy, and collapsed technical controls. The first two tools require a current read-only plan before browser execution. Move and overwrite are explicit confirmed actions. Keep registry and pipeline identifiers unchanged.
+
+## Photo Adjust Studio
+
+Keep the image visible beside the independently scrolling Light/Color controls on desktop. Source folder defaults to the active workspace dataset on initial entry but does not silently switch a manually selected folder. A dedicated action reloads the active dataset. Use single, side-by-side or draggable split comparison, filmstrip marking, sample proofing, and a separate reviewed export dialog. Neutral defaults to engine v2; legacy presets explicitly display their engine. Preview never writes dataset files; export always writes copies and preserves captions when requested. Full-resolution detail is opt-in; normal interactive preview is reduced resolution.

@@ -1,818 +1,196 @@
 <style>
-  .bb-batch-workspace {
-    display: grid;
-    gap: 1rem;
-  }
-  .bb-batch-top {
-    display: grid;
-    grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
-    gap: 1rem;
-    align-items: start;
-  }
-  .bb-batch-panel {
-    border: 1px solid var(--bb-border);
-    border-radius: 8px;
-    background: rgba(11, 18, 32, .58);
-  }
-  .bb-batch-panel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    padding: .85rem 1rem;
-    border-bottom: 1px solid var(--bb-border);
-  }
-  .bb-batch-panel-body {
-    padding: 1rem;
-  }
-  .bb-batch-preview-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .75rem;
-  }
-  .bb-batch-preview-frame {
-    position: relative;
-    min-height: 340px;
-    border: 1px solid var(--bb-border);
-    border-radius: 8px;
-    background: var(--bb-input-bg);
-    overflow: hidden;
-  }
-  .bb-batch-preview-frame img {
-    width: 100%;
-    height: 100%;
-    max-height: 620px;
-    object-fit: contain;
-    display: block;
-  }
-  .bb-batch-preview-label {
-    position: absolute;
-    top: .65rem;
-    left: .65rem;
-    padding: .2rem .5rem;
-    border-radius: 999px;
-    background: rgba(11, 18, 32, .86);
-    border: 1px solid var(--bb-border);
-    color: var(--bb-text);
-    font-size: .78rem;
-    pointer-events: none;
-  }
-  .bb-batch-empty {
-    min-height: 340px;
-    display: grid;
-    place-items: center;
-    padding: 1rem;
-    color: var(--bb-muted);
-    text-align: center;
-  }
-  .bb-batch-controls {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .75rem;
-  }
-  .bb-batch-control {
-    border: 1px solid var(--bb-border);
-    border-radius: 8px;
-    padding: .85rem;
-    background: rgba(15, 23, 42, .55);
-  }
-  .bb-batch-control-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: .5rem;
-    align-items: center;
-    margin-bottom: .55rem;
-  }
-  .bb-batch-control-name {
-    font-weight: 600;
-    color: var(--bb-text);
-    min-width: 0;
-  }
-  .bb-batch-value {
-    width: 6.5rem;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-  .bb-batch-value .input-group-text {
-    background: var(--bb-input-bg);
-    color: var(--bb-muted);
-    border-color: var(--bb-input-bd);
-  }
-  .bb-batch-reset {
-    width: 2.25rem;
-    height: 2.25rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .bb-batch-range-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: .65rem;
-    align-items: center;
-    color: var(--bb-muted);
-    font-size: .78rem;
-  }
-  .bb-batch-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    align-items: center;
-    justify-content: space-between;
-  }
-  @media (max-width: 1199.98px) {
-    .bb-batch-top,
-    .bb-batch-controls {
-      grid-template-columns: 1fr;
-    }
-  }
-  @media (max-width: 767.98px) {
-    .bb-batch-top{display:contents}
-    .bb-batch-top > .bb-batch-panel:first-child{order:3}
-    .bb-batch-top > .bb-batch-panel:last-child{order:1}
-    .bb-batch-workspace > .bb-batch-panel{order:2}
-    .bb-batch-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .bb-batch-preview-frame,
-    .bb-batch-empty { min-height:170px; }
-    .bb-batch-preview-frame img{max-height:240px;}
-    .bb-batch-control-top {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .bb-batch-reset {
-      grid-column: 2;
-    }
-  }
+.pa-studio{--pa-panel:var(--bb-card);display:grid;gap:12px}
+.pa-head,.pa-source,.pa-tools,.pa-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pa-head h4{margin:0;font-size:1.15rem}.pa-head .pa-spacer,.pa-spacer{flex:1}
+.pa-source{background:var(--pa-panel);border-radius:8px;padding:10px 12px}
+.pa-source .input-group{flex:1;min-width:240px}
+.pa-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:stretch}
+.pa-view,.pa-adjust{min-width:0;background:var(--pa-panel);border:1px solid var(--bb-border);border-radius:8px}
+.pa-view{display:flex;flex-direction:column;overflow:hidden}
+.pa-tools{padding:8px 10px;border-bottom:1px solid var(--bb-border)}
+.pa-tools .btn,.pa-head .btn{white-space:nowrap}
+.pa-stage{position:relative;height:clamp(320px,calc(100vh - 320px),720px);min-height:320px;background:#10151e;overflow:hidden;touch-action:none;user-select:none}
+.pa-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.pa-layer img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center;user-select:none}
+.pa-stage[data-mode="single"] .pa-original{display:none}
+.pa-stage[data-mode="original"] .pa-adjusted{display:none}
+.pa-stage[data-mode="side"] .pa-original{right:50%;border-right:1px solid var(--bb-border)}
+.pa-stage[data-mode="side"] .pa-adjusted{left:50%}
+.pa-stage[data-mode="split"] .pa-adjusted{clip-path:inset(0 0 0 var(--pa-split,50%))}
+.pa-label{position:absolute;top:10px;left:10px;background:#10151edb;color:#fff;padding:3px 7px;border-radius:4px;font-size:.75rem;z-index:2;pointer-events:none}
+.pa-adjusted .pa-label{left:auto;right:10px}
+.pa-split{display:none;position:absolute;top:0;bottom:0;left:var(--pa-split,50%);width:26px;transform:translateX(-50%);cursor:ew-resize;z-index:3;touch-action:none;background:none;border:0;padding:0}
+.pa-stage[data-mode="split"] .pa-split{display:block}
+.pa-split:before{content:"";position:absolute;top:0;bottom:0;left:12px;width:2px;background:white;box-shadow:0 0 5px #000}
+.pa-split span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#111827;border:1px solid white;border-radius:50%;padding:4px;color:white}
+.pa-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;z-index:4;color:var(--bb-muted);background:#10151e}
+.pa-empty i{font-size:2rem;opacity:.65}
+.pa-image-meta{padding:8px 10px;display:flex;align-items:center;gap:8px;min-width:0}
+.pa-image-meta #pa-image-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.pa-film{display:flex;gap:6px;padding:0 10px 10px;overflow-x:auto;min-height:77px;align-items:center}
+.pa-thumb{position:relative;flex:0 0 62px;width:62px;height:62px;border:1px solid var(--bb-border);border-radius:5px;padding:2px;background:var(--bb-input-bg);overflow:hidden}
+.pa-thumb img{width:100%;height:100%;object-fit:contain}
+.pa-thumb.active{border:2px solid var(--bb-primary)}
+.pa-thumb.marked:after{content:"✓";position:absolute;right:2px;top:2px;background:var(--bb-primary);color:white;border-radius:3px;padding:0 4px;font-size:.75rem}
+.pa-adjust{display:flex;flex-direction:column;max-height:calc(clamp(320px,calc(100vh - 320px),720px) + 130px)}
+.pa-adjust-head{padding:12px 14px;display:grid;gap:8px;border-bottom:1px solid var(--bb-border)}
+.pa-adjust-scroll{overflow:auto;padding:10px 15px;flex:1;min-height:0}
+.pa-group{margin-bottom:14px}.pa-group h6{font-size:.85rem;color:var(--bb-muted);font-weight:600;margin:8px 0 12px}
+.pa-control{margin-bottom:13px}.pa-control-head{display:flex;align-items:center;gap:7px}
+.pa-control-head label{font-size:.85rem;flex:1;cursor:help}.pa-control-head .bi{color:var(--bb-muted)}
+.pa-control input[type=number]{width:65px;text-align:right;font-variant-numeric:tabular-nums;padding:2px 5px;background:transparent;border:1px solid transparent}
+.pa-control input[type=number]:hover,.pa-control input[type=number]:focus{border-color:var(--bb-input-bd);background:var(--bb-input-bg)}
+.pa-control.changed label,.pa-control.changed input[type=number]{color:var(--bb-link)}
+.pa-control .btn{padding:2px 5px}.pa-control .btn:disabled{opacity:.25}
+.pa-range{position:relative;margin-top:3px}
+.pa-range:before{content:"";position:absolute;left:50%;top:7px;height:12px;border-left:1px solid var(--bb-muted);pointer-events:none}
+.pa-range.one-sided:before{left:5px}
+.pa-range input{display:block;width:100%;margin:0;height:24px;position:relative;accent-color:var(--bb-primary)}
+.pa-range input::-webkit-slider-runnable-track{background:var(--pa-track,#394760);height:4px;border-radius:4px}
+.pa-range input::-webkit-slider-thumb{margin-top:-6px;width:16px;height:16px}
+.pa-range input::-moz-range-track{background:var(--pa-track,#394760);height:4px;border-radius:4px}
+.pa-range.warm{--pa-track:linear-gradient(90deg,#507fc1,#394760 50%,#cda16b)}
+.pa-range.tint{--pa-track:linear-gradient(90deg,#52976e,#394760 50%,#b46eac)}
+.pa-preset-actions{padding:10px 14px;border-top:1px solid var(--bb-border)}
+.pa-proof-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pa-proof-card{background:var(--bb-input-bg);border-radius:6px;overflow:hidden;padding:6px;min-width:0}
+.pa-proof-card img{width:100%;height:180px;object-fit:contain}
+.pa-proof-card .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-job{padding:12px;border:1px solid var(--bb-border);border-radius:8px;background:var(--pa-panel)}
+.pa-job pre{max-height:150px;overflow:auto;white-space:pre-wrap;font-size:.78rem;margin:8px 0 0}
+.pa-studio .modal-content{background:var(--bb-card);color:var(--bb-text)}
+.pa-studio .modal-header,.pa-studio .modal-footer{border-color:var(--bb-border)}
+@media(max-width:1050px){.pa-layout{grid-template-columns:minmax(0,1fr) 280px}}
+@media(max-width:780px){.pa-layout{grid-template-columns:1fr}.pa-adjust{max-height:none}.pa-stage{height:45vh;min-height:240px}.pa-proof-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pa-source .input-group{min-width:100%}.pa-adjust-scroll{overflow:visible}}
 </style>
-
-<div class="card p-4">
-  <form method="post" data-tool-label="Photo Adjust">
-    <input type="hidden" name="tool" value="batch">
-
-    {# Preset library for JS: preset_name -> params #}
-    <script id="bb-batch-presets" type="application/json">{{ presets|tojson }}</script>
-
-    <div class="bb-batch-workspace">
-      <div class="bb-batch-top">
-        <div class="bb-batch-panel">
-          <div class="bb-batch-panel-header">
-            <h5 class="m-0">Photo Adjust</h5>
-            <span class="small text-muted">Non-destructive output</span>
-          </div>
-          <div class="bb-batch-panel-body">
-            <div class="vstack gap-3">
-              <div id="bb-batch-source-row">
-                <label class="form-label" for="src_batch">Source Folder</label>
-                <div class="input-group">
-                  <input id="src_batch" name="src_batch" type="text" class="form-control"
-                         placeholder="{{ work_dir }}" data-path-role="source"
-                         data-bs-toggle="tooltip" data-bs-title="Images to process. Empty uses WORK_DIR.">
-                  <button class="btn btn-outline-light" type="button" id="btn-src-workdir"
-                          data-bs-toggle="tooltip" data-bs-title="Use WORK_DIR"><i class="bi bi-house-door" aria-hidden="true"></i></button>
-                  <button class="btn btn-outline-light btn-browse" type="button" data-target="src_batch"
-                          data-bs-toggle="tooltip" data-bs-title="Browse folders"><i class="bi bi-folder2-open" aria-hidden="true"></i></button>
-                </div>
-              </div>
-
-              <div id="bb-batch-output-row">
-                <label class="form-label" for="dst_batch">Output Folder</label>
-                <div class="input-group">
-                  <input id="dst_batch" name="dst_batch" type="text" class="form-control"
-                         placeholder="Auto: Source\\_batch_adjust_out"
-                         data-bs-toggle="tooltip" data-bs-title="Processed images are saved here. Empty creates a new folder under Source.">
-                  <button class="btn btn-outline-light btn-browse" type="button" data-target="dst_batch"
-                          data-bs-toggle="tooltip" data-bs-title="Browse folders"><i class="bi bi-folder2-open" aria-hidden="true"></i></button>
-                </div>
-              </div>
-
-              <div id="bb-batch-preset-row">
-                <label class="form-label" for="preset_batch">Preset</label>
-                <div class="input-group">
-                  <select class="form-select" id="preset_batch" name="preset"
-                          data-bs-toggle="tooltip" data-bs-title="Choose a starting look">
-                    {% for name in preset_names %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
-                  </select>
-                  <button class="btn btn-outline-light" type="button" id="btn-load-preset"
-                          data-bs-toggle="tooltip" data-bs-title="Apply preset values to controls"><i class="bi bi-magic" aria-hidden="true"></i></button>
-                </div>
-              </div>
-
-              <div class="row g-2">
-                <div class="col-sm-6">
-                  <label class="form-label" for="suffix_batch">Suffix</label>
-                  <input id="suffix_batch" class="form-control" name="suffix" value="_adj"
-                         data-bs-toggle="tooltip" data-bs-title="Added to output filenames">
-                </div>
-                <div class="col-sm-6">
-                  <label class="form-label" for="output_format_batch">Format</label>
-                  <select id="output_format_batch" class="form-select" name="output_format"
-                          data-bs-toggle="tooltip" data-bs-title="Same keeps each original extension">
-                    <option value="same" selected>Same</option>
-                    <option value="jpg">JPG</option>
-                    <option value="png">PNG</option>
-                    <option value="webp">WebP</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="row g-2 align-items-end">
-                <div class="col-sm-6">
-                  <label class="form-label" for="limit_batch">Max files</label>
-                  <input id="limit_batch" class="form-control" type="number" name="limit" value="0" min="0"
-                         data-bs-toggle="tooltip" data-bs-title="0 processes every matching image">
-                </div>
-                <div class="col-sm-6">
-                  <div class="form-check form-switch mb-2">
-                    <input class="form-check-input" type="checkbox" id="recursive_batch" name="recursive" checked>
-                    <label class="form-check-label" for="recursive_batch">Include subfolders</label>
-                  </div>
-                  <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" id="batch_auto_preview" checked>
-                    <label class="form-check-label" for="batch_auto_preview">Live preview</label>
-                  </div>
-                </div>
-              </div>
-
-              <div class="bb-batch-actions pt-2">
-                <button class="btn btn-primary" type="submit"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>Process</button>
-                <div class="d-flex flex-wrap gap-2">
-                  <button class="btn btn-outline-light" type="button" id="btn-reset-zero"
-                          data-bs-toggle="tooltip" data-bs-title="Set every adjustment to neutral"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset</button>
-                  <button class="btn btn-outline-light" type="button" id="btn-preview-load-images"
-                          data-bs-toggle="tooltip" data-bs-title="Refresh the preview image list"><i class="bi bi-images me-1" aria-hidden="true"></i>Images</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="bb-batch-panel">
-          <div class="bb-batch-panel-header">
-            <div>
-              <h5 class="m-0">Preview</h5>
-              <div class="small text-muted" id="batch-preview-status">Select Source + image, then move sliders.</div>
-            </div>
-            <button class="btn btn-sm btn-outline-light" type="button" id="btn-preview-refresh"
-                    data-bs-toggle="tooltip" data-bs-title="Render preview now"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>
-          </div>
-          <div class="bb-batch-panel-body">
-            <div class="row g-2 mb-3">
-              <div class="col-lg-9">
-                <label class="form-label" for="preview_image_batch">Preview Image</label>
-                <select class="form-select" id="preview_image_batch"
-                        data-bs-toggle="tooltip" data-bs-title="Pick one source image for before/after preview">
-                  <option value="">No image selected</option>
-                </select>
-              </div>
-              <div class="col-lg-3">
-                <label class="form-label" for="preview_max_side_batch">Preview size</label>
-                <select id="preview_max_side_batch" class="form-select"
-                        data-bs-toggle="tooltip" data-bs-title="Larger previews are more detailed but slower">
-                  <option value="512">Fast</option>
-                  <option value="960" selected>Balanced</option>
-                  <option value="1536">Detailed</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="bb-batch-preview-grid">
-              <div class="bb-batch-preview-frame">
-                <span class="bb-batch-preview-label">Original</span>
-                <div id="batch-preview-original-empty" class="bb-batch-empty">No image loaded.</div>
-                <img id="batch-preview-original" class="d-none" alt="Original preview">
-              </div>
-              <div class="bb-batch-preview-frame">
-                <span class="bb-batch-preview-label">Adjusted</span>
-                <div id="batch-preview-empty" class="bb-batch-empty">No image loaded.</div>
-                <img id="batch-preview-image" class="d-none" alt="Adjusted preview">
-              </div>
-            </div>
-            <div class="small text-muted mt-2" id="batch-preview-meta"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="bb-batch-panel">
-        <div class="bb-batch-panel-header">
-          <div>
-            <h5 class="m-0">Adjustments</h5>
-            <div class="small text-muted">Exposure uses EV. Other controls use -100 to +100 for easier fine-tuning.</div>
-          </div>
-          <button class="btn btn-sm btn-outline-light" type="button" id="btn-warmth-demo"
-                  data-bs-toggle="tooltip" data-bs-title="Set warmth to a visible midpoint"><i class="bi bi-thermometer-sun me-1" aria-hidden="true"></i>Warm +35</button>
-        </div>
-        <div class="bb-batch-panel-body">
-          <div class="bb-batch-controls">
-            {% set sliders = [
-              ("exposure_ev", "Exposure", -4, 4, 0.01, "EV", 1),
-              ("brightness", "Brightness", -100, 100, 1, "%", 100),
-              ("contrast", "Contrast", -100, 100, 1, "%", 100),
-              ("highlights", "Highlights", -100, 100, 1, "%", 100),
-              ("shadows", "Shadows", -100, 100, 1, "%", 100),
-              ("saturation", "Saturation", -100, 100, 1, "%", 100),
-              ("warmth", "Warmth", -100, 100, 1, "%", 100),
-              ("tint", "Tint", -100, 100, 1, "%", 100),
-              ("sharpness", "Sharpness", -100, 100, 1, "%", 100),
-              ("vignette", "Vignette", 0, 100, 1, "%", 100)
-            ] %}
-
-            {% for key, label, lo, hi, step, unit, scale in sliders %}
-            <div class="bb-batch-control">
-              <input type="hidden" id="val_{{ key }}" name="{{ key }}" value="">
-              <div class="bb-batch-control-top">
-                <label class="bb-batch-control-name" for="rng_{{ key }}">{{ label }}</label>
-                <div class="input-group input-group-sm bb-batch-value">
-                  <input type="number" class="form-control" id="num_{{ key }}"
-                         min="{{ lo }}" max="{{ hi }}" step="{{ step }}" value="0"
-                         data-scale="{{ scale }}" data-unit="{{ unit }}" data-no-persist="1">
-                  <span class="input-group-text">{{ unit }}</span>
-                </div>
-                <button class="btn btn-sm btn-outline-light bb-batch-reset" type="button"
-                        data-reset-key="{{ key }}" data-bs-toggle="tooltip" data-bs-title="Reset {{ label }}">
-                  <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-                </button>
-              </div>
-              <div class="bb-batch-range-row">
-                <span>{{ lo }}</span>
-                <input type="range" class="form-range" id="rng_{{ key }}"
-                       min="{{ lo }}" max="{{ hi }}" step="{{ step }}" value="0"
-                       data-scale="{{ scale }}" data-unit="{{ unit }}">
-                <span>{{ hi }}</span>
-              </div>
-            </div>
-            {% endfor %}
-          </div>
-        </div>
-      </div>
+<div class="pa-studio" id="pa-studio" data-work-dir="{{ work_dir }}">
+  <header class="pa-head">
+    <i class="bi bi-sliders2 text-info" aria-hidden="true"></i><h4>Photo Adjust</h4>
+    <span class="small text-muted"><i class="bi bi-shield-check me-1"></i>Originals protected</span>
+    <span class="pa-spacer"></span>
+    <button type="button" class="btn btn-sm btn-outline-light" id="pa-proof" disabled><i class="bi bi-grid-3x3-gap me-1"></i>Batch proofing</button>
+    <button type="button" class="btn btn-primary" id="pa-export" disabled><i class="bi bi-box-arrow-up-right me-1"></i>Export batch</button>
+  </header>
+  <div class="pa-source">
+    <label class="small fw-semibold" for="src_batch">Source folder</label>
+    <div class="input-group input-group-sm">
+      <input type="text" class="form-control" id="src_batch" data-path-role="source" placeholder="Choose image folder">
+      <button type="button" class="btn btn-outline-light btn-browse" data-target="src_batch" title="Browse source" aria-label="Browse source"><i class="bi bi-folder2-open"></i></button>
+      <button type="button" class="btn btn-outline-light" id="pa-project" title="Use active dataset folder" aria-label="Use active dataset folder"><i class="bi bi-database"></i></button>
+      <button type="button" class="btn btn-outline-light" id="pa-load" title="Reload images" aria-label="Reload images"><i class="bi bi-arrow-repeat"></i></button>
     </div>
-  </form>
+    <div class="form-check form-switch mb-0"><input type="checkbox" id="recursive_batch" class="form-check-input" checked><label for="recursive_batch" class="form-check-label small">Subfolders</label></div>
+    <span class="small text-muted" id="pa-count">No source loaded</span>
+  </div>
+  <div class="pa-layout">
+    <section class="pa-view" aria-label="Image preview">
+      <div class="pa-tools">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Comparison mode">
+          <button type="button" class="btn btn-outline-light active" data-pa-mode="single" title="Adjusted image" aria-label="Adjusted image" aria-pressed="true"><i class="bi bi-image"></i></button>
+          <button type="button" class="btn btn-outline-light" data-pa-mode="side" title="Side by side" aria-label="Side by side" aria-pressed="false"><i class="bi bi-layout-split"></i></button>
+          <button type="button" class="btn btn-outline-light" data-pa-mode="split" title="Split compare" aria-label="Split compare" aria-pressed="false"><i class="bi bi-distribute-horizontal"></i></button>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-light" id="pa-original-toggle" title="Toggle original (O)" aria-pressed="false"><i class="bi bi-eye me-1"></i>Original</button>
+        <span class="pa-spacer"></span>
+        <button type="button" class="btn btn-sm btn-outline-light" id="pa-zoom-out" aria-label="Zoom out"><i class="bi bi-dash-lg"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-light" id="pa-fit" title="Fit image">Fit</button>
+        <button type="button" class="btn btn-sm btn-outline-light" id="pa-zoom-in" aria-label="Zoom in"><i class="bi bi-plus-lg"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-light" id="pa-detail" title="Render at original resolution" aria-pressed="false"><i class="bi bi-search me-1"></i>Detail</button>
+      </div>
+      <div class="pa-stage" id="pa-stage" data-mode="single">
+        <div class="pa-layer pa-original"><img id="pa-original" alt="Original image" draggable="false"><span class="pa-label">Original</span></div>
+        <div class="pa-layer pa-adjusted"><img id="pa-adjusted" alt="Adjusted image" draggable="false"><span class="pa-label">Adjusted</span></div>
+        <button type="button" class="pa-split" id="pa-split" role="slider" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span><i class="bi bi-arrows"></i></span></button>
+        <div class="pa-empty" id="pa-empty"><i class="bi bi-images"></i><strong class="mt-2">Choose a source folder</strong><span class="small">Load images to start editing.</span></div>
+      </div>
+      <div class="pa-image-meta">
+        <span id="pa-image-name" class="small text-muted">No image</span>
+        <button type="button" class="btn btn-sm btn-outline-light" id="pa-mark" title="Mark current image for selected export" aria-pressed="false"><i class="bi bi-check-square"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-light" id="pa-prev" aria-label="Previous image"><i class="bi bi-chevron-left"></i></button>
+        <span class="small text-muted text-nowrap" id="pa-index">0 / 0</span>
+        <button type="button" class="btn btn-sm btn-outline-light" id="pa-next" aria-label="Next image"><i class="bi bi-chevron-right"></i></button>
+      </div>
+      <div class="pa-film" id="pa-film" aria-label="Image filmstrip"></div>
+      <div class="pa-footer px-3 pb-2 small text-muted"><span id="pa-status" role="status">Ready to load images</span><span class="pa-spacer"></span><span id="pa-marks"></span></div>
+    </section>
+    <aside class="pa-adjust" aria-label="Adjustments">
+      <div class="pa-adjust-head">
+        <div class="d-flex align-items-center gap-2"><h6 class="mb-0 flex-grow-1">Adjustments</h6>
+          <button type="button" id="pa-undo" class="btn btn-sm btn-outline-light" title="Undo (Ctrl+Z)" aria-label="Undo"><i class="bi bi-arrow-counterclockwise"></i></button>
+          <button type="button" id="pa-redo" class="btn btn-sm btn-outline-light" title="Redo (Ctrl+Y)" aria-label="Redo"><i class="bi bi-arrow-clockwise"></i></button>
+          <button type="button" id="pa-reset" class="btn btn-sm btn-outline-light" title="Reset all adjustments" aria-label="Reset all adjustments"><i class="bi bi-arrow-repeat"></i></button>
+        </div>
+        <label for="pa-preset" class="visually-hidden">Preset</label>
+        <select id="pa-preset" class="form-select form-select-sm"><option value="neutral">Neutral</option></select>
+        <div class="d-flex align-items-center justify-content-between gap-2"><span class="small text-muted" id="pa-engine">Engine v2</span><button type="button" class="btn btn-sm btn-outline-light" id="pa-upgrade" hidden title="Switch to improved engine; appearance may change">Use v2</button></div>
+      </div>
+      <div class="pa-adjust-scroll">
+        {% set groups = [
+          ("Light", [("brightness","Brightness","sun","Midtone brightness"),("exposure_ev","Exposure","brightness-high","Linear-light exposure in v2; internal EV"),("contrast","Contrast","circle-half","Tonal separation"),("highlights","Highlights","sun-fill","Bright areas"),("shadows","Shadows","moon","Dark areas"),("vignette","Vignette","circle-square","Darken the image edges")]),
+          ("Color", [("saturation","Saturation","eyedropper","Color intensity"),("warmth","Warmth","thermometer-half","Cool to warm"),("tint","Tint","droplet","Green to magenta in v2"),("sharpness","Sharpness","diamond","Detail and edge definition")])
+        ] %}
+        {% for group, items in groups %}
+        <section class="pa-group"><h6>{{ group }}</h6>
+          {% for key,label,icon,help in items %}
+          <div class="pa-control" data-pa-key="{{ key }}">
+            <div class="pa-control-head"><i class="bi bi-{{ icon }}" aria-hidden="true"></i>
+              <label for="pa-range-{{ key }}" title="{{ help }}">{{ label }}</label>
+              <input class="form-control form-control-sm" type="number" id="pa-num-{{ key }}" aria-label="{{ label }} value" min="{{ 0 if key=='vignette' else -100 }}" max="100" step="{{ 0.25 if key=='exposure_ev' else 1 }}" value="0">
+              <button type="button" class="btn btn-sm btn-outline-light pa-reset-one" aria-label="Reset {{ label }}" title="Reset {{ label }}"><i class="bi bi-arrow-counterclockwise"></i></button>
+            </div>
+            <div class="pa-range {{ 'one-sided' if key=='vignette' else '' }} {{ 'warm' if key=='warmth' else ('tint' if key=='tint' else '') }}">
+              <input class="form-range" type="range" id="pa-range-{{ key }}" min="{{ 0 if key=='vignette' else -100 }}" max="100" step="{{ 0.25 if key=='exposure_ev' else 1 }}" value="0" title="{{ help }}">
+            </div>
+          </div>
+          {% endfor %}
+        </section>
+        {% endfor %}
+      </div>
+      <div class="pa-preset-actions">
+        <details><summary class="small fw-semibold"><i class="bi bi-bookmark me-1"></i>Manage presets</summary>
+          <label class="visually-hidden" for="pa-preset-name">Preset name</label>
+          <input id="pa-preset-name" class="form-control form-control-sm mt-2" maxlength="80" placeholder="Preset name">
+          <div class="d-flex flex-wrap gap-1 mt-2">
+            <button type="button" class="btn btn-sm btn-primary" id="pa-save-preset">Save as</button>
+            <button type="button" class="btn btn-sm btn-outline-light" id="pa-update-preset">Update</button>
+            <button type="button" class="btn btn-sm btn-outline-light" id="pa-rename-preset">Rename</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="pa-delete-preset">Delete</button>
+            <button type="button" class="btn btn-sm btn-outline-light" id="pa-import-preset">Import</button>
+            <button type="button" class="btn btn-sm btn-outline-light" id="pa-download-preset">Export JSON</button>
+            <input type="file" id="pa-import-file" accept=".json,application/json" hidden>
+          </div>
+          <span class="small text-muted" id="pa-preset-status" role="status"></span>
+        </details>
+      </div>
+    </aside>
+  </div>
+  <section class="pa-job" id="pa-job" hidden aria-label="Export progress">
+    <div class="d-flex align-items-center gap-2"><strong>Batch export</strong><span class="small text-muted flex-grow-1" id="pa-job-status" role="status"></span><button type="button" id="pa-cancel" class="btn btn-sm btn-outline-warning">Cancel after current file</button></div>
+    <progress class="w-100 mt-2" id="pa-progress" value="0" max="1"></progress>
+    <div class="small text-muted" id="pa-job-output"></div><pre id="pa-job-errors" hidden></pre>
+  </section>
+  <div class="modal fade" id="pa-proof-modal" tabindex="-1" aria-labelledby="pa-proof-title"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="pa-proof-title">Batch proofing</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body"><div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <button type="button" class="btn btn-sm btn-outline-light" id="pa-proof-auto">Evenly spaced samples</button><button type="button" class="btn btn-sm btn-outline-light" id="pa-proof-marked">Use marked images</button>
+      <span class="small text-muted" id="pa-proof-status" role="status"></span></div><div id="pa-proof-grid" class="pa-proof-grid"></div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Back to editing</button></div>
+  </div></div></div>
+  <div class="modal fade" id="pa-export-modal" tabindex="-1" aria-labelledby="pa-export-title"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="pa-export-title">Export adjusted images</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <label for="dst_batch" class="form-label">Output folder</label><div class="input-group mb-3"><input id="dst_batch" class="form-control" data-path-role="output" placeholder="Automatic: new _batch_adjust_out folder"><button type="button" class="btn btn-outline-light btn-browse" data-target="dst_batch" title="Browse output" aria-label="Browse output"><i class="bi bi-folder2-open"></i></button></div>
+      <div class="row g-3">
+        <div class="col-md-4"><label for="pa-scope" class="form-label">Images</label><select id="pa-scope" class="form-select"><option value="all">All images</option><option value="current">Current image</option><option value="marked">Marked images</option></select></div>
+        <div class="col-md-4"><label for="pa-format" class="form-label">Format</label><select id="pa-format" class="form-select"><option value="same">Same as source</option><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
+        <div class="col-md-4"><label for="pa-suffix" class="form-label">Filename suffix</label><input id="pa-suffix" class="form-control" value="_adj" maxlength="64"></div>
+      </div>
+      <div class="form-check mt-3"><input type="checkbox" id="pa-copy-caption" class="form-check-input" checked><label for="pa-copy-caption" class="form-check-label">Copy matching captions with adjusted filenames</label></div>
+      <details class="mt-3"><summary class="small">Advanced</summary><label for="pa-limit" class="form-label mt-2">Max files (0 = all)</label><input id="pa-limit" type="number" min="0" value="0" class="form-control"></details>
+      <div class="small text-muted mt-3"><i class="bi bi-shield-check me-1"></i>Original images and captions remain unchanged. Existing output names are never overwritten.</div>
+      <div id="pa-plan" class="small mt-3" role="status">Review the output before starting.</div>
+    </div>
+    <div class="modal-footer"><button type="button" id="pa-review" class="btn btn-outline-light">Review export</button><button type="button" id="pa-confirm-export" class="btn btn-primary" disabled>Start export</button></div>
+  </div></div></div>
 </div>
-
-<script>
-(() => {
-  const batchTop = document.querySelector('.bb-batch-top');
-  const batchMainFields = batchTop?.querySelector('.bb-batch-panel:first-child .vstack');
-  const batchPreviewBody = batchTop?.querySelector('.bb-batch-panel:last-child .bb-batch-panel-body');
-  const batchSourceRow = document.getElementById('bb-batch-source-row');
-  const batchPresetRow = document.getElementById('bb-batch-preset-row');
-  const batchOutputRow = document.getElementById('bb-batch-output-row');
-  const arrangeBatchMobile = () => {
-    if (!batchMainFields || !batchPreviewBody || !batchSourceRow || !batchPresetRow) return;
-    if (window.matchMedia('(max-width:767.98px)').matches) {
-      batchPreviewBody.prepend(batchPresetRow);
-      batchPreviewBody.prepend(batchSourceRow);
-    } else {
-      batchMainFields.insertBefore(batchSourceRow, batchOutputRow);
-      batchMainFields.insertBefore(batchPresetRow, batchOutputRow.nextElementSibling);
-    }
-  };
-  arrangeBatchMobile();
-  window.addEventListener('resize', arrangeBatchMobile);
-  const presetEl = document.getElementById('preset_batch');
-  const srcEl = document.getElementById('src_batch');
-  const recursiveEl = document.getElementById('recursive_batch');
-  const autoPreviewEl = document.getElementById('batch_auto_preview');
-  const btnWorkdir = document.getElementById('btn-src-workdir');
-  const btnLoad = document.getElementById('btn-load-preset');
-  const btnReset = document.getElementById('btn-reset-zero');
-  const btnWarmthDemo = document.getElementById('btn-warmth-demo');
-  const btnPreviewLoadImages = document.getElementById('btn-preview-load-images');
-  const btnPreviewRefresh = document.getElementById('btn-preview-refresh');
-  const previewSelectEl = document.getElementById('preview_image_batch');
-  const previewMaxSideEl = document.getElementById('preview_max_side_batch');
-  const previewStatusEl = document.getElementById('batch-preview-status');
-  const previewMetaEl = document.getElementById('batch-preview-meta');
-  const previewEmptyEl = document.getElementById('batch-preview-empty');
-  const previewOriginalEmptyEl = document.getElementById('batch-preview-original-empty');
-  const previewImgEl = document.getElementById('batch-preview-image');
-  const previewOriginalEl = document.getElementById('batch-preview-original');
-  const presetDataEl = document.getElementById('bb-batch-presets');
-  const defaultWorkDir = {{ work_dir|tojson }};
-
-  let presets = {};
-  try { presets = JSON.parse(presetDataEl?.textContent || '{}') || {}; } catch(e) { presets = {}; }
-
-  const keys = [
-    'exposure_ev','brightness','contrast','highlights','shadows',
-    'saturation','warmth','tint','sharpness','vignette'
-  ];
-
-  const ranges = {
-    exposure_ev: [-4, 4, 1],
-    vignette: [0, 100, 100],
-  };
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const decimalsFor = (key) => key === 'exposure_ev' ? 2 : 0;
-  const normalizeValue = (key, displayValue) => {
-    const scale = (ranges[key] || [-100, 100, 100])[2];
-    return Number(displayValue) / scale;
-  };
-  const displayValue = (key, normalizedValue) => {
-    const [lo, hi, scale] = ranges[key] || [-100, 100, 100];
-    const raw = Number(normalizedValue || 0) * scale;
-    return clamp(raw, lo, hi);
-  };
-  const formatNumber = (value, decimals) => {
-    const fixed = Number(value || 0).toFixed(decimals);
-    return fixed.replace(/\.?0+$/, '');
-  };
-
-  const batchPane = srcEl?.closest('.tab-pane');
-  const isBatchActive = () => !batchPane || batchPane.classList.contains('active');
-  let listTimer = null;
-  let listAbort = null;
-  let listSeq = 0;
-  let loadedListKey = null;
-  let listDirty = true;
-  let previewTimer = null;
-  let previewSeq = 0;
-  let previewAbort = null;
-  let adjustedUrl = '';
-  let originalUrl = '';
-
-  function setPair(key, normalizedVal, schedule = true){
-    const rng = document.getElementById('rng_' + key);
-    const num = document.getElementById('num_' + key);
-    const hidden = document.getElementById('val_' + key);
-    if(!rng || !num || !hidden) return;
-
-    const [lo, hi] = ranges[key] || [-100, 100];
-    const shown = displayValue(key, normalizedVal);
-    const clampedShown = clamp(shown, lo, hi);
-    const normalized = normalizeValue(key, clampedShown);
-    const displayText = formatNumber(clampedShown, decimalsFor(key));
-    const normalizedText = key === 'exposure_ev' ? formatNumber(normalized, 2) : formatNumber(normalized, 4);
-
-    rng.value = displayText;
-    num.value = displayText;
-    hidden.value = normalizedText || '0';
-    if(schedule) schedulePreview();
-  }
-
-  function setPairFromDisplay(key, displayVal, schedule = true){
-    const [lo, hi] = ranges[key] || [-100, 100];
-    const raw = Number(displayVal);
-    const shown = clamp(Number.isFinite(raw) ? raw : 0, lo, hi);
-    setPair(key, normalizeValue(key, shown), schedule);
-  }
-
-  function setPreviewStatus(msg){
-    if(previewStatusEl) previewStatusEl.textContent = msg || '';
-  }
-
-  function setPreviewMeta(msg){
-    if(previewMetaEl) previewMetaEl.textContent = msg || '';
-  }
-
-  function revokeUrl(url){
-    if(url) URL.revokeObjectURL(url);
-  }
-
-  function clearPreviewUrls(){
-    revokeUrl(adjustedUrl);
-    revokeUrl(originalUrl);
-    adjustedUrl = '';
-    originalUrl = '';
-  }
-
-  function hideImage(imgEl, emptyEl, msg){
-    if(imgEl){
-      imgEl.classList.add('d-none');
-      imgEl.removeAttribute('src');
-    }
-    if(emptyEl){
-      emptyEl.classList.remove('d-none');
-      if(msg) emptyEl.textContent = msg;
-    }
-  }
-
-  function setPreviewEmpty(msg){
-    clearPreviewUrls();
-    hideImage(previewImgEl, previewEmptyEl, msg || 'No image loaded.');
-    hideImage(previewOriginalEl, previewOriginalEmptyEl, msg || 'No image loaded.');
-  }
-
-  function showBlobImage(imgEl, emptyEl, url){
-    if(imgEl){
-      imgEl.src = url;
-      imgEl.classList.remove('d-none');
-    }
-    if(emptyEl){
-      emptyEl.classList.add('d-none');
-    }
-  }
-
-  function loadPreset(name, schedule = true){
-    const cfg = presets?.[name] || {};
-    keys.forEach(k => setPair(k, (k in cfg) ? cfg[k] : 0, false));
-    if(schedule) schedulePreview(80);
-  }
-
-  function resetZero(){
-    keys.forEach(k => setPair(k, 0, false));
-    schedulePreview(80);
-  }
-
-  function getFolderForPreview(){
-    const raw = String(srcEl?.value || '').trim();
-    return raw || defaultWorkDir;
-  }
-
-  function getPreviewCfg(){
-    const cfg = {};
-    keys.forEach((k) => {
-      const hidden = document.getElementById('val_' + k);
-      const raw = String(hidden?.value || '').trim();
-      const n = Number(raw);
-      cfg[k] = Number.isFinite(n) ? n : 0;
-    });
-    return cfg;
-  }
-
-  function getPreviewPayload(cfgOverride = null){
-    const rel = String(previewSelectEl?.value || '').trim();
-    if(!rel) return null;
-    const rawMaxSide = Number(previewMaxSideEl?.value || 960);
-    const maxSide = Number.isFinite(rawMaxSide) ? clamp(rawMaxSide, 128, 2048) : 960;
-    return {
-      folder: getFolderForPreview(),
-      rel,
-      preview_max_side: Math.round(maxSide),
-      cfg: cfgOverride || getPreviewCfg(),
-    };
-  }
-
-  function refillPreviewOptions(items, selectedValue, autoSelectFirst){
-    if(!previewSelectEl) return;
-    const options = Array.isArray(items) ? items : [];
-    previewSelectEl.innerHTML = '';
-    const emptyOpt = document.createElement('option');
-    emptyOpt.value = '';
-    emptyOpt.textContent = 'No image selected';
-    previewSelectEl.appendChild(emptyOpt);
-
-    options.forEach((rel) => {
-      const opt = document.createElement('option');
-      opt.value = rel;
-      opt.textContent = rel;
-      previewSelectEl.appendChild(opt);
-    });
-
-    if(selectedValue && options.includes(selectedValue)){
-      previewSelectEl.value = selectedValue;
-      return;
-    }
-    if(autoSelectFirst && options.length){
-      previewSelectEl.value = options[0];
-      return;
-    }
-    previewSelectEl.value = '';
-  }
-
-  async function fetchPreviewBlob(payload, signal){
-    const res = await fetch('/api/batch-adjust/preview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal,
-    });
-    if(!res.ok){
-      let errMsg = 'Preview failed.';
-      try{
-        const body = await res.json();
-        errMsg = body.error || errMsg;
-      }catch(e){}
-      throw new Error(errMsg);
-    }
-    return await res.blob();
-  }
-
-  function listKey(){
-    return JSON.stringify([getFolderForPreview(), !!recursiveEl?.checked]);
-  }
-
-  function cancelPreview(){
-    if(previewTimer !== null) window.clearTimeout(previewTimer);
-    previewTimer = null;
-    ++previewSeq;
-    previewAbort?.abort();
-    previewAbort = null;
-  }
-
-  function invalidateList(){
-    listDirty = true;
-    loadedListKey = null;
-    ++listSeq;
-    listAbort?.abort();
-    listAbort = null;
-    cancelPreview();
-  }
-
-  function scheduleImageList(){
-    invalidateList();
-    if(listTimer !== null) window.clearTimeout(listTimer);
-    listTimer = null;
-    if(!isBatchActive()) return;
-    listTimer = window.setTimeout(()=>{
-      listTimer = null;
-      if(isBatchActive()) void loadPreviewImages(true);
-    }, 220);
-  }
-
-  async function loadPreviewImages(autoSelectFirst = false){
-    if(!isBatchActive()) { listDirty = true; return; }
-    if(listTimer !== null) window.clearTimeout(listTimer);
-    listTimer = null;
-    invalidateList();
-    const seq = listSeq;
-    const key = listKey();
-    const folder = getFolderForPreview();
-    if(!folder){
-      refillPreviewOptions([], '', false);
-      setPreviewStatus('Source folder is required for preview.');
-      setPreviewMeta('');
-      setPreviewEmpty('No image loaded.');
-      return;
-    }
-
-    const previous = String(previewSelectEl?.value || '').trim();
-    refillPreviewOptions([], '', false);
-    setPreviewEmpty('Loading image list…');
-    setPreviewMeta('');
-    setPreviewStatus('Loading image list...');
-    const controller = new AbortController();
-    listAbort = controller;
-    const current = () => seq === listSeq && key === listKey() && isBatchActive();
-    try{
-      const q = new URLSearchParams({
-        folder,
-        recursive: recursiveEl?.checked ? '1' : '0',
-        limit: '800',
-      });
-      const res = await fetch('/api/batch-adjust/list-images?' + q.toString(), {signal:controller.signal});
-      const data = await res.json().catch(() => ({}));
-      if(!current()) return;
-      if(!res.ok || !data.ok){
-        throw new Error(data.error || ('HTTP ' + res.status));
-      }
-
-      const images = Array.isArray(data.images) ? data.images : [];
-      loadedListKey = key;
-      listDirty = false;
-      refillPreviewOptions(images, previous, autoSelectFirst);
-
-      if(images.length === 0){
-        setPreviewStatus('No image found in selected source folder.');
-        setPreviewMeta('');
-        setPreviewEmpty('No image found in selected source folder.');
-        return;
-      }
-
-      setPreviewStatus(`Loaded ${data.returned || images.length} image(s).`);
-      setPreviewMeta(`Folder: ${data.folder || folder}`);
-      if(String(previewSelectEl?.value || '').trim()){
-        await requestPreviewNow();
-      }else{
-        setPreviewEmpty('Select one image from the preview list.');
-      }
-    }catch(err){
-      if(err?.name === 'AbortError' || !current()) return;
-      setPreviewStatus(`Load image list failed: ${err.message}`);
-      setPreviewMeta('Choose an existing source folder or use WORK_DIR, then load images again.');
-      setPreviewEmpty('No image loaded.');
-    }finally{
-      if(listAbort === controller) listAbort = null;
-    }
-  }
-
-  async function requestPreviewNow(){
-    if(!isBatchActive() || loadedListKey !== listKey()) return;
-    const payload = getPreviewPayload();
-    if(!payload){
-      setPreviewStatus('Select one preview image first.');
-      setPreviewMeta('');
-      setPreviewEmpty('Select one image from the preview list.');
-      return;
-    }
-
-    if(previewAbort){
-      try { previewAbort.abort(); } catch(e) {}
-    }
-    previewAbort = new AbortController();
-    const seq = ++previewSeq;
-    setPreviewStatus('Generating preview...');
-
-    try{
-      const neutralPayload = getPreviewPayload(keys.reduce((acc, key) => {
-        acc[key] = 0;
-        return acc;
-      }, {}));
-      const [originalBlob, adjustedBlob] = await Promise.all([
-        fetchPreviewBlob(neutralPayload, previewAbort.signal),
-        fetchPreviewBlob(payload, previewAbort.signal),
-      ]);
-
-      const nextOriginalUrl = URL.createObjectURL(originalBlob);
-      const nextAdjustedUrl = URL.createObjectURL(adjustedBlob);
-      const adjustedProbe = new Image();
-      await new Promise((resolve, reject) => {
-        adjustedProbe.onload = resolve;
-        adjustedProbe.onerror = () => reject(new Error('Preview image invalid.'));
-        adjustedProbe.src = nextAdjustedUrl;
-      });
-      if(seq !== previewSeq){
-        URL.revokeObjectURL(nextOriginalUrl);
-        URL.revokeObjectURL(nextAdjustedUrl);
-        return;
-      }
-
-      clearPreviewUrls();
-      originalUrl = nextOriginalUrl;
-      adjustedUrl = nextAdjustedUrl;
-      showBlobImage(previewOriginalEl, previewOriginalEmptyEl, originalUrl);
-      showBlobImage(previewImgEl, previewEmptyEl, adjustedUrl);
-      setPreviewStatus(`Preview ready (${adjustedProbe.naturalWidth}x${adjustedProbe.naturalHeight}).`);
-      setPreviewMeta(`Image: ${payload.rel}`);
-    }catch(err){
-      if(err?.name === 'AbortError' || seq !== previewSeq || !isBatchActive()) return;
-      setPreviewStatus(`Preview failed: ${err.message}`);
-      setPreviewMeta('');
-      setPreviewEmpty('Failed to render preview image.');
-    }
-  }
-
-  function schedulePreview(delay = 160){
-    if(!isBatchActive() || !autoPreviewEl?.checked) return;
-    if(previewTimer) window.clearTimeout(previewTimer);
-    previewTimer = window.setTimeout(() => {
-      previewTimer = null;
-      requestPreviewNow();
-    }, delay);
-  }
-
-  keys.forEach((k) => {
-    const rng = document.getElementById('rng_' + k);
-    const num = document.getElementById('num_' + k);
-    if(!rng || !num) return;
-
-    rng.addEventListener('input', () => {
-      setPairFromDisplay(k, rng.value, true);
-    });
-    num.addEventListener('input', () => {
-      setPairFromDisplay(k, num.value, true);
-    });
-    num.addEventListener('change', () => {
-      setPairFromDisplay(k, num.value, true);
-    });
-  });
-
-  document.querySelectorAll('[data-reset-key]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setPair(btn.getAttribute('data-reset-key'), 0, true);
-    });
-  });
-
-  btnWorkdir?.addEventListener('click', () => {
-    srcEl.value = defaultWorkDir;
-    srcEl.dispatchEvent(new Event('input', { bubbles: true }));
-    srcEl.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-
-  btnLoad?.addEventListener('click', () => loadPreset(presetEl.value, true));
-  btnReset?.addEventListener('click', resetZero);
-  btnWarmthDemo?.addEventListener('click', () => setPair('warmth', 0.35, true));
-  presetEl?.addEventListener('change', () => loadPreset(presetEl.value, true));
-  btnPreviewLoadImages?.addEventListener('click', () => { loadPreviewImages(true); });
-  btnPreviewRefresh?.addEventListener('click', () => { requestPreviewNow(); });
-  previewSelectEl?.addEventListener('change', () => { requestPreviewNow(); });
-  srcEl?.addEventListener('change', scheduleImageList);
-  recursiveEl?.addEventListener('change', scheduleImageList);
-  previewMaxSideEl?.addEventListener('change', () => { requestPreviewNow(); });
-  autoPreviewEl?.addEventListener('change', () => {
-    if(autoPreviewEl.checked) requestPreviewNow();
-  });
-
-  // Other tools are mounted in hidden Bootstrap panes. Do not scan their
-  // restored paths at startup; wait until Batch Adjust is actually opened.
-  document.addEventListener('shown.bs.tab', ()=>{
-    if(isBatchActive()){
-      if(listDirty || loadedListKey !== listKey()) scheduleImageList();
-      else if(String(previewSelectEl?.value || '').trim() && !adjustedUrl) void requestPreviewNow();
-    }else{
-      if(listTimer !== null) window.clearTimeout(listTimer);
-      listTimer = null;
-      if(listAbort) invalidateList();
-      else cancelPreview();
-    }
-  });
-  window.setTimeout(() => {
-    loadPreset(presetEl.value, false);
-    if(isBatchActive()) scheduleImageList();
-  }, 0);
-
-  window.addEventListener('beforeunload', () => {
-    if(listTimer !== null) window.clearTimeout(listTimer);
-    invalidateList();
-    clearPreviewUrls();
-  });
-})();
-</script>
+<script src="{{ url_for('static', filename='js/photo_studio.js') }}" defer></script>

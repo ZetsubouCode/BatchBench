@@ -338,3 +338,7 @@ Task-002 validation: 80 focused Python tests and 10 subtests passed. The Chromiu
 
 - Image Stitcher and Flatten & Renumber use configuration/preview workspaces, read-only plans, paged mappings, structured results and output actions. Combine Datasets keeps its existing workflow with clarified identity.
 - Rename preview reserves actual output names and excludes generated destinations; stitching uses bounded thumbnails and stages PNGs before replacement. Browser runtime and full regression execution still need verification.
+
+## Photo Adjust Studio
+
+Photo Adjust uses a viewport-first local workspace with a shared versioned adjustment engine, cached adaptive previews, filmstrip, comparison, history, custom presets, sample proofing, and reviewed non-destructive export. The legacy Pipeline handler and unversioned presets remain v1. Studio export copies matching captions when enabled and reports per-file failures; cancellation stops between files. The new service stores custom presets in writable user data. Preview and export share the engine; reduced-resolution previews are approximate for spatial adjustments. Windows/browser performance and packaged-build validation remain to be measured.
