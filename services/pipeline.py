@@ -315,120 +315,26 @@ def _split_tags_for_audit(text: str) -> List[str]:
 
 
 def _scan_dataset_quality(
-    root: Path,
-    image_exts: List[str],
-    recursive: bool,
-    require_caption_pairs: bool,
-    include_token_check: bool,
-    token_warning_limit: int,
+    root: Path, image_exts: List[str], recursive: bool, require_caption_pairs: bool,
+    include_token_check: bool, token_warning_limit: int,
 ) -> Dict[str, Any]:
-    images = _find_images(root, recursive=recursive, exts=image_exts) if root.exists() else []
-    txts = sorted(root.rglob("*.txt") if recursive else root.glob("*.txt")) if root.exists() else []
-    txt_by_rel = {p.relative_to(root).with_suffix("").as_posix().lower(): p for p in txts if "_temp" not in [x.lower() for x in p.relative_to(root).parts]}
-    image_stems = {
-        img.relative_to(root).with_suffix("").as_posix().lower(): img
-        for img in images
-        if "_temp" not in [x.lower() for x in img.relative_to(root).parts]
-    }
-    valid_pairs: List[str] = []
-    missing_txt: List[str] = []
-    orphan_txt: List[str] = []
-    empty_txt: List[str] = []
-    duplicate_tags: List[Dict[str, Any]] = []
-    malformed_tags: List[str] = []
-    token_warnings: List[Dict[str, Any]] = []
-    failed_reads: List[Dict[str, str]] = []
-
-    for rel, img in image_stems.items():
-        txt = img.with_suffix(".txt")
-        if txt.exists():
-            valid_pairs.append(img.relative_to(root).as_posix())
-        else:
-            missing_txt.append(img.relative_to(root).as_posix())
-
-    for rel, txt in txt_by_rel.items():
-        if rel not in image_stems:
-            orphan_txt.append(txt.relative_to(root).as_posix())
-        try:
-            content = txt.read_text(encoding="utf-8-sig")
-        except Exception as exc:
-            failed_reads.append({"path": txt.relative_to(root).as_posix(), "error": str(exc)})
-            continue
-        if not content.strip():
-            empty_txt.append(txt.relative_to(root).as_posix())
-        raw_parts = str(content).replace("\n", ",").split(",")
-        tags = [part.strip() for part in raw_parts if part.strip()]
-        if any(part != part.strip() for part in raw_parts if part):
-            malformed_tags.append(txt.relative_to(root).as_posix())
-        counts = Counter(tag_compare_key(tag) for tag in tags)
-        dupes = [key.replace("_", " ") for key, count in counts.items() if count > 1]
-        if dupes:
-            duplicate_tags.append({"path": txt.relative_to(root).as_posix(), "tags": dupes[:20]})
-        if include_token_check and token_warning_limit > 0 and len(tags) > token_warning_limit:
-            token_warnings.append(
-                {
-                    "path": txt.relative_to(root).as_posix(),
-                    "tokens": len(tags),
-                    "limit": token_warning_limit,
-                }
-            )
-
-    temp_files = [
-        p.relative_to(root).as_posix()
-        for p in root.rglob("*")
-        if p.is_file() and "_temp" in [part.lower() for part in p.relative_to(root).parts]
-    ] if root.exists() else []
-    bak_files = [p.relative_to(root).as_posix() for p in root.rglob("*.bak")] if root.exists() else []
-    stems_by_name: Dict[str, List[str]] = defaultdict(list)
-    for img in images:
-        stems_by_name[img.stem.lower()].append(img.relative_to(root).as_posix())
-    duplicate_stems = {stem: vals for stem, vals in stems_by_name.items() if len(vals) > 1}
-
-    errors: List[Dict[str, Any]] = []
-    warnings: List[Dict[str, Any]] = []
-    info: List[Dict[str, Any]] = [
-        {"severity": "info", "code": "totals", "message": f"Images: {len(image_stems)} | captions: {len(txt_by_rel)} | valid pairs: {len(valid_pairs)}"}
-    ]
-    if require_caption_pairs and missing_txt:
-        errors.append({"severity": "error", "code": "missing_captions", "message": f"{len(missing_txt)} image(s) missing .txt captions", "items": missing_txt[:200]})
-    if temp_files:
-        errors.append({"severity": "error", "code": "temp_files", "message": f"{len(temp_files)} file(s) remain in _temp", "items": temp_files[:200]})
-    if failed_reads:
-        errors.append({"severity": "error", "code": "failed_reads", "message": f"{len(failed_reads)} caption file(s) could not be read", "items": failed_reads[:50]})
-    if orphan_txt:
-        warnings.append({"severity": "warning", "code": "orphan_txt", "message": f"{len(orphan_txt)} orphan .txt file(s)", "items": orphan_txt[:200]})
-    if empty_txt:
-        level = "error" if require_caption_pairs else "warning"
-        (errors if level == "error" else warnings).append({"severity": level, "code": "empty_captions", "message": f"{len(empty_txt)} empty caption file(s)", "items": empty_txt[:200]})
-    if duplicate_tags:
-        warnings.append({"severity": "warning", "code": "duplicate_tags", "message": f"{len(duplicate_tags)} caption(s) contain duplicate tags", "items": duplicate_tags[:50]})
-    if malformed_tags:
-        warnings.append({"severity": "warning", "code": "malformed_tags", "message": f"{len(malformed_tags)} caption(s) contain extra whitespace around tags", "items": malformed_tags[:200]})
-    if bak_files:
-        warnings.append({"severity": "warning", "code": "bak_files", "message": f"{len(bak_files)} .bak file(s) found", "items": bak_files[:200]})
-    if duplicate_stems:
-        warnings.append({"severity": "warning", "code": "duplicate_stems", "message": f"{len(duplicate_stems)} duplicate filename stem(s) across folders", "items": dict(list(duplicate_stems.items())[:50])})
-    if token_warnings:
-        warnings.append({"severity": "warning", "code": "token_limit", "message": f"{len(token_warnings)} caption(s) exceed token warning limit", "items": token_warnings[:50]})
-
-    return {
-        "ok": not errors,
-        "summary": {
-            "total_images": len(image_stems),
-            "total_txt": len(txt_by_rel),
-            "valid_pairs": len(valid_pairs),
-            "missing_txt": len(missing_txt),
-            "orphan_txt": len(orphan_txt),
-            "empty_txt": len(empty_txt),
-            "temp_files": len(temp_files),
-            "bak_files": len(bak_files),
-            "duplicate_stems": len(duplicate_stems),
-            "token_warnings": len(token_warnings),
-        },
-        "errors": errors,
-        "warnings": warnings,
-        "info": info,
-    }
+    """Compatibility adapter: keep workflow policy independent from interactive profiles."""
+    from services.dataset_inspection import options, scan
+    opt = options({"profile": "final" if require_caption_pairs else "wip",
+                   "recursive": recursive, "token_mode": "estimate" if include_token_check else "off",
+                   "token_limit": max(1, token_warning_limit), "cache": False, "trigger_mode": "off"})
+    report = scan(root, opt, exts={e.lower() for e in image_exts}, legacy=True, inspect_images=False)
+    # Existing export guard rejects remaining staging files, including runtime data.
+    temp = [p.relative_to(root).as_posix() for p in root.rglob("*")
+            if p.is_file() and not p.is_symlink() and "_temp" in [part.lower() for part in p.relative_to(root).parts]]
+    report["errors"] = [g for g in report["errors"] if g["code"] != "temp_files"]
+    report["summary"]["temp_files"] = len(temp)
+    if temp:
+        report["errors"].append({"code": "temp_files", "severity": "error", "message": f"{len(temp)} file(s) remain in _temp", "items": temp, "count": len(temp)})
+    report["ok"] = not report["errors"] and report["complete"]
+    for key in ("records", "snapshot", "extra_snapshot", "problem_snapshot"):
+        report.pop(key, None)
+    return report
 
 
 def _cfg_fingerprint_payload(cfg: Dict[str, Any]) -> Dict[str, Any]:
