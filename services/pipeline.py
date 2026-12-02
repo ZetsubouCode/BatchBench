@@ -324,6 +324,17 @@ def _scan_dataset_quality(
                    "recursive": recursive, "token_mode": "estimate" if include_token_check and token_warning_limit > 0 else "off",
                    "token_limit": max(1, token_warning_limit), "cache": False, "trigger_mode": "off"})
     report = scan(root, opt, exts={e.lower() if e.startswith(".") else "."+e.lower() for e in image_exts}, legacy=True, inspect_images=False)
+    if not recursive:
+        # Preserve Workflow export guard for staging anywhere below its working root.
+        from services.dataset_inspection import inventory
+        _, extra, _ = inventory(Path(root).resolve(), True, {e.lower() if e.startswith(".") else "."+e.lower() for e in image_exts})
+        temp = [{"path": rel, "detail": detail} for code, rel, detail in extra if code in {"staged_pairs","staged_runtime"}]
+        report["errors"] = [g for g in report["errors"] if g["code"] != "temp_files"]
+        report["summary"]["temp_files"] = len(temp)
+        if temp:
+            report["errors"].append({"code":"temp_files","severity":"error","message":f"{len(temp)} files remain in staging","items":temp,"count":len(temp)})
+    if report["stale"]:
+        report["errors"].append({"code":"stale_audit","severity":"error","message":"Dataset changed during audit; re-run audit before export.","items":[],"count":1})
     report["ok"] = not report["errors"] and report["complete"]
     for key in ("records", "snapshot", "extra_snapshot", "problem_snapshot", "_cache_entries"):
         report.pop(key, None)

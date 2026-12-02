@@ -39,6 +39,8 @@ def _read(path):
 
 def _caption_path(root, relative):
     path = engine.safe_path(root, relative)
+    if path.suffix.lower() not in engine.IMAGE_EXTS | {".txt"}:
+        raise ValueError("Choose an image or TXT caption.")
     candidates = [p for p in path.parent.iterdir() if p.is_file() and p.stem.casefold() == path.stem.casefold() and p.suffix.lower() == ".txt"]
     if len(candidates) > 1:
         raise ValueError("Ambiguous caption path.")
@@ -110,6 +112,8 @@ def save_and_revalidate(root, relative, content, expected_hash, job_id):
             raise ValueError("Dataset changed; inspect again before saving.")
         if not job["report"]["complete"]:
             raise ValueError("Inspection incomplete; use Quick Scan or resolve failed checks.")
+        if not any(r["path"] == relative and r["kind"] in {"image","caption"} for r in job["report"]["records"]):
+            raise ValueError("Caption is outside the inspected file scope.")
         result = save_caption(job["root"], relative, content, expected_hash)
         result["job_id"] = start(job["root"], {**job["options"], "force":False}, job["report"]["_cache_entries"])
         return result
@@ -121,7 +125,7 @@ def thumbnail(root, relative):
     if image is None:
         raise ValueError("Paired image not found.")
     key = (str(image), tuple(engine.file_stamp(image)))
-    with THUMB_LOCK:
+    with THUMB_LOCK, engine.DECODE_LOCK:
         if key in THUMBS:
             THUMBS.move_to_end(key)
             return BytesIO(THUMBS[key])
@@ -422,6 +426,7 @@ def export_report(job_id, fmt):
             fresh(job_id)
         report = {k:v for k,v in JOB["report"].items() if k not in {"snapshot","extra_snapshot","problem_snapshot","records","_cache_entries"}}
         report["dataset_root"] = str(JOB["root"])
+        report["job_state"] = JOB["state"]
         report["status"] = "Inspection incomplete" if not report["complete"] or report["stale"] else "Needs attention" if report["errors"] else "Review recommended" if report["warnings"] else "Checks passed"
         if fmt == "json":
             return json.dumps(report, indent=2, ensure_ascii=False)

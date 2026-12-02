@@ -7,6 +7,13 @@
 - Structured results distinguish reading-order fallback warnings, per-book errors, partial completion, image counts and report paths. Raw logs and open-output/report actions remain accessible. Existing archive extraction and reading-order discovery are retained.
 
 
+## 2026-12-02 BB-01 Dataset Health
+
+- Upgraded the existing Health tab with Raw/WIP/Final policy, Quick/Deep local inspection, issue/file/statistics workspace, cancellable scan jobs, bounded metadata and thumbnail cache, guarded caption repair and Quick Fix previews/recovery.
+- Shared read-only scanner with Workflow compatibility adapter. Fixed comma-space false warnings, tag-count/token-count confusion, ambiguous pairing and truncated findings. Interactive staging metadata is excluded; Workflow still guards export against remaining staging files.
+- Retained the synchronous Health scan, caption and image endpoints, Home snapshot event, tab ID, and CLIP caption deep links. Added job/result APIs and focused Python/browser test cases.
+- Runtime, browser, and Windows resource verification are pending; code changes alone are not final feature acceptance.
+
 ## 2026-12-02 Knowledge Base
 
 - Replaced the Guide accordion with goal-based discovery, local full-content search, article navigation, visual examples, steps, parameter reference and limitations. Home and Dataset Health are covered alongside other tools; the existing Guide tab ID remains stable.

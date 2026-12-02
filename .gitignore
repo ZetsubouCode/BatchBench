@@ -223,3 +223,7 @@ todo/
 # Local runtime state and patch backups
 _work/
 *.bak
+
+# Dataset Health local cache and recovery (may contain private dataset paths/captions)
+/data/cache/dataset_health/
+/data/recovery/dataset-health-last.json

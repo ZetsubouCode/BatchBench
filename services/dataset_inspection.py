@@ -7,6 +7,7 @@ import math
 import os
 import stat
 import tempfile
+import threading
 import warnings
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -20,6 +21,7 @@ from utils.parse import parse_bool
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 VERSION = 1
 MAX_PIXELS = 16_000_000
+DECODE_LOCK = threading.Lock()
 MAX_CAPTION = 2 * 1024 * 1024
 CACHE_LIMIT = 24 * 1024 * 1024
 CACHE_ENTRIES = 20000
@@ -259,6 +261,11 @@ def caption_analysis(path, trigger, opt, tokenizer):
 
 
 def image_analysis(path, opt):
+    with DECODE_LOCK:
+        return _image_analysis(path, opt)
+
+
+def _image_analysis(path, opt):
     data, findings = {}, []
     try:
         if path.stat().st_size == 0:
@@ -312,6 +319,20 @@ def image_analysis(path, opt):
 def cache_path(root):
     key = hashlib.sha256(str(root).encode("utf-8")).hexdigest()
     return user_path("data", "cache", "dataset_health", key + ".json")
+
+
+def valid_cache_entry(old, key):
+    if not isinstance(old, dict) or old.get('key') != key or not isinstance(old.get('data'), dict) or not isinstance(old.get('findings'), list):
+        return False
+    data = old['data']
+    if 'tags' in data and (not isinstance(data['tags'], list) or not all(isinstance(t,str) for t in data['tags'])):
+        return False
+    for field in ('width','height','tokens','frames'):
+        if field in data and (not isinstance(data[field],int) or data[field] < 0 or (field in ('width','height') and data[field] == 0)):
+            return False
+    if 'width' in data and ('height' not in data or not isinstance(data.get('format'),str)):
+        return False
+    return all(isinstance(item,(tuple,list)) and len(item)==2 and isinstance(item[0],str) and item[0] in RULES and isinstance(item[1],str) for item in old['findings'])
 
 
 def load_cache(root, opt):
@@ -436,7 +457,7 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
         old = cache.get(p)
         try:
             target = safe_path(root, p)
-            if isinstance(old, dict) and old.get("key") == key and isinstance(old.get("data"), dict) and isinstance(old.get("findings"), list):
+            if valid_cache_entry(old, key):
                 data, found = old["data"], old["findings"]
                 hits += 1
             elif r["kind"] == "caption":
@@ -508,7 +529,7 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
             rows.append({"path": p, "kind": "other", "issues": issues})
     for key in ("total_images","total_txt","valid_pairs","missing_txt","orphan_txt","empty_txt","temp_files","bak_files","duplicate_stems","token_warnings","bytes","nonempty_captions","nonempty_pairs","dimension_count","pixels","tags"):
         stats.setdefault(key, 0)
-    if opt["depth"] == "quick":
+    if opt["depth"] == "quick" and inspect_images:
         skipped.append("Full image decode and pixel checks not requested.")
     if opt["token_mode"] == "exact" and estimate and tokenizer is not None:
         skipped.append("Exact counting failed for some captions; estimates used.")

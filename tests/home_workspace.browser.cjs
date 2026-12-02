@@ -9,10 +9,16 @@ const assert = require('node:assert/strict');
     page.on('pageerror', error => errors.push(error.message));
     const base = process.env.BATCHBENCH_URL || 'http://127.0.0.1:5091';
     await page.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
-    await page.route('**/api/dataset-health/scan', route => {
-      scans++;
-      return route.fulfill({json:{ok:true,dataset_path:route.request().postDataJSON().dataset_path,report:{summary:{total_images:12,total_txt:11,valid_pairs:9,missing_txt:3},errors:[{code:'missing_captions',message:'3 missing',items:[]}],warnings:[{code:'orphan_txt',message:'Orphan captions',items:[]}]}}});
+    let scanPath='';
+    await page.route('**/api/dataset-health/target', route => route.fulfill({json:{ok:true}}));
+    await page.route('**/api/dataset-health/jobs', route => {
+      if(route.request().method()==='GET')return route.fulfill({json:{ok:true,state:'idle'}});
+      scans++;scanPath=route.request().postDataJSON().dataset_path;
+      return route.fulfill({json:{ok:true,job_id:'fixture-health'}});
     });
+    await page.route('**/api/dataset-health/jobs/fixture-health/status', route => route.fulfill({json:{ok:true,id:'fixture-health',state:'done',dataset_path:scanPath,report:{profile:'wip',depth:'quick',complete:true,summary:{total_images:12,total_txt:11,valid_pairs:9,missing_txt:3,errors:3,warnings:1,information:0},errors:[{code:'missing_captions',category:'Pair integrity',severity:'error',count:3,message:'3 · Missing captions'}],warnings:[{code:'orphan_txt',category:'Pair integrity',severity:'warning',count:1,message:'1 · Orphan captions'}],info:[]}}}));
+    await page.route('**/api/dataset-health/jobs/fixture-health/files?*', route => route.fulfill({json:{ok:true,total:0,rows:[]}}));
+    await page.route('**/api/dataset-health/jobs/fixture-health/fresh', route => route.fulfill({json:{ok:true,stale:false}}));
     await page.route('**/api/pipeline/open-path', route => route.fulfill({json:{ok:true}}));
     await page.goto(base+'/',{waitUntil:'domcontentloaded'});
     await page.locator('#bb-home-empty').waitFor();

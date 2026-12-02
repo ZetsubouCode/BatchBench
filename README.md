@@ -423,8 +423,13 @@ Watch out:
 - The Tag Editor treats captions as simple tag lists. Use Caption Normalizer for files containing `#optional:` or `#warning:` blocks.
 
 #### Dataset Health
-- Open **Dataset Health** from the tool rail or Home, choose a dataset, and click **Inspect dataset**. The scan groups missing/orphan captions, empty captions, duplicate names/tags, malformed tags, `_temp` leftovers, and token warnings using the same checks as Workflow.
-- Open an issue's caption to view its paired image and edit text. Missing captions can be explicitly created as empty `.txt` files for review. A caption changed outside the editor must be reopened before saving.
+- Open **Dataset Health** from the tool rail or Home. Select a dataset, choose Raw, Work in Progress (default), or Final, and click **Inspect Dataset**. A recognized project root offers its editable dataset folder.
+- Quick Scan inspects file pairs, captions, and image headers; Deep Scan additionally verifies and decodes supported static images within a 16 MP safety limit. Animated/oversized decodes are explicitly skipped. Neither mode writes dataset files.
+- Use Issues, All files, and Statistics to review findings. Select an issue and its affected files; open a caption or use a deterministic Quick Fix. Quick Fix preview shows each proposed change and requires confirmation; only captions are changed.
+- Scan Rules: short edge 512 px, maximum aspect ratio 3:1, large image warning 16 MP; choose token estimate, exact local tokenizer or disabled, optional trigger override, recursion, and cache. Thresholds are review warnings, not training requirements.
+- Existing caption saves and Quick Fixes use fingerprints and atomic replacement; the last Quick Fix has guarded recovery data outside the dataset. After a change, affected files are rechecked using valid cached metadata. External changes require reinspection.
+- Download the complete JSON or readable TXT report outside the training dataset. Report readiness applies only to enabled checks; a cancelled or incomplete scan is not a clean result.
+- Inspection cache is local and bounded (up to eight dataset cache files, 24 MiB per file). Force full scan bypasses it; Clear cache removes the selected dataset cache. No GPU, network, or new dependencies are required. Exact tokenizer fallback is explicitly labeled. Pipeline retains separate export blocking rules.
 
 #### Caption Normalizer
 How to use:
