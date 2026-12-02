@@ -1,5 +1,5 @@
 """Local duplicate scan, review decisions and guarded resolution."""
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, OrderedDict
 from pathlib import Path
 from uuid import uuid4
 from io import BytesIO
@@ -21,6 +21,9 @@ MAX_EDGES = 20000
 MAX_COMPARISONS = 500000
 CACHE_BYTES = 24*1024*1024
 CACHE_ROOTS = 8
+PREVIEWS = OrderedDict()
+PREVIEW_LOCK = threading.Lock()
+PREVIEW_BYTES = 16*1024*1024
 
 def config(raw):
     raw = raw or {}
@@ -117,6 +120,21 @@ def keeper(records,preference):
         return (not r["writable"],*((caption,*quality) if preference!="quality" else (*quality,caption)))
     return max(sorted(records,key=lambda r:r["id"]),key=rank)["id"]
 
+def valid_cached(old,key,mode):
+    if not isinstance(old,dict) or old.get("key")!=key or not isinstance(old.get("data"),dict):
+        return False
+    d=old["data"]
+    if d.get("sha") and (not isinstance(d["sha"],str) or len(d["sha"])!=64):
+        return False
+    if mode=="exact":
+        return True
+    if not all(isinstance(d.get(k),int) and 0<d[k]<=fs.MAX_PIXELS for k in ("width","height")) or not isinstance(d.get("pixel"),str) or len(d["pixel"])!=64:
+        return False
+    def valid(v):
+        return isinstance(v,list) and len(v)==3 and all(isinstance(x,int) and 0<=x<2**64 for x in v[:2]) and isinstance(v[2],list) and len(v[2])==3 and all(isinstance(x,(int,float)) and 0<=x<=255 for x in v[2])
+    return valid(d.get("perceptual")) and (not key[-1] or valid(d.get("mirror")))
+
+
 def scan(root, reference, opt, progress=lambda *a:None, cancelled=lambda:False):
     roots=[root]+([reference] if reference else [])
     rows={}
@@ -152,7 +170,7 @@ def scan(root, reference, opt, progress=lambda *a:None, cancelled=lambda:False):
         key=[fp.VERSION,r["stamp"],opt["mode"],opt["mirrored"]]
         data={}
         try:
-            if isinstance(old,dict) and old.get("key")==key and isinstance(old.get("data"),dict):
+            if valid_cached(old,key,opt["mode"]):
                 data=old["data"].copy()
                 if sizes[r["stamp"][0]]>1 and not data.get("sha"):
                     data["sha"]=fp.sha256_file(path,cancelled)
@@ -243,12 +261,12 @@ def scan(root, reference, opt, progress=lambda *a:None, cancelled=lambda:False):
                 if cancelled():
                     raise InterruptedError("Scan cancelled")
                 b=rows[other]
-                if find(r["id"])==find(other) or (reference and b["source"]==r["source"]):
-                    continue
                 comparisons+=1
                 if comparisons>MAX_COMPARISONS or len(groups)>=MAX_EDGES:
                     limited=True
                     break
+                if find(r["id"])==find(other) or (reference and b["source"]==r["source"]):
+                    continue
                 distance=fp.distance(r,b,opt["sensitivity"])
                 if distance is not None:
                     add("visual",[other,r["id"]],dict(phash=distance[0],dhash=distance[1],color=distance[2],mirrored=distance[3]))
@@ -287,7 +305,11 @@ def resume(job):
     if saved.get("reference")!=str(job["reference"] or "") or saved.get("settings")!={k:v for k,v in job["opt"].items() if k not in {"force","cache"}}:
         return
     eligible={i for g in result["groups"] for i in g["members"]}
+    if not isinstance(saved.get("decisions",{}),dict) or not isinstance(saved.get("reviewed",{}),dict):
+        return
     for i,d in saved.get("decisions",{}).items():
+        if not isinstance(d,dict):
+            continue
         r=result["records"].get(i)
         if r and i in eligible and r["stamp"]==d.get("stamp") and r["caption_hash"]==d.get("caption_hash") and d.get("action") in {"keep","quarantine"} and r["writable"]:
             job["decisions"][i]=d["action"]
@@ -405,6 +427,8 @@ def preview_image(job_id,rid,size):
     with LOCK:
         job=get(job_id,True)
         _,_,path=record(job,rid)
+    if size not in {"original","thumb","compare"}:
+        raise ValueError("Invalid preview size")
     if size=="original":
         # Restrict original delivery to known image formats.
         with fs.DECODE_LOCK, Image.open(path) as im:
@@ -412,7 +436,11 @@ def preview_image(job_id,rid,size):
                 raise ValueError("Original exceeds browser preview safety limit; open from disk")
         return path,None
     limit=384 if size=="thumb" else 768
-    with fs.DECODE_LOCK,warnings.catch_warnings():
+    key=(str(path),tuple(fs.file_stamp(path)),limit)
+    with PREVIEW_LOCK, fs.DECODE_LOCK, warnings.catch_warnings():
+        if key in PREVIEWS:
+            PREVIEWS.move_to_end(key)
+            return BytesIO(PREVIEWS[key]),"image/png"
         warnings.simplefilter("error",Image.DecompressionBombWarning)
         with Image.open(path) as im:
             if im.width*im.height>fs.MAX_PIXELS:
@@ -421,8 +449,12 @@ def preview_image(job_id,rid,size):
             with ImageOps.exif_transpose(im) as oriented, oriented.convert("RGBA") as rgba:
                 buf=BytesIO()
                 rgba.save(buf,"PNG")
-                buf.seek(0)
-                return buf,"image/png"
+                raw=buf.getvalue()
+        PREVIEWS[key]=raw
+        while len(PREVIEWS)>32 or sum(map(len,PREVIEWS.values()))>PREVIEW_BYTES:
+            PREVIEWS.popitem(last=False)
+        return BytesIO(raw),"image/png"
+
 
 def decide(job_id,gid,changes,reviewed=False):
     global PLAN,COPY
@@ -480,36 +512,54 @@ def build_plan(job):
     removed={i for i,a in job["decisions"].items() if a=="quarantine"}
     if not removed:
         raise ValueError("No images marked for quarantine")
-    # Each removed image needs a directly matching retained image. Explicit
-    # Keep decisions are required for visual pairs; reference is always kept.
+    matches=defaultdict(list)
+    for g in result["groups"]:
+        if g["caption_conflict"] and g["id"] not in job["reviewed"]:
+            continue
+        for rid in g["members"]:
+            if rid in removed:
+                matches[rid].append(g)
+    hashes={}
+    pixels={}
+    def digest(rid,path):
+        if rid not in hashes:
+            hashes[rid]=fp.sha256_file(path)
+        return hashes[rid]
+    def pixel(rid,path):
+        if rid not in pixels:
+            pixels[rid]=fp.visual(path)["pixel"]
+        return pixels[rid]
     plan=[]
     for rid in sorted(removed):
-        r,root,_=record(job,rid)
+        r,root,path=record(job,rid)
         if not r["writable"]:
             raise ValueError("Reference images cannot be moved")
-        candidates=[]
-        for g in result["groups"]:
-            if rid not in g["members"]:
+        retained=None
+        for g in matches[rid]:
+            possible=[i for i in g["members"] if i!=rid and i not in removed and (not result["records"][i]["writable"] or job["decisions"].get(i)=="keep")]
+            if g["kind"]=="visual" and g["id"] not in job["reviewed"]:
                 continue
-            if g["caption_conflict"] and g["id"] not in job["reviewed"]:
-                continue
-            for other in g["members"]:
-                if other in removed or other==rid:
-                    continue
-                target=result["records"][other]
-                if not target["writable"] or job["decisions"].get(other)=="keep":
-                    candidates.append(other)
-        if not candidates:
-            raise ValueError("Keep a directly matching image and review caption conflicts before removing "+r["path"])
-        retained=[]
-        for other in sorted(set(candidates)):
-            rr,rr_root,rr_path=record(job,other)
-            if rr["caption"]:
-                caption(job["id"],other)
-            retained.append(dict(id=other,stamp=rr["stamp"],sha=fp.sha256_file(rr_path)))
+            for other in sorted(possible,key=lambda i:(i!=g["keeper"],i)):
+                rr,rr_root,rr_path=record(job,other)
+                if rr["caption"]:
+                    caption(job["id"],other)
+                elif any(p.suffix.lower()==".txt" and p.stem.casefold()==rr_path.stem.casefold() for p in rr_path.parent.iterdir()):
+                    raise ValueError("Keeper caption changed; scan again")
+                a,b=digest(rid,path),digest(other,rr_path)
+                if g["kind"]=="exact" and a!=b:
+                    raise ValueError("Exact duplicate no longer matches; force a full scan")
+                if g["kind"]=="pixel" and a!=b and pixel(rid,path)!=pixel(other,rr_path):
+                    raise ValueError("Pixel duplicate no longer matches; force a full scan")
+                retained=dict(id=other,stamp=rr["stamp"],sha=b)
+                break
+            if retained:
+                break
+        if not retained:
+            raise ValueError("Keep a directly matching image and finish reviewing its group before removing "+r["path"])
         members=validate_caption_state(job,r,root)
-        plan.append(dict(image=r["path"],state="pending",retained=retained,files=[dict(path=p.relative_to(root).as_posix(),sha=fp.sha256_file(p),size=p.stat().st_size,state="pending") for p in members]))
+        plan.append(dict(image=r["path"],state="pending",retained=[retained],files=[dict(path=p.relative_to(root).as_posix(),sha=digest(rid,p) if p==path else fp.sha256_file(p),size=p.stat().st_size,state="pending") for p in members]))
     return plan
+
 
 def plan(job_id):
     global PLAN
@@ -533,9 +583,12 @@ def apply(job_id,token):
         PLAN=None
         if build_plan(job)!=expected:
             raise ValueError("Files or decisions changed; preview again")
+        if dataset_health.JOB and dataset_health.JOB["state"]=="running":
+            raise ValueError("Finish Dataset Health inspection first")
         job["state"]="applying"
         try:
             result=q.execute(job["root"],expected)
+            invalidate_health(job["root"])
             job["state"]="stale"
             return dict(ok=True,**result)
         finally:
@@ -561,12 +614,21 @@ def copy_preview(job_id,source,target):
         COPY=dict(id=uuid4().hex,job=job_id,source=source,target=target,path=path,before=before,after=raw)
         return dict(ok=True,token=COPY["id"],path=str(path),before=before.decode("utf-8-sig") if before is not None else "",after=raw.decode("utf-8-sig"))
 
+def invalidate_health(root):
+    with dataset_health.LOCK:
+        active=dataset_health.JOB
+        if active and active["root"]==root and active.get("report"):
+            active["report"].update(stale=True,complete=False,ok=False)
+
+
 def copy_apply(job_id,token):
     global COPY
     with LOCK:
         job=get(job_id,True)
         if not COPY or COPY["job"]!=job_id or COPY["id"]!=token:
             raise ValueError("Caption preview expired")
+        if dataset_health.JOB and dataset_health.JOB["state"]=="running":
+            raise ValueError("Finish Dataset Health inspection first")
         p=COPY
         COPY=None
         s,sroot,_=record(job,p["source"])
@@ -593,6 +655,7 @@ def copy_apply(job_id,token):
         q.write_json(folder/"manifest.json",manifest)
         fs.atomic_bytes(dest,p["after"],create_parent=False,guard=guard)
         job["state"]="stale"
+        invalidate_health(troot)
         return dict(ok=True,operation=op)
 
 def history(root):
@@ -604,7 +667,10 @@ def restore(root,op,images=None):
     with LOCK:
         if JOB and JOB["state"] in {"running","applying"}:
             raise ValueError("Finish scan before restoring")
+        if dataset_health.JOB and dataset_health.JOB["state"]=="running":
+            raise ValueError("Finish Dataset Health inspection first")
         result=q.restore(root,op,images)
+        invalidate_health(root)
         if JOB and JOB["root"]==root:
             JOB["state"]="stale"
         return dict(ok=True,results=result)

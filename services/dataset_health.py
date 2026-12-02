@@ -179,6 +179,9 @@ def start(root, opt, prior_cache=None):
     if opt["profile"] != "raw" and opt["trigger_mode"] == "manual" and not opt["trigger"]:
         raise ValueError("Enter a manual trigger or disable trigger validation.")
     with LOCK:
+        from services import duplicate_finder
+        if duplicate_finder.JOB and duplicate_finder.JOB["state"] in {"running","applying"}:
+            raise ValueError("Finish or cancel Duplicate Finder first.")
         if JOB and JOB["state"] == "running":
             raise ValueError("An inspection is already running.")
         PLAN = None

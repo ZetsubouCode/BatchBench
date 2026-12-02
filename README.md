@@ -431,6 +431,14 @@ Watch out:
 - Download the complete JSON or readable TXT report outside the training dataset. Report readiness applies only to enabled checks; a cancelled or incomplete scan is not a clean result.
 - Inspection cache is local and bounded (up to eight dataset cache files, 24 MiB per file). Force full scan bypasses it; Clear cache removes the selected dataset cache. No GPU, network, or new dependencies are required. Exact tokenizer fallback is explicitly labeled. Pipeline retains separate export blocking rules.
 
+#### Duplicate Finder
+
+- Choose the working dataset and optionally a separate read-only reference dataset. Exact Scan compares equal-sized files using SHA-256; Visual Scan also computes decoded pixel hashes and compact perceptual hashes. Strict, Balanced and Broad are heuristic presets, not AI confidence scores.
+- Review groups in the side-by-side or overlay workspace. Set a reference image, compare captions and mark Keep or Quarantine. Visual groups are direct pairs; similar images are not necessarily redundant. Save & Next records decisions, including keeping any undecided group members.
+- Mark confirmed duplicates in bulk only for exact/pixel groups without caption conflicts. Review changes shows a guarded move plan. No permanent image deletion; quarantine is outside the active dataset, on the same filesystem when possible. Recovery restores original paths without overwrite.
+- Caption copy is explicit, previewed and recoverable; the reference folder is never written. Scan again after applying changes; unchanged fingerprints and eligible saved review decisions are reused. Reports are downloadable as JSON or TXT.
+- Visual scan skips animated, invalid and oversized images (16 MP safety guard). The 20,000-image, 500,000 candidate comparison and 20,000 visual group limits prevent unbounded workloads; partial results are labeled. Force full scan bypasses cached fingerprints. No new model, GPU or dependency is needed.
+
 #### Caption Normalizer
 How to use:
 - Fill Dataset folder, choose preset type and preset file, then click **Preview changes**.

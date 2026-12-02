@@ -367,3 +367,7 @@ Task-002 validation: 80 focused Python tests and 10 subtests passed. The Chromiu
 ## Photo Adjust Studio
 
 Photo Adjust uses a viewport-first local workspace with a shared versioned adjustment engine, cached adaptive previews, filmstrip, comparison, history, custom presets, sample proofing, and reviewed non-destructive export. The legacy Pipeline handler and unversioned presets remain v1. Studio export copies matching captions when enabled and reports per-file failures; cancellation stops between files. The new service stores custom presets in writable user data. Preview and export share the engine; reduced-resolution previews are approximate for spatial adjustments. Windows/browser performance and packaged-build validation remain to be measured.
+
+## 2026-12-02 BB-02 Duplicate Finder
+
+- Added exact/pixel/visual matching, protected cross-folder comparison, resumable review, side-by-side/overlay, keeper suggestions, guarded caption copy, journaled quarantine and recovery, JSON/TXT exports, and focused regression fixtures. BB-01 remains accepted by user feedback; BB-02 awaits local runtime and visual review.

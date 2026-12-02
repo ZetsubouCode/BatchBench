@@ -95,6 +95,13 @@ def execute(root, plan):
     for pair in data["pairs"]:
         moved=[]
         try:
+            expected={x["path"] for x in pair["files"]}
+            actual={p.relative_to(root).as_posix() for p in pair_members(root,pair["image"])}
+            if actual!=expected:
+                raise ValueError("Pair membership changed after preview")
+            for item in pair["files"]:
+                if sha256_file(fs.safe_path(root,item["path"]))!=item["sha"]:
+                    raise ValueError("Pair changed after preview")
             for item in pair["files"]:
                 rel=item["path"]
                 src=fs.safe_path(root,rel)
@@ -132,7 +139,7 @@ def operations(root):
         try:
             data=read_json(fs.safe_path(p,"manifest.json"))
             if data["root"]==str(root) and data["id"]==p.name:
-                result.append(dict(id=p.name,state=data["state"],pairs=[dict(image=x["image"],state=x.get("state","pending")) for x in data["pairs"]]))
+                result.append(dict(id=p.name,state=data["state"],pairs=[dict(image=x["image"],state=x.get("state","pending")) for x in data["pairs"]],caption=data.get("caption",{}).get("path")))
         except (OSError,ValueError,KeyError,TypeError):
             continue
     return result
@@ -146,6 +153,30 @@ def restore(root,op,images=None):
     if data["root"]!=str(root) or data["id"]!=op:
         raise ValueError("Operation belongs to another dataset")
     results=[]
+    if "caption" in data:
+        item=data["caption"]
+        try:
+            if images is not None:
+                raise ValueError("Restore the caption operation as a whole")
+            dest=fs.safe_path(root,item["path"])
+            if not dest.is_file() or sha256_file(dest)!=item["after_hash"]:
+                raise ValueError("Copied caption changed or is missing")
+            if item["had_original"]:
+                original=fs.safe_path(folder,"original.txt")
+                if sha256_file(original)!=item["before_hash"]:
+                    raise ValueError("Recovery caption changed")
+                def guard():
+                    fs.safe_path(root,item["path"])
+                    if sha256_file(dest)!=item["after_hash"]:
+                        raise ValueError("Caption changed before restore")
+                fs.atomic_bytes(dest,original.read_bytes(),create_parent=False,guard=guard)
+            else:
+                _move_no_replace(dest,fs.safe_path(folder,"copied-caption.txt"),item["after_hash"])
+            data["state"]="caption_restored"
+            write_json(manifest,data)
+            return [dict(image=item["path"],state="restored",error="")]
+        except (OSError,ValueError) as exc:
+            return [dict(image=item["path"],state="restore_failed",error=str(exc))]
     for pair in data["pairs"]:
         if images is not None and pair["image"] not in images:
             continue
