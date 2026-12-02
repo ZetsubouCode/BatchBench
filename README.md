@@ -294,17 +294,20 @@ Watch out:
 
 #### Webtoon Panel Splitter
 How to use:
-- Fill Source folder, tune stripe detection, then click **Split panels**.
+- Choose **Source folder**. BatchBench remembers the source, inspects eligible pages and chapters, and uses Automatic output unless you choose a custom destination.
+- Choose separator colors and a detection preset (Standard is the existing default). Expand Fine-tune detection or File selection & ordering only when needed.
+- Select a chapter and click **Preview** to see real detected separator bands, discarded short segments, and existing output conflicts. Preview does not write files and only covers the selected chapter.
+- Click **Split panels** to process every detected chapter. Existing outputs are skipped unless you explicitly choose and confirm overwrite. Review result counts and open the output folders.
 Parameters:
-- Source folder: chapter folder or root folder containing chapter subfolders.
-- Output folder: default is `_panels` per folder; if set, output goes under `<output>/<chapter>/_panels`.
-- Filename glob and Extensions filter page files.
-- Width alignment: `match-width` resizes to the largest width; `none` pads only.
-- Stripe detection: Stripe colors, Color threshold, Row coverage, Tolerance inside stripe, and Min panel height tune panel cuts.
-- Options: save strip, overwrite, dry run.
+- Automatic output: `<chapter>/_panels`; custom output: `<output>/<chapter>`. Source pages are not modified.
+- Standard / Strict / Relaxed fill the detection parameters; manual edits display Custom. Color tolerance is the maximum absolute difference per RGB channel (legacy threshold = 255 - tolerance).
+- Fine-tune detection: minimum separator height, color tolerance, row coverage, allowed interruptions, minimum panel height.
+- File selection & ordering: filename filter, image formats, natural or creation-date ordering, and resize or center-padding.
+- Keep merged strip also saves the full stacked PNG. Reset settings restores defaults without clearing folders.
 Watch out:
-- Pages are stacked vertically and split on selected-color stripes, such as white gutters, black gutters, or both.
-- If noise causes bad splits, lower Row coverage or Color threshold.
+- Only eligible top-level pages and immediate chapter folders are processed; numbered chapter folders are preferred. Generated _panels and the selected output folder are excluded from discovery.
+- Strict and Relaxed are starting presets; preview a representative chapter when changing source or settings. Short segments are discarded rather than merged.
+- Overwrite replaces matching output filenames only; it does not delete unmatched older output files. Prefer a new output destination for substantially different cuts.
 
 #### Stitch Groups
 How to use:

@@ -1,4 +1,11 @@
 from typing import List, Optional, Tuple
+from dataclasses import dataclass
+from io import BytesIO
+import base64
+import math
+import os
+import tempfile
+from threading import Lock
 from pathlib import Path
 import re
 from PIL import Image
@@ -6,6 +13,7 @@ from PIL import Image
 from utils.io import readable_path, ensure_out_dir
 from utils.merge_groups_core import merge_many
 from utils.tool_result import build_tool_result
+from utils.parse import parse_bool
 
 Color = Tuple[int, int, int]
 DEFAULT_STRIPE_COLORS: List[Color] = [(255, 255, 255)]
@@ -37,7 +45,7 @@ def _sort_paths(paths: List[Path], sort_by: str, sort_dir: str) -> List[Path]:
 
 def _list_images(folder: Path, glob_pat: str, exts: List[str], sort_by: str, sort_dir: str) -> List[Path]:
     extset = {(e if e.startswith(".") else f".{e}").lower().strip() for e in exts if e.strip()}
-    return _sort_paths([p for p in folder.glob(glob_pat) if p.is_file() and p.suffix.lower() in extset], sort_by, sort_dir)
+    return _sort_paths([p for p in folder.glob(glob_pat) if p.is_file() and not p.is_symlink() and p.suffix.lower() in extset], sort_by, sort_dir)
 
 
 def _fill_small_gaps(rows: List[bool], max_gap: int) -> List[bool]:
@@ -96,16 +104,21 @@ def _find_stripes(
 ) -> List[Tuple[int, int]]:
     import numpy as np
 
-    rgb = np.asarray(img.convert("RGB"), dtype=np.int16)
-    if rgb.size == 0:
+    # Bound temporary RGB/mask allocations while preserving exact source-pixel rules.
+    h = img.height
+    if not img.width or not h:
         return []
-    h = rgb.shape[0]
     tolerance = 255 - max(0, min(255, int(threshold)))
-    matches = np.zeros(rgb.shape[:2], dtype=bool)
-    for color in stripe_colors or DEFAULT_STRIPE_COLORS:
-        target = np.asarray(color, dtype=np.int16)
-        matches |= (np.abs(rgb - target).max(axis=2) <= tolerance)
-    rows = (matches.mean(axis=1) >= ratio).tolist()
+    colors = [np.asarray(color, dtype=np.int16) for color in stripe_colors or DEFAULT_STRIPE_COLORS]
+    rows = []
+    block_height = max(1, min(512, 1_000_000 // img.width))
+    for top in range(0, h, block_height):
+        with img.crop((0, top, img.width, min(h, top + block_height))) as block:
+            rgb = np.asarray(block.convert("RGB"), dtype=np.int16)
+        matches = np.zeros(rgb.shape[:2], dtype=bool)
+        for target in colors:
+            matches |= (np.abs(rgb - target).max(axis=2) <= tolerance)
+        rows.extend((matches.mean(axis=1) >= ratio).tolist())
     rows = _fill_small_gaps(rows, max_gap)
 
     stripes: List[Tuple[int, int]] = []
@@ -135,140 +148,329 @@ def _segments_from_stripes(img_height: int, stripes: List[Tuple[int, int]], min_
     return segments
 
 
-def _chapter_dirs(folder: Path, sort_by: str, sort_dir: str) -> List[Path]:
+def _chapter_dirs(folder: Path, sort_by: str, sort_dir: str, output: Optional[Path] = None) -> List[Path]:
     pat = re.compile(r"^(?:chapter\s*)?\d+", re.IGNORECASE)
-    subs = [d for d in folder.iterdir() if d.is_dir()]
+    subs = [d for d in folder.iterdir() if d.is_dir() and not d.is_symlink()
+            and d.name.lower() != '_panels'
+            and (output is None or d.resolve() != output)]
     numbered = [d for d in subs if pat.match(d.name)]
     return _sort_paths(numbered or subs, sort_by, sort_dir)
 
 
-def _targets(folder: Path, glob_pat: str, exts: List[str], sort_by: str, sort_dir: str) -> List[Tuple[Path, List[Path]]]:
+def _targets(folder: Path, glob_pat: str, exts: List[str], sort_by: str, sort_dir: str, output: Optional[Path] = None) -> List[Tuple[Path, List[Path]]]:
     targets: List[Tuple[Path, List[Path]]] = []
     here = _list_images(folder, glob_pat, exts, sort_by, sort_dir)
     if here:
         targets.append((folder, here))
-    for sub in _chapter_dirs(folder, sort_by, sort_dir):
+    for sub in _chapter_dirs(folder, sort_by, sort_dir, output):
         imgs = _list_images(sub, glob_pat, exts, sort_by, sort_dir)
         if imgs:
             targets.append((sub, imgs))
     return targets
 
 
-def handle(form, ctx):
-    active_tab = "webtoon"
-    folder_raw = (form.get("wt_folder", "") or "").strip()
-    folder = readable_path(folder_raw)
-    out_dir_raw = (form.get("wt_out_dir", "") or "").strip()
-    out_dir = readable_path(out_dir_raw) if out_dir_raw else None
-    glob_pat = form.get("wt_glob", "*.*").strip() or "*.*"
-    sort_by = (form.get("wt_sort_by", "name") or "name").strip().lower()
-    sort_dir = (form.get("wt_sort_dir", "asc") or "asc").strip().lower()
-    sort_by = sort_by if sort_by in ("name", "ctime") else "name"
-    sort_dir = sort_dir if sort_dir in ("asc", "desc") else "asc"
+# Serialize expensive detection/write operations (including Workflow calls).
+_SPLIT_LOCK = Lock()
+DEFAULT_EXTS = [".png", ".jpg", ".jpeg", ".webp"]
 
-    exts_raw = (form.get("wt_exts", ".png,.jpg,.jpeg,.webp") or ".png,.jpg,.jpeg,.webp").strip()
-    exts = [e.strip().lower() for e in exts_raw.split(",") if e.strip()] or [".png"]
 
-    resize_mode = form.get("wt_resize", "match-width")
-    white_threshold = int(form.get("wt_white_threshold", "245") or 245)
-    stripe_colors, invalid_stripe_colors = _parse_stripe_colors(form.get("wt_stripe_colors", "#FFFFFF"))
-    row_ratio = float(form.get("wt_row_ratio", "98") or 98)
-    min_stripe = int(form.get("wt_min_stripe", "12") or 12)
-    max_gap = int(form.get("wt_max_gap", "2") or 2)
-    min_panel = int(form.get("wt_min_panel", "128") or 128)
+@dataclass
+class SplitOptions:
+    folder: Path
+    output: Optional[Path]
+    glob: str
+    exts: List[str]
+    sort_by: str
+    sort_dir: str
+    resize: str
+    threshold: int
+    colors: List[Color]
+    ratio: float
+    min_stripe: int
+    max_gap: int
+    min_panel: int
+    save_strip: bool
+    overwrite: bool
 
-    save_strip = bool(form.get("wt_save_strip"))
-    overwrite = bool(form.get("wt_overwrite"))
-    dry_run = bool(form.get("wt_dry_run"))
 
-    # Clamp inputs to sane ranges
-    white_threshold = max(0, min(255, white_threshold))
-    row_ratio = max(0.0, min(100.0, row_ratio)) / 100.0
-    min_stripe = max(1, min_stripe)
-    max_gap = max(0, max_gap)
-    min_panel = max(1, min_panel)
-    resize_mode = resize_mode if resize_mode in ("match-width", "none") else "match-width"
+def _number(form, key, default, minimum, maximum=None, cast=int):
+    raw = form.get(key)
+    try:
+        value = cast(default if raw is None or str(raw).strip() == "" else raw)
+    except (ValueError, TypeError, OverflowError):
+        raise ValueError(f"Invalid value for {key}.") from None
+    if not math.isfinite(value) or value < minimum or (maximum is not None and value > maximum):
+        raise ValueError(f"{key} must be at least {minimum}" + (f" and at most {maximum}." if maximum is not None else "."))
+    return value
 
-    lines: List[str] = []
-    def _done(ok: bool, error: str = ""):
-        return build_tool_result(active_tab, lines, ok=ok, error=error)
-    if not folder_raw:
-        lines.append("Source folder is required.")
-        return _done(False, "Source folder is required.")
-    if not folder.exists() or not folder.is_dir():
-        lines.append("Source folder not found.")
-        return _done(False, "Source folder not found.")
 
-    targets = _targets(folder, glob_pat, exts, sort_by, sort_dir)
+def _options(form):
+    source = str(form.get("wt_folder") or "").strip()
+    if not source:
+        raise ValueError("Source folder is required.")
+    folder = readable_path(source).resolve()
+    if not folder.is_dir():
+        raise ValueError("Source folder not found.")
+    if folder.name.lower() == "_panels":
+        raise ValueError("Select original pages, not a generated _panels folder.")
+    output_raw = str(form.get("wt_out_dir") or "").strip()
+    output = readable_path(output_raw).resolve() if output_raw else None
+    if output is not None:
+        if output == folder or output in folder.parents:
+            raise ValueError("Custom output must not be the source folder or its parent.")
+        if output.exists() and not output.is_dir():
+            raise ValueError("Output destination is not a folder.")
+    glob = str(form.get("wt_glob") or "*.*").strip() or "*.*"
+    if "/" in glob or "\\" in glob or glob in (".", ".."):
+        raise ValueError("Filename filter must match filenames only, not paths.")
+    exts = []
+    for item in str(form.get("wt_exts") or ",".join(DEFAULT_EXTS)).split(","):
+        ext = item.strip().lower().lstrip(".")
+        if not ext:
+            continue
+        if not re.fullmatch(r"[a-z0-9]+", ext):
+            raise ValueError(f"Invalid image extension: {item}")
+        if "." + ext not in exts:
+            exts.append("." + ext)
+    if not exts:
+        raise ValueError("Select at least one image format.")
+    colors, invalid = _parse_stripe_colors(form.get("wt_stripe_colors", "#FFFFFF"))
+    if invalid:
+        raise ValueError("Invalid separator color(s): " + ", ".join(invalid))
+    sort_by = str(form.get("wt_sort_by") or "name").lower()
+    sort_dir = str(form.get("wt_sort_dir") or "asc").lower()
+    resize = str(form.get("wt_resize") or "match-width")
+    return SplitOptions(folder, output, glob, exts,
+                        sort_by if sort_by in ("name", "ctime") else "name",
+                        sort_dir if sort_dir in ("asc", "desc") else "asc",
+                        resize if resize in ("match-width", "none") else "match-width",
+                        _number(form, "wt_white_threshold", 245, 0, 255),
+                        colors, _number(form, "wt_row_ratio", 98, 0, 100, float) / 100,
+                        _number(form, "wt_min_stripe", 12, 1),
+                        _number(form, "wt_max_gap", 2, 0),
+                        _number(form, "wt_min_panel", 128, 1),
+                        parse_bool(form.get("wt_save_strip")), parse_bool(form.get("wt_overwrite")))
+
+
+def _output_for(opts, chapter):
+    return opts.output / chapter.name if opts.output else chapter / "_panels"
+
+
+def _discover(opts, allowed=lambda p: True):
+    if not allowed(opts.folder) or (opts.output is not None and not allowed(opts.output)):
+        raise ValueError("Source or destination is outside allowed roots.")
+    targets = _targets(opts.folder, opts.glob, opts.exts, opts.sort_by, opts.sort_dir, opts.output)
     if not targets:
-        lines.append(f"No images found with pattern '{glob_pat}' and extensions {', '.join(exts)}.")
-        return _done(False, "No images found for webtoon split.")
+        raise ValueError(f"No images found for {opts.glob} ({', '.join(opts.exts)}).")
+    source_files = {p.resolve() for _, pages in targets for p in pages}
+    destinations = set()
+    for chapter, pages in targets:
+        out = _output_for(opts, chapter)
+        resolved = out.resolve()
+        if out.is_symlink() or resolved != out.absolute():
+            raise ValueError(f"Output cannot use a symbolic link: {out}")
+        if resolved in destinations:
+            raise ValueError(f"Chapter output folders collide: {out}")
+        destinations.add(resolved)
+        if any(resolved == p.parent or resolved in p.parents for p in source_files):
+            raise ValueError(f"Output would overlap original pages: {out}")
+        if not allowed(chapter) or not allowed(out) or any(not allowed(p) for p in pages):
+            raise ValueError("A chapter or output is outside allowed roots.")
+        if out.exists() and not out.is_dir():
+            raise ValueError(f"Output is not a folder: {out}")
+    return targets
 
-    lines.append(f"Root: {folder} | Chapters detected: {len(targets)}")
-    lines.append(f"Order: {sort_by} {sort_dir}")
-    lines.append(f"Stripe colors: {_format_stripe_colors(stripe_colors)}")
-    if invalid_stripe_colors:
-        lines.append(f"Ignored invalid stripe color(s): {', '.join(invalid_stripe_colors)}")
-    errors = 0
-    for i, (chap_path, pages) in enumerate(targets, start=1):
-        lines.append(f"[{i}/{len(targets)}] {chap_path.name}: {len(pages)} page(s)")
-        target_out = (out_dir / chap_path.name) if out_dir else (chap_path / "_panels")
-        if not dry_run:
-            ensure_out_dir(target_out)
 
-        try:
-            merged = merge_many(pages, "v", "center", 0, "#FFFFFF", resize_mode)
-            lines.append(f"  Merged size: {merged.width}x{merged.height}px (gapless stack)")
+def _chapter_info(opts, chapter, pages):
+    return {
+        "id": chapter.relative_to(opts.folder).as_posix(),
+        "name": chapter.name,
+        "pages": len(pages),
+        "first_page": pages[0].name,
+        "last_page": pages[-1].name,
+        "output": str(_output_for(opts, chapter)),
+    }
 
-            stripes = _find_stripes(merged, white_threshold, min_stripe, row_ratio, max_gap, stripe_colors)
-            segments = _segments_from_stripes(merged.height, stripes, min_panel)
 
-            lines.append(
-                f"  Stripe rule: >= {min_stripe}px tall, row >= {int(row_ratio*100)}% matching selected colors "
-                f"(threshold {white_threshold}, tolerance +/-{255 - white_threshold}/channel)"
-            )
-            lines.append(f"  Stripes found: {len(stripes)} | Planned slices: {len(segments)} (>= {min_panel}px)")
-            for idx, (start, end) in enumerate(stripes, start=1):
-                lines.append(f"    Stripe {idx}: y={start}..{end} (h={end-start+1})")
+def inspect_source(form, allowed=lambda p: True):
+    opts = _options(form)
+    targets = _discover(opts, allowed)
+    return {"chapters": [_chapter_info(opts, chapter, pages) for chapter, pages in targets],
+            "pages": sum(len(pages) for _, pages in targets),
+            "source": str(opts.folder)}
 
-            if dry_run:
-                merged.close()
-                lines.append("  Dry run: no files written.")
-                continue
 
-            if save_strip:
-                strip_path = target_out / f"{chap_path.name}_strip.png"
-                if strip_path.exists() and not overwrite:
-                    lines.append(f"  Skip strip (exists): {strip_path.name}")
+def _analyze(merged, opts):
+    stripes = _find_stripes(merged, opts.threshold, opts.min_stripe, opts.ratio, opts.max_gap, opts.colors)
+    candidates = _segments_from_stripes(merged.height, stripes, 1)
+    segments = [s for s in candidates if s[1] - s[0] >= opts.min_panel]
+    discarded = [s for s in candidates if s[1] - s[0] < opts.min_panel]
+    return stripes, segments, discarded
+
+
+def _outputs(opts, chapter, segments):
+    out = _output_for(opts, chapter)
+    pad = max(3, len(str(len(segments))))
+    if opts.save_strip:
+        yield out / f"{chapter.name}_strip.png", None
+    for idx, segment in enumerate(segments, start=1):
+        yield out / f"{chapter.name}_{idx:0{pad}d}.png", segment
+
+
+def _exists(path):
+    return path.exists() or path.is_symlink()
+
+
+def _thumbnail(merged):
+    # Downsample only for display, never for detection. Bound payload size.
+    scale = min(1, 480 / merged.width, 12000 / merged.height)
+    size = (max(1, round(merged.width * scale)), max(1, round(merged.height * scale)))
+    with merged.resize(size, Image.Resampling.LANCZOS) as thumb:
+        with BytesIO() as buffer:
+            thumb.save(buffer, format="JPEG", quality=82)
+            return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def preview_chapter(form, allowed=lambda p: True):
+    opts = _options(form)
+    targets = _discover(opts, allowed)
+    selected = str(form.get("wt_chapter") or targets[0][0].relative_to(opts.folder).as_posix())
+    target = next(((chapter, pages) for chapter, pages in targets
+                   if chapter.relative_to(opts.folder).as_posix() == selected), None)
+    if target is None:
+        raise ValueError("Selected chapter is no longer available. Inspect source again.")
+    chapter, pages = target
+    if not _SPLIT_LOCK.acquire(blocking=False):
+        raise ValueError("Another Webtoon Splitter operation is running.")
+    try:
+        with merge_many(pages, "v", "center", 0, "#FFFFFF", opts.resize) as merged:
+            stripes, segments, discarded = _analyze(merged, opts)
+            outputs = list(_outputs(opts, chapter, segments))
+            return {
+                **_chapter_info(opts, chapter, pages),
+                "width": merged.width, "height": merged.height,
+                "thumbnail": _thumbnail(merged),
+                "stripes": stripes, "segments": segments, "discarded": discarded,
+                "panel_count": len(segments), "separator_count": len(stripes),
+                "discarded_count": len(discarded),
+                "conflicts": sum(_exists(path) for path, _ in outputs),
+                "output_examples": [path.name for path, _ in outputs[:4]],
+            }
+    finally:
+        _SPLIT_LOCK.release()
+
+
+def _save_png(image, path, overwrite):
+    # Stage in the destination directory. Never leave a partial PNG or
+    # overwrite a racing file in skip mode. Do not follow output symlinks.
+    if path.is_symlink():
+        raise ValueError(f"Output is a symbolic link: {path.name}")
+    if not overwrite and _exists(path):
+        return False
+    fd, temp_name = tempfile.mkstemp(prefix=".wt-", suffix=".tmp", dir=path.parent)
+    os.close(fd)
+    temp = Path(temp_name)
+    try:
+        image.save(temp, format="PNG")
+        with Image.open(temp) as check:
+            check.verify()
+        if overwrite:
+            os.replace(temp, path)
+        else:
+            try:
+                if os.name == "nt":
+                    os.rename(temp, path)
                 else:
-                    merged.save(strip_path)
-                    lines.append(f"  Saved strip -> {strip_path.name}")
+                    os.link(temp, path)
+            except FileExistsError:
+                return False
+        return True
+    finally:
+        temp.unlink(missing_ok=True)
 
-            pad = max(3, len(str(len(segments)))) if segments else 3
-            saved = 0
-            for idx, (top, bottom) in enumerate(segments, start=1):
-                if bottom <= top:
-                    continue
-                out_path = target_out / f"{chap_path.name}_{idx:0{pad}d}.png"
-                if out_path.exists() and not overwrite:
-                    lines.append(f"  Skip slice (exists): {out_path.name}")
-                    continue
-                try:
-                    piece = merged.crop((0, top, merged.width, bottom))
-                    piece.save(out_path)
-                    piece.close()
-                    saved += 1
-                    lines.append(f"  Saved slice {idx} -> {out_path.name} (y={top}..{bottom-1})")
-                except Exception as e:
-                    errors += 1
-                    lines.append(f"  [ERROR] slice {idx} ({out_path.name}): {e}")
-            merged.close()
-            lines.append(f"  Done: {saved} slice(s) into {target_out}")
-        except Exception as e:
-            errors += 1
-            lines.append(f"[ERROR] {chap_path.name}: {e}")
 
-    if dry_run:
-        lines.append("Dry run finished: no files were saved.")
-        return _done(True)
-    return _done(errors == 0, "" if errors == 0 else f"{errors} webtoon split operation(s) failed.")
+def handle(form, ctx):
+    lines, issues = [], []
+    counts = dict(scanned=0, changed=0, created=0, skipped=0, conflicts=0, warnings=0, errors=0)
+    outputs = []
+    dry_run = parse_bool(form.get("wt_dry_run"))
+    scope = "Webtoon preview" if dry_run else "Webtoon split"
+    allowed = (ctx or {}).get("webtoon_allowed_path") or (lambda p: True)
+
+    def done(ok, error=""):
+        state = "completed" if ok else ("partial" if counts["changed"] else "failed")
+        return build_tool_result("webtoon", lines, ok=ok, error=error, scope=scope,
+                                 state=state, output_path=outputs[0] if len(outputs) == 1 else "",
+                                 artifacts={"output_folders": outputs}, issues=issues[:100], **counts)
+    try:
+        opts = _options(form)
+        targets = _discover(opts, allowed)
+    except (ValueError, OSError, RuntimeError) as exc:
+        lines.append(str(exc))
+        return done(False, str(exc))
+    if not _SPLIT_LOCK.acquire(blocking=False):
+        return done(False, "Another Webtoon Splitter operation is running.")
+    try:
+        lines.extend([f"Root: {opts.folder} | Chapters detected: {len(targets)}",
+                      f"Order: {opts.sort_by} {opts.sort_dir}",
+                      f"Separator colors: {_format_stripe_colors(opts.colors)}"])
+        for i, (chapter, pages) in enumerate(targets, 1):
+            counts["scanned"] += len(pages)
+            target_out = _output_for(opts, chapter)
+            lines.append(f"[{i}/{len(targets)}] {chapter.name}: {len(pages)} page(s) -> {target_out}")
+            try:
+                with merge_many(pages, "v", "center", 0, "#FFFFFF", opts.resize) as merged:
+                    stripes, segments, discarded = _analyze(merged, opts)
+                    lines.append(f"  Merged size: {merged.width}x{merged.height}px")
+                    lines.append(f"  Stripes found: {len(stripes)} | Planned slices: {len(segments)} | Short segments discarded: {len(discarded)}")
+                    if discarded or not segments:
+                        counts["warnings"] += 1
+                        issues.append(f"{chapter.name}: {len(discarded)} short segment(s) discarded; {len(segments)} panels planned.")
+                    if dry_run:
+                        for idx, (top, bottom) in enumerate(stripes, 1):
+                            lines.append(f"  Stripe {idx}: y={top}..{bottom}")
+                    for path, segment in _outputs(opts, chapter, segments):
+                        existed = _exists(path)
+                        if existed:
+                            counts["conflicts"] += 1
+                        if existed and not opts.overwrite:
+                            counts["skipped"] += 1
+                            lines.append(f"  Skip (exists): {path.name}")
+                            continue
+                        if dry_run:
+                            lines.append(f"  Would write: {path.name}")
+                            continue
+                        try:
+                            if target_out.resolve() != target_out.absolute() or not allowed(target_out) or not allowed(path):
+                                raise ValueError("Output path changed or is outside allowed roots.")
+                            ensure_out_dir(target_out)
+                            if segment is None:
+                                saved = _save_png(merged, path, opts.overwrite)
+                            else:
+                                with merged.crop((0, segment[0], merged.width, segment[1])) as piece:
+                                    saved = _save_png(piece, path, opts.overwrite)
+                            if saved:
+                                counts["changed"] += 1
+                                counts["created"] += int(not existed)
+                                lines.append(f"  Saved: {path.name}")
+                            else:
+                                counts["skipped"] += 1
+                                counts["conflicts"] += int(not existed)
+                                lines.append(f"  Skip (exists): {path.name}")
+                        except Exception as exc:
+                            counts["errors"] += 1
+                            issue = f"{path.name}: {exc}"
+                            issues.append(issue)
+                            lines.append(f"  [ERROR] {issue}")
+                if not dry_run and target_out.is_dir():
+                    outputs.append(str(target_out))
+            except Exception as exc:
+                counts["errors"] += 1
+                issue = f"{chapter.name}: {exc}"
+                issues.append(issue)
+                lines.append(f"[ERROR] {issue}")
+        if dry_run:
+            lines.append("Dry run finished: no files were saved.")
+        return done(counts["errors"] == 0, "" if not counts["errors"] else f"{counts['errors']} webtoon split operation(s) failed.")
+    finally:
+        _SPLIT_LOCK.release()

@@ -3465,6 +3465,33 @@ def tool_pane(tool: str):
                            tag_editor_project_base=TAG_EDITOR_PROJECT_BASE)
 
 
+@app.post("/api/webtoon/<action>")
+def api_webtoon(action):
+    from services import webtoon_splitter
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "Invalid Webtoon Splitter request."}), 400
+    try:
+        if action == "inspect":
+            result = webtoon_splitter.inspect_source(payload, _is_allowed_path)
+        elif action == "preview":
+            result = webtoon_splitter.preview_chapter(payload, _is_allowed_path)
+        elif action == "split":
+            _, log, meta = webtoon_splitter.handle(payload, {"webtoon_allowed_path": _is_allowed_path})
+            return jsonify({"ok": meta["ok"], "error": meta["error"], "log": log, "result": meta}), 200 if meta["ok"] else 400
+        else:
+            return jsonify({"ok": False, "error": "Unknown Webtoon Splitter action."}), 404
+        response = jsonify({"ok": True, **result})
+        response.headers["Cache-Control"] = "no-store"
+        return response
+    except (ValueError, OSError, RuntimeError) as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception:
+        app.logger.exception("Webtoon Splitter request failed")
+        return jsonify({"ok": False, "error": "Could not analyze these pages. Check that the images are readable and there is enough memory."}), 500
+
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     active_tab = request.values.get("tab", "home")

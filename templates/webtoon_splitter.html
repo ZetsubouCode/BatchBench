@@ -1,267 +1,235 @@
-<div class="card p-4">
-  <form method="post" data-tool-label="Webtoon Splitter">
-    <input type="hidden" name="tool" value="webtoon">
-
-    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-      <div>
-        <h2 class="h5 mb-1">Webtoon Splitter</h2>
-        <div class="text-muted small">Stacks pages vertically (no gap), then slices wherever a horizontal selected-color band is detected. Works per chapter folder or across numbered subfolders.</div>
-      </div>
-      <div class="text-muted small">Outputs: <code>&lt;chapter&gt;_001.png</code>, <code>_002.png</code>, ...</div>
-    </div>
-
-    <div class="wt-section">
-      <div class="wt-section-title">Folders & Input</div>
-      <div class="row g-3">
-        <div class="col-lg-6">
-          <label class="form-label">Source folder (pages)</label>
-          <div class="input-group">
-            <input id="wt_folder" name="wt_folder" type="text" class="form-control" placeholder="D:\path\to\chapter-root" data-path-role="source" data-bs-toggle="tooltip" data-bs-title="Point to a chapter folder, or a root that has chapter subfolders (e.g., Chapter 1, 2...).">
-            <button class="btn btn-outline-light btn-browse" type="button" data-target="wt_folder">Browse</button>
-          </div>
-          <div class="form-text">If subfolders exist (Chapter 1, 2, etc.), each is processed separately.</div>
-        </div>
-        <div class="col-lg-6">
-          <label class="form-label">Output folder (slices)</label>
-          <div class="input-group">
-            <input id="wt_out_dir" name="wt_out_dir" type="text" class="form-control" placeholder="(default: per-folder &lt;source&gt;\_panels)" data-bs-toggle="tooltip" data-bs-title="Leave blank to write into _panels inside each folder. If set, results go to &lt;output&gt;\&lt;chapter&gt;\_panels." data-path-role="output">
-            <button class="btn btn-outline-light btn-browse" type="button" data-target="wt_out_dir">Browse</button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-    <details class="bb-advanced mb-3">
-      <summary>Advanced input and stripe settings</summary>
-      <div class="wt-section mt-3">
-        <div class="wt-section-title">Input filters and order</div>
-        <div class="row g-3">
-        <div class="col-md-4">
-          <label class="form-label">Filename glob</label>
-          <input name="wt_glob" class="form-control" value="*.*" data-bs-toggle="tooltip" data-bs-title="Apply first, before extension filtering. Examples: *.png or *_page*.*">
-          <div class="form-text">Defaults to everything; narrow it if noise files exist.</div>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Extensions to include</label>
-          <input name="wt_exts" class="form-control" value=".png,.jpg,.jpeg,.webp" data-bs-toggle="tooltip" data-bs-title="Comma-separated list (with or without dots). Only these are stacked.">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Sort by</label>
-          <select name="wt_sort_by" class="form-select" data-bs-toggle="tooltip" data-bs-title="Controls the order pages are stacked and chapter folders are processed.">
-            <option value="name" selected>Name (natural)</option>
-            <option value="ctime">Date created</option>
-          </select>
-          <div class="form-text">Natural name order sorts <code>2.png</code> before <code>10.png</code>.</div>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Sort order</label>
-          <select name="wt_sort_dir" class="form-select" data-bs-toggle="tooltip" data-bs-title="Ascending processes oldest or A-Z first. Descending processes newest or Z-A first.">
-            <option value="asc" selected>Ascending</option>
-            <option value="desc">Descending</option>
-          </select>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">Width alignment</label>
-          <select name="wt_resize" class="form-select" data-bs-toggle="tooltip" data-bs-title="How to handle different widths before stacking into one tall strip.">
-            <option value="match-width" selected>Resize narrower pages up to the widest</option>
-            <option value="none">No resize; center-pad to the widest</option>
-          </select>
-          <div class="form-text">Gap is forced to 0; background is white.</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="wt-section">
-      <div class="wt-section-title">Stripe detection</div>
-      <div class="row g-3">
-        <div class="col-sm-6 col-md-3">
-          <label class="form-label">Min stripe height (px)</label>
-          <input type="number" name="wt_min_stripe" class="form-control" value="12" min="1" data-bs-toggle="tooltip" data-bs-title="Ignore thinner white lines; raise if double pages get cut.">
-        </div>
-        <div class="col-md-6">
-          <label class="form-label">Stripe colors</label>
-          <div class="input-group">
-            <input id="wt_stripe_color_picker" type="color" class="form-control form-control-color" value="#ffffff" data-bs-toggle="tooltip" data-bs-title="Pick a color to add to stripe detection.">
-            <input id="wt_stripe_colors" name="wt_stripe_colors" class="form-control text-uppercase" value="#FFFFFF" spellcheck="false" autocomplete="off" data-bs-toggle="tooltip" data-bs-title="Hex colors separated by commas or spaces. Rows matching any listed color count as stripe rows.">
-            <button id="wt_add_stripe_color" class="btn btn-outline-light" type="button" data-bs-toggle="tooltip" data-bs-title="Add picked color"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
-          </div>
-          <div id="wt_stripe_color_chips" class="wt-color-chips mt-2" aria-label="Selected stripe colors"></div>
-          <div class="form-text">Examples: <code>#FFFFFF</code> or <code>#FFFFFF, #000000</code>.</div>
-        </div>
-        <div class="col-sm-6 col-md-3">
-          <label class="form-label">Color threshold (0-255)</label>
-          <input type="number" name="wt_white_threshold" class="form-control" value="245" min="0" max="255" data-bs-toggle="tooltip" data-bs-title="How close a pixel must be to any selected stripe color. Higher is stricter; lower allows noisier gutters.">
-        </div>
-        <div class="col-sm-6 col-md-3">
-          <label class="form-label">Row coverage (%)</label>
-          <input type="number" name="wt_row_ratio" class="form-control" value="98" min="50" max="100" data-bs-toggle="tooltip" data-bs-title="Percent of pixels in a row that must be above the threshold to call it 'white'.">
-          <div class="form-text">Drop to 95–96% if gutters are noisy.</div>
-        </div>
-        <div class="col-sm-6 col-md-3">
-          <label class="form-label">Tolerance inside stripe (rows)</label>
-          <input type="number" name="wt_max_gap" class="form-control" value="2" min="0" data-bs-toggle="tooltip" data-bs-title="Allow this many darker rows inside a stripe (bridges dust/text lines).">
-        </div>
-        <div class="col-sm-6 col-md-3">
-          <label class="form-label">Min panel height (px)</label>
-          <input type="number" name="wt_min_panel" class="form-control" value="128" min="1" data-bs-toggle="tooltip" data-bs-title="Skip slices shorter than this after cutting (protect tiny slivers).">
-        </div>
-      </div>
-    </div>
-    </details>
-
-    <div class="wt-section">
-      <div class="wt-section-title">Options</div>
-      <div class="d-flex flex-wrap gap-4">
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="wt_save_strip" name="wt_save_strip" checked>
-          <label class="form-check-label" for="wt_save_strip">Also save the full merged strip</label>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="wt_overwrite" name="wt_overwrite">
-          <label class="form-check-label" for="wt_overwrite">Overwrite existing files</label>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="wt_dry_run" name="wt_dry_run">
-          <label class="form-check-label" for="wt_dry_run">Dry run (plan only)</label>
-        </div>
-      </div>
-    </div>
-
-    <div class="d-flex justify-content-end">
-      <button class="btn btn-primary px-4">
-        <span class="me-1">Split panels</span>
-      </button>
-    </div>
-  </form>
-</div>
-
 <style>
-  .wt-section {
-    border: 1px solid var(--bs-border-color, #2a2a2a);
-    border-radius: .75rem;
-    padding: 1rem;
-    margin-bottom: 1rem;
-    background: rgba(255,255,255,0.02);
-  }
-  .wt-section-title {
-    font-weight: 600;
-    margin-bottom: .75rem;
-    opacity: .9;
-  }
-  .wt-color-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .4rem;
-    min-height: 2rem;
-  }
-  .wt-color-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: .4rem;
-    border: 1px solid var(--bs-border-color, #2a2a2a);
-    border-radius: .5rem;
-    background: rgba(255,255,255,0.04);
-    color: var(--bs-body-color);
-    padding: .18rem .42rem;
-    font: 0.78rem/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  }
-  .wt-color-swatch {
-    width: 1rem;
-    height: 1rem;
-    border-radius: .2rem;
-    border: 1px solid rgba(255,255,255,.55);
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,.18);
-  }
-  .wt-color-remove {
-    border: 0;
-    background: transparent;
-    color: var(--bs-secondary-color, #adb5bd);
-    padding: 0 .05rem;
-    line-height: 1;
-  }
-  .wt-color-remove:hover,
-  .wt-color-remove:focus {
-    color: var(--bs-body-color);
-  }
-  @media (prefers-color-scheme: dark) {
-    .wt-section { background: rgba(255,255,255,0.03); }
-  }
+  .wt-workspace { padding:1.25rem; border-radius:.65rem; }
+  .wt-heading { display:flex; align-items:center; gap:.8rem; margin-bottom:1.25rem; }
+  .wt-icon { display:grid; place-items:center; flex:none; width:46px; height:46px; border-radius:.55rem; background:rgba(59,130,246,.13); color:var(--bb-link); font-size:1.4rem; }
+  .wt-heading h2 { font-size:1.4rem; font-weight:600; margin:0 0 .2rem; }
+  .wt-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:1.5rem; align-items:start; }
+  .wt-main,.wt-preview { min-width:0; }
+  .wt-main { display:flex; flex-direction:column; gap:1.4rem; }
+  .wt-section h3,.wt-preview h3 { font-size:1rem; font-weight:600; margin:0; }
+  .wt-section-head { display:flex; align-items:center; gap:.5rem; margin-bottom:.75rem; }
+  .wt-section-head > i { color:var(--bb-link); }
+  .wt-label { display:flex; align-items:center; gap:.35rem; font-size:.84rem; font-weight:500; margin-bottom:.35rem; }
+  .wt-help { border:0; padding:0 .2rem; background:transparent; color:var(--bb-muted); line-height:1; }
+  .wt-help:hover,.wt-help:focus-visible { color:var(--bb-link); }
+  .wt-path { display:flex; gap:.45rem; }
+  .wt-path input { min-width:0; flex:1; text-overflow:ellipsis; }
+  .wt-path input:focus { text-overflow:clip; }
+  .wt-path button { flex:none; }
+  .wt-note { font-size:.78rem; color:var(--bb-muted); overflow-wrap:anywhere; }
+  .wt-required { color:var(--bb-link); font-size:.72rem; }
+  .wt-choice { position:relative; display:flex; gap:.65rem; align-items:flex-start; padding:.65rem .75rem; background:var(--bb-input-bg); border:1px solid var(--bb-border); border-radius:.5rem; cursor:pointer; }
+  .wt-choice:has(input:checked),.wt-preset[aria-pressed="true"] { border-color:var(--bb-link); background:rgba(59,130,246,.09); }
+  .wt-choice input { margin-top:.2rem; flex:none; }
+  .wt-choice:hover,.wt-preset:hover,.wt-chip:hover,.wt-disclosure summary:hover { border-color:var(--bb-link); }
+  .wt-preset-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+  .wt-preset { min-width:0; display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:.15rem; padding:.7rem; border:1px solid var(--bb-border); border-radius:.5rem; background:var(--bb-input-bg); color:var(--bb-text); }
+  .wt-preset strong { font-size:.85rem; }
+  .wt-preset small { font-size:.72rem; color:var(--bb-muted); }
+  .wt-chips { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+  .wt-chip { display:inline-flex; align-items:center; gap:.35rem; padding:.35rem .55rem; background:var(--bb-input-bg); color:var(--bb-text); border:1px solid var(--bb-border); border-radius:.4rem; font-size:.8rem; }
+  .wt-chip[aria-pressed="true"] { border-color:var(--bb-link); color:var(--bb-link); }
+  .wt-swatch { width:1rem; height:1rem; flex:none; border:1px solid #8895a5; border-radius:.2rem; }
+  .wt-color-entry { display:flex; gap:.45rem; align-items:center; }
+  .wt-color-entry input[type=color] { width:40px; height:38px; padding:.25rem; flex:none; }
+  .wt-color-entry input[type=text] { min-width:0; }
+  .wt-disclosure { border-radius:.5rem; background:var(--bb-input-bg); border:1px solid var(--bb-border); }
+  .wt-disclosure summary { display:flex; align-items:center; gap:.6rem; padding:.7rem .8rem; list-style:none; cursor:pointer; border:1px solid transparent; border-radius:.5rem; }
+  .wt-disclosure summary::-webkit-details-marker { display:none; }
+  .wt-disclosure summary .bi-chevron-down { margin-left:auto; transition:transform .15s; }
+  .wt-disclosure[open] summary .bi-chevron-down { transform:rotate(180deg); }
+  .wt-disclosure-body { padding:.25rem .8rem .9rem; }
+  .wt-tune-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85rem; }
+  .wt-range-row { display:flex; align-items:center; gap:.55rem; }
+  .wt-range-row .form-range { flex:1; min-width:0; }
+  .wt-range-row .form-control { width:75px; flex:none; padding:.35rem .4rem; font-variant-numeric:tabular-nums; }
+  .wt-preview { border:1px solid var(--bb-border); border-radius:.6rem; background:var(--bb-input-bg); padding:1rem; position:sticky; top:calc(var(--bb-sticky-offset, 72px) + 12px); }
+  .wt-stage { background:var(--bb-card); border-radius:.4rem; min-height:230px; max-height:440px; overflow:auto; display:flex; justify-content:center; padding:.75rem; }
+  .wt-stage-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:210px; text-align:center; gap:.5rem; color:var(--bb-muted); }
+  .wt-image-wrap { position:relative; width:min(100%, 420px); align-self:flex-start; flex:none; line-height:0; }
+  .wt-image-wrap img { width:100%; height:auto; display:block; }
+  .wt-band { position:absolute; left:0; width:100%; background:rgba(51,205,139,.42); border-top:1px dashed #42d392; pointer-events:none; }
+  .wt-band.wt-discard { background:rgba(245,184,76,.34); border-top-color:#f5b84c; }
+  .wt-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; }
+  .wt-stats div { min-width:0; }
+  .wt-stats strong { display:block; font-size:1.35rem; font-variant-numeric:tabular-nums; }
+  .wt-actions { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.65rem; margin-top:1.25rem; }
+  .wt-actions .btn { min-height:40px; }
+  .wt-workspace button { transition:background-color .15s,border-color .15s,color .15s; }
+  .wt-workspace [hidden] { display:none !important; }
+  @media (max-width:1150px) { .wt-layout { grid-template-columns:minmax(0,1fr); } .wt-preview { position:static; } }
+  @media (max-width:575px) { .wt-workspace { padding:.85rem; } .wt-tune-grid { grid-template-columns:minmax(0,1fr); } .wt-preset { padding:.55rem; } .wt-path .btn { min-height:44px; } }
 </style>
+{% macro wt_help(message) -%}
+<button class="wt-help" type="button" data-bs-toggle="tooltip" data-bs-title="{{ message }}" aria-label="{{ message }}"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+{%- endmacro %}
+<section class="card wt-workspace" aria-labelledby="wt-title">
+  <header class="wt-heading">
+    <span class="wt-icon"><i class="bi bi-scissors" aria-hidden="true"></i></span>
+    <div><h2 id="wt-title">Webtoon Splitter</h2><p class="small text-muted mb-0">Extract individual panels from vertically stacked webtoon pages.</p></div>
+    <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="wt-reset" data-bs-toggle="tooltip" data-bs-title="Restore detection and file settings; keep folders"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reset settings</button>
+  </header>
 
-<script>
-(() => {
-  const input = document.getElementById('wt_stripe_colors');
-  const picker = document.getElementById('wt_stripe_color_picker');
-  const addBtn = document.getElementById('wt_add_stripe_color');
-  const chips = document.getElementById('wt_stripe_color_chips');
-  if (!input || !picker || !addBtn || !chips) return;
+  <form id="wt-form" method="post" data-tool-label="Webtoon Splitter" data-no-persist data-no-busy>
+    <input type="hidden" name="tool" value="webtoon">
+    <div class="wt-layout">
+      <div class="wt-main">
+        <section class="wt-section" aria-labelledby="wt-folders-title">
+          <div class="wt-section-head"><i class="bi bi-folder2-open" aria-hidden="true"></i><h3 id="wt-folders-title">Source &amp; destination</h3></div>
+          <label for="wt_folder" class="wt-label">Source folder <span class="wt-required">Required</span>{{ wt_help("Select a chapter or a folder containing chapters. Top-level pages and eligible immediate chapter folders are processed separately.") }}</label>
+          <div class="wt-path">
+            <input id="wt_folder" name="wt_folder" type="text" class="form-control" placeholder="D:\path\to\chapters" data-path-role="source" required autocomplete="off" aria-describedby="wt-source-status">
+            <button class="btn btn-outline-light btn-browse" type="button" data-target="wt_folder"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Browse</button>
+          </div>
+          <div id="wt-source-status" class="wt-note mt-2" role="status">Choose a folder to inspect its pages.</div>
+          <button type="button" class="btn btn-sm btn-link px-0 mt-1" id="wt-inspect"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Inspect source</button>
 
-  function normalizeHex(value) {
-    let text = String(value || '').trim();
-    if (text.startsWith('#')) text = text.slice(1);
-    if (/^[0-9a-fA-F]{3}$/.test(text)) {
-      text = text.split('').map((ch) => ch + ch).join('');
-    }
-    if (!/^[0-9a-fA-F]{6}$/.test(text)) return '';
-    return `#${text.toUpperCase()}`;
-  }
+          <div class="wt-label mt-3">Output destination {{ wt_help("Automatic creates _panels inside each chapter. Custom creates one folder per chapter under your chosen destination.") }}</div>
+          <div class="d-grid gap-2">
+            <label class="wt-choice"><input class="form-check-input" type="radio" name="wt_destination_mode" value="auto" checked><span><strong class="small">Automatic</strong><span class="wt-note d-block" id="wt-auto-path">Each chapter / _panels</span></span></label>
+            <label class="wt-choice"><input class="form-check-input" type="radio" name="wt_destination_mode" value="custom"><span><strong class="small">Custom destination</strong><span class="wt-note d-block">Save under a folder you choose.</span></span></label>
+          </div>
+          <div id="wt-custom-destination" class="mt-2" hidden>
+            <label for="wt_out_dir" class="wt-label">Output folder <span class="wt-required">Required</span></label>
+            <div class="wt-path">
+              <input id="wt_out_dir" name="wt_out_dir" class="form-control" data-path-role="output" placeholder="D:\path\to\output" autocomplete="off" disabled>
+              <button class="btn btn-outline-light btn-browse" type="button" data-target="wt_out_dir"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Browse</button>
+            </div>
+            <div class="wt-note mt-1" id="wt-custom-path"></div>
+          </div>
+        </section>
 
-  function selectedColors() {
-    const colors = [];
-    const seen = new Set();
-    String(input.value || '').split(/[\s,;]+/).forEach((part) => {
-      const hex = normalizeHex(part);
-      if (hex && !seen.has(hex)) {
-        seen.add(hex);
-        colors.push(hex);
-      }
-    });
-    return colors;
-  }
+        <section class="wt-section" aria-labelledby="wt-detection-title">
+          <div class="wt-section-head"><i class="bi bi-bounding-box-circles" aria-hidden="true"></i><h3 id="wt-detection-title">Panel detection</h3><span class="wt-note ms-auto" id="wt-preset-state">Standard</span></div>
+          <div class="wt-label">Detection preset {{ wt_help("Standard uses the existing defaults. Strict reduces false cuts; Relaxed accepts thinner or noisier gutters. Preview before using a different preset on a new series.") }}</div>
+          <div class="wt-preset-grid" role="group" aria-label="Detection preset">
+            <button class="wt-preset" type="button" data-wt-preset="standard" aria-pressed="true"><strong>Standard</strong><small>Recommended</small></button>
+            <button class="wt-preset" type="button" data-wt-preset="strict" aria-pressed="false"><strong>Strict</strong><small>Fewer false cuts</small></button>
+            <button class="wt-preset" type="button" data-wt-preset="relaxed" aria-pressed="false"><strong>Relaxed</strong><small>Noisy gutters</small></button>
+          </div>
+          <div class="wt-label mt-3">Separator colors {{ wt_help("Horizontal rows matching any selected color can be removed as separators. Select white, black, or gray, or add an exact custom HEX color.") }}</div>
+          <input type="hidden" name="wt_stripe_colors" id="wt_stripe_colors" value="#FFFFFF">
+          <div class="wt-chips" role="group" aria-label="Quick separator colors">
+            {% for hex, name in [('#FFFFFF','White'),('#000000','Black'),('#808080','Gray')] %}
+            <button class="wt-chip" type="button" data-wt-color="{{ hex }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><span class="wt-swatch" style="background:{{ hex }}"></span>{{ name }}</button>
+            {% endfor %}
+            <button type="button" class="wt-chip" id="wt-custom-color-toggle" aria-expanded="false" aria-controls="wt-color-entry"><i class="bi bi-plus-lg" aria-hidden="true"></i>Custom</button>
+          </div>
+          <div class="wt-color-entry mt-2" id="wt-color-entry" hidden>
+            <input type="color" id="wt_stripe_color_picker" class="form-control form-control-color" value="#ffffff" aria-label="Pick separator color">
+            <input id="wt-color-hex" class="form-control text-uppercase" value="#FFFFFF" placeholder="#FFFFFF" aria-label="Custom HEX color" spellcheck="false" autocomplete="off">
+            <button type="button" id="wt_add_stripe_color" class="btn btn-outline-light">Add</button>
+          </div>
+          <div id="wt-color-error" class="small text-warning mt-1" role="status"></div>
+          <div class="wt-chips mt-2" id="wt_stripe_color_chips" aria-label="Selected separator colors"></div>
+        </section>
 
-  function commitColors(colors) {
-    input.value = colors.length ? colors.join(', ') : '#FFFFFF';
-    renderChips();
-  }
+        <div class="d-grid gap-2">
+          <details class="wt-disclosure" id="wt-tuning">
+            <summary><i class="bi bi-sliders" aria-hidden="true"></i><span><strong class="small">Fine-tune detection</strong><span class="wt-note d-block" id="wt-tune-summary">Standard · default parameters</span></span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+            <div class="wt-disclosure-body">
+              <div class="wt-tune-grid">
+                {% set fields = [
+                  ('wt_min_stripe','Minimum separator height',12,1,64,'px','Raise if artwork is cut by thin lines; lower for thin gutters.'),
+                  ('wt_tolerance','Color tolerance',10,0,255,'± RGB','Higher allows more color variation; lower requires a closer match.'),
+                  ('wt_row_ratio','Required row coverage',98,50,100,'%','Percentage of each row matching the selected colors. Lower for noisy or incomplete gutters.'),
+                  ('wt_max_gap','Allowed interruptions',2,0,12,'px','Consecutive nonmatching rows allowed inside a separator. Raise for thin interruptions.'),
+                  ('wt_min_panel','Minimum panel height',128,1,512,'px','Shorter segments are discarded, not merged. Lower if small valid panels disappear.')
+                ] %}
+                {% for key, label, val, low, high, unit, tip in fields %}
+                <div>
+                  <label for="{{ key }}" class="wt-label">{{ label }} {{ wt_help(tip) }}</label>
+                  <div class="wt-range-row">
+                    <input type="range" class="form-range" id="{{ key }}_range" min="{{ low }}" max="{{ high }}" value="{{ val }}" aria-label="{{ label }} slider">
+                    <input type="number" class="form-control" id="{{ key }}" name="{{ key }}" value="{{ val }}" min="{{ 0 if key == 'wt_row_ratio' else low }}" {% if key in ('wt_tolerance','wt_row_ratio') %}max="{{ high }}"{% endif %} step="{{ 'any' if key == 'wt_row_ratio' else '1' }}" required aria-label="{{ label }} ({{ unit }})">
+                  </div>
+                  <div class="wt-note">{{ unit }} · Default {{ val }}</div>
+                </div>
+                {% endfor %}
+                <input type="hidden" name="wt_white_threshold" id="wt_white_threshold" value="245">
+              </div>
+              <button type="button" class="btn btn-sm btn-link px-0 mt-2" id="wt-reset-detection"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Restore Standard</button>
+            </div>
+          </details>
+          <details class="wt-disclosure" id="wt-ordering">
+            <summary><i class="bi bi-list-ol" aria-hidden="true"></i><span><strong class="small">File selection &amp; ordering</strong><span class="wt-note d-block" id="wt-order-summary">PNG, JPG, JPEG, WEBP · Natural ascending</span></span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+            <div class="wt-disclosure-body">
+              <div class="wt-label">Image formats {{ wt_help("Only files with selected extensions are stacked. All output panels are PNG.") }}</div>
+              <input type="hidden" name="wt_exts" id="wt_exts" value=".png,.jpg,.jpeg,.webp">
+              <div id="wt-format-chips" class="wt-chips"></div>
+              <div class="input-group input-group-sm mt-2"><input id="wt-custom-ext" class="form-control" placeholder="Add extension, e.g. bmp" aria-label="Custom image extension"><button class="btn btn-outline-light" type="button" id="wt-add-ext">Add</button></div>
+              <div id="wt-ext-error" class="small text-warning" role="status"></div>
+              <div class="mt-3"><label for="wt_glob" class="wt-label">Filename filter {{ wt_help("Leave *.* for all selected formats, or enter a filename pattern such as *_page*.*.") }}</label><input id="wt_glob" name="wt_glob" class="form-control" value="*.*"></div>
+              <div class="wt-tune-grid mt-3">
+                <div><label for="wt_sort_by" class="wt-label">Sort by</label><select id="wt_sort_by" name="wt_sort_by" class="form-select"><option value="name">Name (natural)</option><option value="ctime">Date created</option></select></div>
+                <div><label for="wt_sort_dir" class="wt-label">Sort order</label><select id="wt_sort_dir" name="wt_sort_dir" class="form-select"><option value="asc">Ascending</option><option value="desc">Descending</option></select></div>
+              </div>
+              <div class="mt-3"><label for="wt_resize" class="wt-label">Width alignment {{ wt_help("Pages are stacked without gaps on a white canvas. Resize scales narrower pages to the largest width; padding preserves each page's original dimensions.") }}</label><select id="wt_resize" name="wt_resize" class="form-select"><option value="match-width">Match widest page (default)</option><option value="none">Keep original size; center-pad</option></select></div>
+            </div>
+          </details>
+        </div>
 
-  function renderChips() {
-    const colors = selectedColors();
-    chips.innerHTML = '';
-    colors.forEach((hex) => {
-      const chip = document.createElement('span');
-      chip.className = 'wt-color-chip';
+        <section class="wt-section" aria-labelledby="wt-output-title">
+          <div class="wt-section-head"><i class="bi bi-save" aria-hidden="true"></i><h3 id="wt-output-title">Output preferences</h3></div>
+          <div class="form-check form-switch mb-3"><input type="checkbox" class="form-check-input" name="wt_save_strip" id="wt_save_strip" checked><label class="form-check-label small" for="wt_save_strip">Keep merged strip</label>{{ wt_help("Also write the full stacked image as chapter_strip.png.") }}</div>
+          <label for="wt-conflict" class="wt-label">When output already exists</label>
+          <select class="form-select" id="wt-conflict"><option value="skip">Skip existing files (safe default)</option><option value="overwrite">Overwrite matching output files</option></select>
+          <input type="hidden" name="wt_overwrite" id="wt_overwrite" value="0">
+          <div id="wt-overwrite-note" class="small text-warning mt-2" hidden><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Matching output PNGs will be replaced. Older unmatched files are not removed.</div>
+        </section>
+      </div>
 
-      const swatch = document.createElement('span');
-      swatch.className = 'wt-color-swatch';
-      swatch.style.backgroundColor = hex;
-
-      const label = document.createElement('span');
-      label.textContent = hex;
-
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'wt-color-remove';
-      remove.setAttribute('aria-label', `Remove ${hex}`);
-      remove.textContent = 'x';
-      remove.addEventListener('click', () => {
-        commitColors(selectedColors().filter((item) => item !== hex));
-      });
-
-      chip.append(swatch, label, remove);
-      chips.appendChild(chip);
-    });
-  }
-
-  addBtn.addEventListener('click', () => {
-    const hex = normalizeHex(picker.value);
-    if (!hex) return;
-    const colors = selectedColors();
-    if (!colors.includes(hex)) colors.push(hex);
-    commitColors(colors);
-  });
-  input.addEventListener('input', renderChips);
-  input.addEventListener('blur', () => commitColors(selectedColors()));
-  renderChips();
-})();
-</script>
+      <aside class="wt-preview" aria-labelledby="wt-preview-title">
+        <div class="wt-section-head"><i class="bi bi-eye" aria-hidden="true"></i><h3 id="wt-preview-title">Detection preview</h3><button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="wt-preview-refresh" disabled aria-label="Refresh preview" data-bs-toggle="tooltip" data-bs-title="Refresh preview"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button></div>
+        <label for="wt-chapter" class="wt-label">Preview chapter</label>
+        <select class="form-select mb-2" id="wt-chapter" disabled><option value="">Choose source first</option></select>
+        <div class="wt-note mb-2" id="wt-chapter-info"></div>
+        <div class="wt-stage" id="wt-stage">
+          <div class="wt-stage-empty" id="wt-empty"><i class="bi bi-images fs-2" aria-hidden="true"></i><strong class="small" id="wt-empty-title">Select a source folder</strong><span class="wt-note" id="wt-empty-note">Inspect pages, then preview the detected separators.</span></div>
+          <div class="wt-image-wrap" id="wt-image-wrap" hidden><img id="wt-preview-image" alt="Stacked chapter preview with detected separator overlays"><div id="wt-overlays"></div></div>
+        </div>
+        <div id="wt-preview-results" hidden class="mt-3">
+          <div class="d-flex flex-wrap gap-3 wt-note mb-2"><span><i class="bi bi-square-fill text-success me-1" aria-hidden="true"></i>Separator</span><span><i class="bi bi-square-fill text-warning me-1" aria-hidden="true"></i>Discarded short segment</span></div>
+          <div class="wt-stats"><div><span class="wt-note">Pages</span><strong id="wt-stat-pages">0</strong></div><div><span class="wt-note">Separators</span><strong id="wt-stat-separators">0</strong></div><div><span class="wt-note">Panels</span><strong id="wt-stat-panels">0</strong></div></div>
+          <div class="wt-note mt-2" id="wt-stat-warnings"></div>
+          <div class="wt-note mt-2" id="wt-preview-examples"></div>
+        </div>
+        <div id="wt-preview-status" class="wt-note mt-2" role="status">Preview is read-only.</div>
+        <details class="wt-disclosure mt-3">
+          <summary><i class="bi bi-question-circle" aria-hidden="true"></i><strong class="small">Troubleshoot detection</strong><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+          <div class="wt-disclosure-body wt-note">
+            <svg viewBox="0 0 250 105" width="100%" role="img" aria-label="Two panels separated by a matching horizontal band">
+              <rect x="6" y="4" width="90" height="97" rx="3" fill="#fff"/>
+              <rect x="9" y="7" width="84" height="34" fill="#526782"/><path d="M9 41 34 16 52 32 73 13 93 41" fill="#273a50"/>
+              <rect x="9" y="61" width="84" height="37" fill="#52736d"/><path d="M9 98 39 69 62 91 93 70V98" fill="#2a4548"/>
+              <rect x="6" y="41" width="90" height="20" fill="#6ad9a0" opacity=".65"/>
+              <path d="M96 51H110V24H120" fill="none" stroke="#6ad9a0"/>
+              <text x="124" y="20" font-size="10" fill="currentColor">Separator height</text><text x="124" y="33" font-size="9" fill="currentColor">Matching row coverage</text>
+              <path d="M96 61H110V98H96M110 80H120" fill="none" stroke="#93a5b9"/><text x="124" y="77" font-size="10" fill="currentColor">Panel height</text><text x="124" y="90" font-size="9" fill="currentColor">Short panels skipped</text>
+            </svg>
+            <dl class="mb-0 mt-2">
+              <dt>Artwork cut accidentally</dt><dd>Use Strict or increase minimum separator height.</dd>
+              <dt>Missing separators</dt><dd>Use Relaxed, check separator colors, or raise color tolerance.</dd>
+              <dt>Broken or noisy gutters</dt><dd>Lower row coverage or increase allowed interruptions.</dd>
+              <dt>Small panels missing</dt><dd>Lower minimum panel height.</dd>
+              <dt>Wrong page order</dt><dd class="mb-0">Check file selection &amp; ordering.</dd>
+            </dl>
+          </div>
+        </details>
+      </aside>
+    </div>
+    <div class="wt-actions">
+      <span class="wt-note"><i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>Original pages are not edited · PNG output</span>
+      <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-light" type="button" id="wt-preview-button" disabled><i class="bi bi-eye me-1" aria-hidden="true"></i>Preview</button><button class="btn btn-primary" type="submit" id="wt-split" disabled><i class="bi bi-scissors me-1" aria-hidden="true"></i>Split panels</button></div>
+    </div>
+    <div id="wt-action-status" class="small mt-2" role="status"></div>
+  </form>
+  <section id="wt-result" class="bb-operation-result mt-3" aria-live="polite" hidden>
+    <h3 class="h6 mb-1" id="wt-result-title">Split results</h3><p class="small mb-2" id="wt-result-error"></p>
+    <dl id="wt-result-counts" class="bb-operation-counts"></dl>
+    <div id="wt-result-outputs" class="d-grid gap-2 mb-2"></div>
+    <ul id="wt-result-issues" class="small text-warning"></ul>
+    <details><summary>Technical details</summary><div class="d-flex justify-content-end"><button type="button" class="btn btn-sm btn-outline-secondary" id="wt-copy-log">Copy log</button></div><pre id="wt-result-log" class="mb-0"></pre></details>
+  </section>
+</section>
+<script src="{{ url_for('static', filename='js/webtoon_splitter.js') }}"></script>

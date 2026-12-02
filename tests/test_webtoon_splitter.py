@@ -88,5 +88,86 @@ class WebtoonSplitterStripeColorTests(unittest.TestCase):
         self.assertEqual(invalid, [])
 
 
+class WebtoonWorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "chapter"
+        self.root.mkdir()
+        with Image.new("RGB", (20, 310), "#336699") as image:
+            image.paste("white", (0, 150, 20, 160))
+            image.save(self.root / "1.png")
+        self.form = {"wt_folder": str(self.root), "wt_min_stripe": 8, "wt_min_panel": 100}
+        self.source_bytes = (self.root / "1.png").read_bytes()
+
+    def test_preview_is_read_only_and_matches_actual_split(self):
+        inspection = webtoon_splitter.inspect_source(self.form)
+        self.assertEqual(inspection["pages"], 1)
+        self.assertEqual(inspection["chapters"][0]["output"], str(self.root / "_panels"))
+        preview = webtoon_splitter.preview_chapter(self.form)
+        self.assertEqual(preview["stripes"], [(150, 159)])
+        self.assertEqual(preview["segments"], [(0, 150), (160, 310)])
+        self.assertFalse((self.root / "_panels").exists())
+        _, log, meta = webtoon_splitter.handle(self.form, {})
+        self.assertTrue(meta["ok"], log)
+        self.assertEqual(meta["counts"]["created"], 2)
+        self.assertEqual((self.root / "1.png").read_bytes(), self.source_bytes)
+        with Image.open(self.root / "_panels" / "chapter_001.png") as panel:
+            self.assertEqual(panel.size, (20, 150))
+        # Generated directories are not included on a second run.
+        self.assertEqual(webtoon_splitter.inspect_source(self.form)["pages"], 1)
+        again = webtoon_splitter.preview_chapter(self.form)
+        self.assertEqual(again["conflicts"], 2)
+        _, log, meta = webtoon_splitter.handle({**self.form, "wt_overwrite": "0"}, {})
+        self.assertTrue(meta["ok"], log)
+        self.assertEqual(meta["counts"]["skipped"], 2)
+
+    def test_custom_output_excluded_and_short_segments_reported(self):
+        output = self.root / "results"
+        form = {**self.form, "wt_out_dir": str(output), "wt_min_panel": 151}
+        preview = webtoon_splitter.preview_chapter(form)
+        self.assertEqual(preview["discarded_count"], 2)
+        self.assertEqual(preview["panel_count"], 0)
+        self.assertFalse(output.exists())
+        form["wt_min_panel"] = 100
+        _, log, meta = webtoon_splitter.handle(form, {})
+        self.assertTrue(meta["ok"], log)
+        self.assertTrue((output / "chapter" / "chapter_001.png").exists())
+        self.assertEqual(webtoon_splitter.inspect_source(form)["pages"], 1)
+
+    def test_invalid_color_and_overlapping_output_are_rejected(self):
+        with self.assertRaises(ValueError):
+            webtoon_splitter.preview_chapter({**self.form, "wt_stripe_colors": "invalid"})
+        _, _, meta = webtoon_splitter.handle({**self.form, "wt_out_dir": str(self.root), "wt_overwrite": True}, {})
+        self.assertFalse(meta["ok"])
+        self.assertEqual((self.root / "1.png").read_bytes(), self.source_bytes)
+
+    def test_dry_run_reports_corrupt_source_failure_without_writes(self):
+        (self.root / "bad.png").write_bytes(b"not a valid image")
+        _, _, meta = webtoon_splitter.handle({**self.form, "wt_dry_run": True}, {})
+        self.assertFalse(meta["ok"])
+        self.assertGreater(meta["counts"]["errors"], 0)
+        self.assertFalse((self.root / "_panels").exists())
+
+    def test_preview_rejects_unknown_chapter_and_restricted_path(self):
+        with self.assertRaises(ValueError):
+            webtoon_splitter.preview_chapter({**self.form, "wt_chapter": "../outside"})
+        with self.assertRaises(ValueError):
+            webtoon_splitter.inspect_source(self.form, lambda path: False)
+
+    def test_explicit_overwrite_and_false_boolean_flags(self):
+        _, _, meta = webtoon_splitter.handle(self.form, {})
+        self.assertTrue(meta["ok"])
+        panel = self.root / "_panels" / "chapter_001.png"
+        panel.write_bytes(b"existing")
+        _, _, meta = webtoon_splitter.handle({**self.form, "wt_overwrite": False, "wt_dry_run": False}, {})
+        self.assertTrue(meta["ok"])
+        self.assertEqual(panel.read_bytes(), b"existing")
+        _, _, meta = webtoon_splitter.handle({**self.form, "wt_overwrite": True}, {})
+        self.assertTrue(meta["ok"])
+        with Image.open(panel) as result:
+            self.assertEqual(result.size, (20, 150))
+
+
 if __name__ == "__main__":
     unittest.main()

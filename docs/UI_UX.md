@@ -299,3 +299,8 @@ Brush Blur and Color Brush share a compact source and image-navigation strip, a 
 ## Manga Palette Studio
 
 Use a compact desktop-first reference / color explorer / character palette workspace. Offer Triadic (default), Analogous, Complementary and Split Complementary with contextual tooltips. Keep the hue/saturation wheel and its lightness slice stable across Color, Grayscale and Value Match views; calculate matching from OKLab lightness, not HSL lightness. Match each sampled role independently, preserve locked colors, and allow manual override. Place palette comparison beneath the workspace and collapse the existing Pixel SVG Sampler. Use a neutral reference canvas, original-image area sampling, and local per-project palette drafts; never write or modify source images. Color Brush handoff changes only the selected brush color.
+
+
+## Webtoon Splitter workspace
+
+Use the guided two-column workspace: source and automatic/custom destination, separator colors, detection presets, collapsed fine-tuning and ordering, then read-only selected-chapter preview. Keep the actual source resolution for analysis and downsample only the display. Preserve legacy field names for Workflow, and remember safe configuration without persisting overwrite. Explicitly confirm overwrite, report discarded segments and output conflicts, and keep source files separate from generated PNGs. The main Split action operates on every discovered chapter; preview is optional and chapter-specific.
