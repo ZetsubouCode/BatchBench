@@ -292,7 +292,7 @@ def _matches_any(tag: str, patterns: List[re.Pattern]) -> bool:
 def collect_tag_files(root: Path, recursive: bool, image_exts: List[str], create_missing_txt: bool) -> List[Path]:
     """
     Collect .txt files that have a matching image (by stem). Optionally create
-    empty .txt files when missing.
+    missing .txt paths without writing files.
     """
     exts = set([e.lower() if e.startswith(".") else f".{e.lower()}" for e in image_exts or DEFAULT_IMAGE_EXTS])
     tag_paths: Set[Path] = set()
@@ -306,7 +306,6 @@ def collect_tag_files(root: Path, recursive: bool, image_exts: List[str], create
             if txt.exists():
                 tag_paths.add(txt)
             elif create_missing_txt:
-                txt.write_text("", encoding="utf-8")
                 tag_paths.add(txt)
         elif suffix == ".txt":
             # Only include .txt that pairs with an image
@@ -420,7 +419,7 @@ def _build_scan_context(
     parsed: List[TagFile] = []
     counts: Counter = Counter()
     for path in tag_files:
-        tf = parse_tag_file(path)
+        tf = parse_tag_file(path) if path.exists() else TagFile(path=path, original_text="")
         parsed.append(tf)
         counts.update(tf.main)
         counts.update(tf.optional)
@@ -695,6 +694,9 @@ def dry_run(opts: NormalizeOptions, preset_root: Path, preset_payload: Optional[
     action_totals = Counter()
     for tf in context.parsed:
         after, meta = normalize_record(tf, context.preset, opts, stats)
+        if not tf.path.exists():
+            meta["changed"] = True
+            meta["actions"]["create_missing"] = 1
         if meta["changed"]:
             changed_count += 1
             action_totals.update(meta["actions"])
@@ -746,22 +748,31 @@ def apply_normalization(opts: NormalizeOptions, preset_root: Path, preset_payloa
 
     for tf in context.parsed:
         after, meta = normalize_record(tf, context.preset, opts, stats)
+        missing = not tf.path.exists()
+        if missing:
+            meta["changed"] = True
+            meta["actions"]["create_missing"] = 1
         if not meta["changed"]:
             continue
-        if opts.backup_enabled:
+        if opts.backup_enabled and not missing:
             backup_ok, backup_info = _make_backup(tf.path)
             if not backup_ok:
                 _invalidate_scan_cache_for_root(context.root)
                 return {
                     "ok": False,
-                    "error": f"Backup failed for {tf.path}: {backup_info}",
+                    "error": f"Backup failed for {tf.path}: {backup_info}; {changed_files} captions already written.",
+                    "changed_files": changed_files, "backups_made": backups_made,
                 }
             backups_made += 1
         try:
-            tf.path.write_text(meta["after"], encoding="utf-8")
+            if missing:
+                with tf.path.open("x", encoding="utf-8") as stream:
+                    stream.write(meta["after"])
+            else:
+                tf.path.write_text(meta["after"], encoding="utf-8")
         except Exception as exc:
             _invalidate_scan_cache_for_root(context.root)
-            return {"ok": False, "error": f"Failed writing {tf.path}: {exc}"}
+            return {"ok": False, "error": f"Failed writing {tf.path}: {exc}; {changed_files} captions already written.", "changed_files": changed_files, "backups_made": backups_made}
         changed_files += 1
         actions_total.update(meta["actions"])
 

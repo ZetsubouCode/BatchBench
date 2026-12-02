@@ -36,6 +36,20 @@ class ClipTokenCheckTests(unittest.TestCase):
             self.assertEqual(result.get("scanned_captions"), 1)
             self.assertEqual(result.get("over_limit"), 1)
 
+    def test_mixed_counts_and_missing_caption_are_reported(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for name in ('a', 'b', 'c'):
+                (root / (name + '.png')).write_bytes(b'img')
+            for name in ('a', 'b'):
+                (root / (name + '.txt')).write_text(name, encoding='utf-8')
+            with patch('services.clip_token_check.try_get_clip_tokenizer', return_value=object()), patch('services.clip_token_check.exact_token_count', side_effect=[5, ValueError('bad token')]):
+                result = scan_caption_files(root, ['.png'], False, 77, 'exact', False)
+            self.assertEqual(result['mode_used'], 'mixed')
+            self.assertEqual(result['missing_captions'], 1)
+            self.assertEqual(result['exact_count'], 1)
+            self.assertEqual(result['estimated_count'], 1)
+
     def test_handle_exact_falls_back_to_estimate_when_tokenizer_unavailable(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "dataset"

@@ -29,6 +29,23 @@ class PreviewPlanSafetyTests(unittest.TestCase):
         self.assertTrue(normalizer.apply_preview_plan(self.opts, self.presets.parent, token)['ok'])
         self.assertFalse(normalizer.apply_preview_plan(self.opts, self.presets.parent, token)['ok'])
 
+    def test_missing_caption_is_only_created_on_apply(self):
+        image = self.dataset / 'missing.png'
+        image.write_bytes(b'fixture')
+        caption = image.with_suffix('.txt')
+        self.opts.include_missing_txt = True
+        self.opts.backup_enabled = True
+        self.assertTrue(normalizer.scan_dataset(self.opts, self.presets.parent)['ok'])
+        self.assertFalse(caption.exists())
+        preview = normalizer.preview_plan(self.opts, self.presets.parent)
+        self.assertTrue(preview['ok'])
+        self.assertEqual(preview['changed_files'], 2)
+        self.assertFalse(caption.exists())
+        result = normalizer.apply_preview_plan(self.opts, self.presets.parent, preview['plan_token'])
+        self.assertTrue(result['ok'])
+        self.assertTrue(caption.exists())
+        self.assertFalse(caption.with_suffix('.txt.bak').exists())
+
     def test_option_and_caption_changes_reject_stale_plan(self):
         token = normalizer.preview_plan(self.opts, self.presets.parent)['plan_token']
         changed_opts = normalizer.NormalizeOptions(**{**self.opts.__dict__, 'normalize_order': False})

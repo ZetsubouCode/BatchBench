@@ -101,6 +101,7 @@ def scan_caption_files(
 
     images = _list_images(folder, exts, recursive=recursive, include_temp=include_temp)
     scanned_captions = 0
+    missing_captions = read_errors = exact_count = estimated_count = 0
     over_limit = 0
     max_tokens = 0
     offenders: List[Dict[str, Any]] = []
@@ -108,20 +109,28 @@ def scan_caption_files(
     for img in images:
         txt = img.with_suffix(".txt")
         if not txt.exists():
+            missing_captions += 1
             continue
         try:
             text, _, _ = read_text_best_effort(txt)
         except Exception:
+            read_errors += 1
             continue
 
         scanned_captions += 1
+        count_mode = "estimate"
         if use_exact:
             try:
                 tokens = exact_token_count(tokenizer, text)
+                count_mode = "exact"
             except Exception:
                 tokens = estimate_token_count(text)
         else:
             tokens = estimate_token_count(text)
+        if count_mode == "exact":
+            exact_count += 1
+        else:
+            estimated_count += 1
 
         if tokens > limit:
             over_limit += 1
@@ -136,6 +145,7 @@ def scan_caption_files(
             {
                 "file": rel_name,
                 "token_count": int(tokens),
+                "count_mode": count_mode,
                 "preview": _preview_text(text),
             }
         )
@@ -145,7 +155,11 @@ def scan_caption_files(
         "ok": True,
         "folder": str(folder),
         "mode_requested": mode_normalized if mode_normalized in {"estimate", "exact"} else "estimate",
-        "mode_used": "exact" if use_exact else "estimate",
+        "mode_used": "mixed" if exact_count and estimated_count else "exact" if use_exact and not estimated_count else "estimate",
+        "missing_captions": missing_captions,
+        "read_errors": read_errors,
+        "exact_count": exact_count,
+        "estimated_count": estimated_count,
         "tokenizer_loaded": bool(tokenizer is not None),
         "total_images": len(images),
         "scanned_captions": scanned_captions,
@@ -193,7 +207,7 @@ def handle(form, ctx):
     mode_used = str(result.get("mode_used") or "estimate")
     mode_requested = str(result.get("mode_requested") or "estimate")
     if mode_requested == "exact" and mode_used != "exact":
-        lines.append("Mode: estimate (fallback, exact tokenizer unavailable)")
+        lines.append(f"Mode: {mode_used} (fallback for some or all captions)")
     else:
         lines.append(f"Mode: {mode_used}")
     lines.append(f"Folder: {folder}")
