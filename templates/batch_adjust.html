@@ -416,6 +416,13 @@
     return fixed.replace(/\.?0+$/, '');
   };
 
+  const batchPane = srcEl?.closest('.tab-pane');
+  const isBatchActive = () => !batchPane || batchPane.classList.contains('active');
+  let listTimer = null;
+  let listAbort = null;
+  let listSeq = 0;
+  let loadedListKey = null;
+  let listDirty = true;
   let previewTimer = null;
   let previewSeq = 0;
   let previewAbort = null;
@@ -579,29 +586,78 @@
     return await res.blob();
   }
 
+  function listKey(){
+    return JSON.stringify([getFolderForPreview(), !!recursiveEl?.checked]);
+  }
+
+  function cancelPreview(){
+    if(previewTimer !== null) window.clearTimeout(previewTimer);
+    previewTimer = null;
+    ++previewSeq;
+    previewAbort?.abort();
+    previewAbort = null;
+  }
+
+  function invalidateList(){
+    listDirty = true;
+    loadedListKey = null;
+    ++listSeq;
+    listAbort?.abort();
+    listAbort = null;
+    cancelPreview();
+  }
+
+  function scheduleImageList(){
+    invalidateList();
+    if(listTimer !== null) window.clearTimeout(listTimer);
+    listTimer = null;
+    if(!isBatchActive()) return;
+    listTimer = window.setTimeout(()=>{
+      listTimer = null;
+      if(isBatchActive()) void loadPreviewImages(true);
+    }, 220);
+  }
+
   async function loadPreviewImages(autoSelectFirst = false){
+    if(!isBatchActive()) { listDirty = true; return; }
+    if(listTimer !== null) window.clearTimeout(listTimer);
+    listTimer = null;
+    invalidateList();
+    const seq = listSeq;
+    const key = listKey();
     const folder = getFolderForPreview();
     if(!folder){
+      refillPreviewOptions([], '', false);
       setPreviewStatus('Source folder is required for preview.');
+      setPreviewMeta('');
       setPreviewEmpty('No image loaded.');
       return;
     }
 
     const previous = String(previewSelectEl?.value || '').trim();
+    refillPreviewOptions([], '', false);
+    setPreviewEmpty('Loading image list…');
+    setPreviewMeta('');
     setPreviewStatus('Loading image list...');
+    const controller = new AbortController();
+    listAbort = controller;
+    const current = () => seq === listSeq && key === listKey() && isBatchActive();
     try{
       const q = new URLSearchParams({
         folder,
         recursive: recursiveEl?.checked ? '1' : '0',
         limit: '800',
       });
-      const res = await fetch('/api/batch-adjust/list-images?' + q.toString());
+      const res = await fetch('/api/batch-adjust/list-images?' + q.toString(), {signal:controller.signal});
       const data = await res.json().catch(() => ({}));
+      if(!current()) return;
       if(!res.ok || !data.ok){
         throw new Error(data.error || ('HTTP ' + res.status));
       }
 
       const images = Array.isArray(data.images) ? data.images : [];
+      loadedListKey = key;
+      listDirty = false;
       refillPreviewOptions(images, previous, autoSelectFirst);
 
       if(images.length === 0){
@@ -619,13 +675,17 @@
         setPreviewEmpty('Select one image from the preview list.');
       }
     }catch(err){
+      if(err?.name === 'AbortError' || !current()) return;
       setPreviewStatus(`Load image list failed: ${err.message}`);
-      setPreviewMeta('');
+      setPreviewMeta('Choose an existing source folder or use WORK_DIR, then load images again.');
       setPreviewEmpty('No image loaded.');
+    }finally{
+      if(listAbort === controller) listAbort = null;
     }
   }
 
   async function requestPreviewNow(){
+    if(!isBatchActive() || loadedListKey !== listKey()) return;
     const payload = getPreviewPayload();
     if(!payload){
       setPreviewStatus('Select one preview image first.');
@@ -673,7 +733,7 @@
       setPreviewStatus(`Preview ready (${adjustedProbe.naturalWidth}x${adjustedProbe.naturalHeight}).`);
       setPreviewMeta(`Image: ${payload.rel}`);
     }catch(err){
-      if(err?.name === 'AbortError') return;
+      if(err?.name === 'AbortError' || seq !== previewSeq || !isBatchActive()) return;
       setPreviewStatus(`Preview failed: ${err.message}`);
       setPreviewMeta('');
       setPreviewEmpty('Failed to render preview image.');
@@ -681,7 +741,7 @@
   }
 
   function schedulePreview(delay = 160){
-    if(!autoPreviewEl?.checked) return;
+    if(!isBatchActive() || !autoPreviewEl?.checked) return;
     if(previewTimer) window.clearTimeout(previewTimer);
     previewTimer = window.setTimeout(() => {
       previewTimer = null;
@@ -724,25 +784,35 @@
   btnPreviewLoadImages?.addEventListener('click', () => { loadPreviewImages(true); });
   btnPreviewRefresh?.addEventListener('click', () => { requestPreviewNow(); });
   previewSelectEl?.addEventListener('change', () => { requestPreviewNow(); });
-  srcEl?.addEventListener('change', () => { loadPreviewImages(true); });
-  recursiveEl?.addEventListener('change', () => { loadPreviewImages(true); });
+  srcEl?.addEventListener('change', scheduleImageList);
+  recursiveEl?.addEventListener('change', scheduleImageList);
   previewMaxSideEl?.addEventListener('change', () => { requestPreviewNow(); });
   autoPreviewEl?.addEventListener('change', () => {
     if(autoPreviewEl.checked) requestPreviewNow();
   });
 
+  // Other tools are mounted in hidden Bootstrap panes. Do not scan their
+  // restored paths at startup; wait until Batch Adjust is actually opened.
+  document.addEventListener('shown.bs.tab', ()=>{
+    if(isBatchActive()){
+      if(listDirty || loadedListKey !== listKey()) scheduleImageList();
+      else if(String(previewSelectEl?.value || '').trim() && !adjustedUrl) void requestPreviewNow();
+    }else{
+      if(listTimer !== null) window.clearTimeout(listTimer);
+      listTimer = null;
+      if(listAbort) invalidateList();
+      else cancelPreview();
+    }
+  });
   window.setTimeout(() => {
     loadPreset(presetEl.value, false);
-    window.setTimeout(() => {
-      loadPreviewImages(true);
-    }, 220);
+    if(isBatchActive()) scheduleImageList();
   }, 0);
 
   window.addEventListener('beforeunload', () => {
+    if(listTimer !== null) window.clearTimeout(listTimer);
+    invalidateList();
     clearPreviewUrls();
-    if(previewAbort){
-      try { previewAbort.abort(); } catch(e) {}
-    }
   });
 })();
 </script>
