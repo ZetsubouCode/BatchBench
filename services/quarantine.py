@@ -1,0 +1,183 @@
+"""Journaled, no-overwrite quarantine for image pairs; no permanent deletion."""
+import json
+import os
+import shutil
+from pathlib import Path
+from uuid import uuid4
+
+from services import dataset_inspection as fs
+from services.image_fingerprints import sha256_file
+
+def write_json(path, obj):
+    fs.atomic_bytes(path, json.dumps(obj, ensure_ascii=False, separators=(",",":")).encode("utf-8"))
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+def pair_members(root, relative):
+    image = fs.safe_path(root, relative)
+    if not image.is_file() or image.suffix.lower() not in fs.IMAGE_EXTS:
+        raise ValueError("Image is unavailable")
+    if any(p.lower() in {"database","_temp","_quarantine"} for p in (*root.parts,*Path(relative).parts)):
+        raise ValueError("Reference, staging and quarantine files cannot be moved")
+    stem = image.stem.casefold()
+    same = [p for p in image.parent.iterdir() if p.stem.casefold()==stem and p.suffix.lower() in fs.IMAGE_EXTS]
+    if len(same)!=1:
+        raise ValueError("Ambiguous image stem; resolve in Dataset Health")
+    names = {image.name.casefold(), stem+".txt", stem+".txt.bak", stem+".bak", image.name.casefold()+".bak"}
+    result = [p for p in image.parent.iterdir() if p.name.casefold() in names]
+    if len({p.name.casefold() for p in result}) != len(result):
+        raise ValueError("Ambiguous sidecar names")
+    for p in result:
+        fs.safe_path(root,p.relative_to(root).as_posix())
+        if not p.is_file():
+            raise ValueError("Sidecar is not a regular file")
+    return sorted(result,key=lambda p:(p!=image,p.name.casefold()))
+
+def quarantine_base(root):
+    root = root.resolve()
+    if root.parent==root:
+        raise ValueError("Choose a dataset folder, not a drive root")
+    if root.name.casefold()=="dataset" and (root.parent/"database").is_dir():
+        return root.parent/"_quarantine"/"duplicates"
+    return root.parent/(root.name+"_quarantine")/"duplicates"
+
+def checked_child(root, relative):
+    # The trusted anchor exists; check every existing component before creating dirs.
+    return fs.safe_path(root, relative)
+
+def _operation_root(root, op):
+    base=quarantine_base(root)
+    return checked_child(root.parent,base.relative_to(root.parent).as_posix()+"/"+op)
+
+def _move_no_replace(src,dst,digest):
+    if dst.exists() or dst.is_symlink():
+        raise FileExistsError(str(dst))
+    if sha256_file(src)!=digest:
+        raise ValueError("Source changed")
+    dst.parent.mkdir(parents=True,exist_ok=True)
+    # A hard link is an exclusive same-volume destination. Fall back to an
+    # exclusive, verified copy on filesystems without hard-link support.
+    try:
+        os.link(src,dst)
+    except FileExistsError:
+        raise
+    except OSError:
+        created=False
+        try:
+            with dst.open("xb") as out:
+                created=True
+                with src.open("rb") as inp:
+                    shutil.copyfileobj(inp,out,1024*1024)
+                out.flush()
+                os.fsync(out.fileno())
+            shutil.copystat(src,dst)
+            if sha256_file(dst)!=digest:
+                raise ValueError("Destination verification failed")
+        except Exception:
+            # Never remove an unrelated destination.
+            if created:
+                dst.unlink(missing_ok=True)
+            raise
+    if sha256_file(src)!=digest or sha256_file(dst)!=digest:
+        raise ValueError("File changed during move; both paths retained")
+    src.unlink()
+
+def execute(root, plan):
+    op=uuid4().hex
+    folder=_operation_root(root,op)
+    folder.mkdir(parents=True,exist_ok=False)
+    manifest=folder/"manifest.json"
+    data=dict(version=1,id=op,root=str(root),state="running",pairs=plan)
+    # Persist intent before the first move, including hashes for recovery.
+    write_json(manifest,data)
+    results=[]
+    for pair in data["pairs"]:
+        moved=[]
+        try:
+            for item in pair["files"]:
+                rel=item["path"]
+                src=fs.safe_path(root,rel)
+                dst=fs.safe_path(folder,"files/"+rel)
+                _move_no_replace(src,dst,item["sha"])
+                moved.append(item)
+                item["state"]="moved"
+                write_json(manifest,data)
+            pair["state"]="moved"
+        except Exception as exc:
+            pair["state"]="failed"
+            pair["error"]=str(exc)
+            for item in reversed(moved):
+                try:
+                    _move_no_replace(fs.safe_path(folder,"files/"+item["path"]),fs.safe_path(root,item["path"]),item["sha"])
+                    item["state"]="rolled_back"
+                except Exception as rollback:
+                    item["state"]="recovery_needed"
+                    pair["error"]+="; rollback: "+str(rollback)
+        write_json(manifest,data)
+        results.append(dict(image=pair["image"],state=pair["state"],error=pair.get("error","")))
+    data["state"]="finished"
+    write_json(manifest,data)
+    return dict(operation=op,folder=str(folder),results=results)
+
+def operations(root):
+    base=quarantine_base(root)
+    if not base.is_dir():
+        return []
+    fs.safe_path(root.parent,base.relative_to(root.parent).as_posix())
+    result=[]
+    for p in sorted(base.iterdir(),key=lambda x:x.name):
+        if fs.is_link(p) or not p.is_dir() or len(p.name)!=32:
+            continue
+        try:
+            data=read_json(fs.safe_path(p,"manifest.json"))
+            if data["root"]==str(root) and data["id"]==p.name:
+                result.append(dict(id=p.name,state=data["state"],pairs=[dict(image=x["image"],state=x.get("state","pending")) for x in data["pairs"]]))
+        except (OSError,ValueError,KeyError,TypeError):
+            continue
+    return result
+
+def restore(root,op,images=None):
+    if len(op)!=32 or any(c not in "0123456789abcdef" for c in op):
+        raise ValueError("Invalid operation")
+    folder=_operation_root(root,op)
+    manifest=fs.safe_path(folder,"manifest.json")
+    data=read_json(manifest)
+    if data["root"]!=str(root) or data["id"]!=op:
+        raise ValueError("Operation belongs to another dataset")
+    results=[]
+    for pair in data["pairs"]:
+        if images is not None and pair["image"] not in images:
+            continue
+        moved=[]
+        try:
+            pending=[]
+            for item in pair["files"]:
+                rel=item["path"]
+                src=fs.safe_path(folder,"files/"+rel)
+                dst=fs.safe_path(root,rel)
+                if not src.exists() and dst.is_file() and sha256_file(dst)==item["sha"]:
+                    continue
+                if not src.is_file() or dst.exists() or sha256_file(src)!=item["sha"]:
+                    raise ValueError("Original path occupied, quarantined file changed, or file missing: "+rel)
+                pending.append((src,dst,item))
+            # Check all members before restoring any.
+            for src,dst,item in pending:
+                _move_no_replace(src,dst,item["sha"])
+                moved.append((src,dst,item))
+                item["state"]="restored"
+                write_json(manifest,data)
+            pair["state"]="restored"
+            pair.pop("error",None)
+        except Exception as exc:
+            pair["state"]="restore_failed"
+            pair["error"]=str(exc)
+            for src,dst,item in reversed(moved):
+                try:
+                    _move_no_replace(dst,src,item["sha"])
+                    item["state"]="moved"
+                except Exception as rollback:
+                    pair["error"]+="; rollback: "+str(rollback)
+        write_json(manifest,data)
+        results.append(dict(image=pair["image"],state=pair["state"],error=pair.get("error","")))
+    return results
