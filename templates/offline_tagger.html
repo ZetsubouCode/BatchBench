@@ -1,51 +1,23 @@
-<div class="card p-4">
-  <div class="d-flex flex-column gap-1 mb-3">
-    <h2 class="h5 mb-0">Auto Tag Assist</h2>
-    <div class="text-muted small">Curated local models with preview-first semantic filtering.</div>
-  </div>
-
-  <form id="offline-proposal-form" method="post" data-tool-label="Auto Tag Assist" data-no-busy="true">
-    <input type="hidden" name="tool" value="offline_tagger">
-    <input type="hidden" name="active_tab" value="offline_tagger">
-
-    <div class="row g-3">
-      <div class="col-lg-8">
-        <label class="form-label" for="offline_folder">Dataset folder</label>
-        <div class="input-group">
-          <input id="offline_folder" name="folder" type="text" class="form-control" data-path-role="dataset" placeholder="D:\path\to\dataset">
-          <button class="btn btn-outline-light btn-browse" type="button" data-target="offline_folder" data-bs-toggle="tooltip" data-bs-title="Browse folders">
-            Browse
-          </button>
-        </div>
-      </div>
-
-      <div class="col-lg-2">
-        <label class="form-label" for="offline_limit">Image limit</label>
-        <input class="form-control" id="offline_limit" type="number" min="0" name="limit" value="0">
-      </div>
-
-      <div class="col-lg-2 d-flex align-items-end">
-        <label class="form-check mb-2">
-          <input class="form-check-input" type="checkbox" id="offline_recursive" name="recursive" value="1">
-          <span class="form-check-label">Recursive</span>
-        </label>
-      </div>
-
-      <div class="col-lg-6">
-        <label class="form-label" for="offline_model_profile">Model</label>
+<div class="ct-workspace ct-auto">
+<header class="ct-header"><span class="ct-icon"><i class="bi bi-cpu" aria-hidden="true"></i></span><div class="flex-grow-1"><h2>Auto Tag Assist</h2><p>Generate AI-assisted caption proposals from dataset images.</p></div><details class="ct-help"><summary title="How to use Auto Tag Assist" aria-label="How to use Auto Tag Assist"><i class="bi bi-question-circle"></i></summary><div class="ct-help-body">Choose a local model and caption policy, generate proposals, review selected captions, then apply. Automatic tags are suggestions, not ground truth.</div></details></header>
+<div class="ct-step" id="offline-step"><span aria-current="step">01 Configure</span><span>→</span><span>02 Review</span><span>→</span><span>03 Apply</span></div>
+<form id="offline-proposal-form" method="post" data-tool-label="Auto Tag Assist" data-no-busy="true"><input type="hidden" name="tool" value="offline_tagger"><input type="hidden" name="active_tab" value="offline_tagger">
+<section class="ct-section ct-target"><div class="ct-heading"><label for="offline_folder">Target dataset</label><span class="ct-target-status small" role="status"></span></div><div class="input-group"><input id="offline_folder" name="folder" class="form-control" data-caption-target placeholder="Choose dataset folder" required><button class="btn btn-outline-light btn-browse" type="button" data-target="offline_folder"><i class="bi bi-folder2-open me-1"></i>Browse</button></div><button type="button" class="btn btn-link btn-sm ct-use-project p-0 mt-1">Use workspace dataset</button></section>
+<section class="ct-section"><h3>Tagging model</h3><div class="row g-3">      <div class="col-md-7">
+        <label class="form-label" for="offline_model_profile">Local model</label>
         <select class="form-select" id="offline_model_profile" name="model_profile">
           <option value="wd_swinv2_v3">Loading curated models…</option>
         </select>
         <div class="form-text" id="offline_model_status">Checking managed model status…</div>
       </div>
-      <div class="col-lg-3">
-        <label class="form-label" for="offline_threshold_strategy">Threshold</label>
+      <div class="col-md-5">
+        <label class="form-label" for="offline_threshold_strategy">Detection sensitivity</label>
         <select class="form-select" id="offline_threshold_strategy" name="threshold_strategy">
           <option value="optimized" selected>Optimized (Recommended)</option>
           <option value="custom">Custom</option>
         </select>
       </div>
-      <div class="col-lg-3 d-flex align-items-end gap-2">
+</div><details id="offline-model-management"><summary>Manage models</summary><div class="row g-2">      <div class="col-12 d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-outline-info" id="offline_model_download">Download</button>
         <button type="button" class="btn btn-outline-light" id="offline_model_local_toggle">Install local</button>
       </div>
@@ -58,37 +30,23 @@
         </div>
       </div>
 
-      <div class="col-lg-5">
-        <label class="form-label" for="offline_tag_policy">Tag policy</label>
+</div></details></section>
+<div class="ct-grid"><section class="ct-section"><h3>Caption policy</h3><div class="row g-3">      <div class="col-12">
+        <label class="form-label" for="offline_tag_policy">Caption policy</label>
         <select class="form-select" id="offline_tag_policy" name="tag_policy">
           <option value="character_identity_omitted" selected>Character - omit identity</option>
           <option value="none">None</option>
         </select>
-        <div class="form-text text-muted">
-          Removes character names, count/gender, appearance identity, and body identity while keeping outfit, expression, pose, framing, background, objects, and lighting.
-        </div>
+        <div class="form-text" id="offline-policy-hint">Filter identity-related predictions; category filters also apply.</div>
       </div>
 
-      <div class="col-lg-5">
+      <div class="col-12">
         <label class="form-label" for="offline_trigger_tag">Trigger tag</label>
         <input class="form-control" id="offline_trigger_tag" name="trigger_tag" placeholder="mytrigger">
       </div>
 
-      <div class="col-lg-2 d-flex align-items-end">
-        <label class="form-check mb-2">
-          <input type="hidden" name="replace_existing_captions" value="0">
-          <input class="form-check-input" type="checkbox" id="offline_replace_existing" name="replace_existing_captions" value="1" checked>
-          <span class="form-check-label">Replace existing captions</span>
-        </label>
-      </div>
-
-    </div>
-
-    <details class="mt-3">
-      <summary class="fw-semibold">Advanced autotagger settings</summary>
-      <div class="row g-3 mt-1">
-        <div class="col-12">
-          <div class="fw-semibold mb-1">Jio7 semantic filtering</div>
+</div></section><section class="ct-section"><h3>Caption content</h3>        <div class="col-12">
+          <div class="fw-semibold mb-1">Category filters (Jio7)</div>
           <input type="hidden" name="jio7_enabled" value="1">
           <input type="hidden" name="jio7_categories" id="offline_jio7_categories" value="action,expression,object,setting,other">
           <div class="d-flex flex-wrap gap-3">
@@ -98,86 +56,79 @@
           </div>
           <div class="form-text">Appearance, attire, meta, meme, style, and count are excluded by the recommended preset. Unclassified tags retain existing Auto Tag Assist behavior.</div>
         </div>
-        <div class="col-lg-2 offline-wd-only">
-          <label class="form-label" for="offline_batch_size">Batch size</label>
-          <input class="form-control" id="offline_batch_size" type="number" min="1" name="batch_size" value="4">
-        </div>
-        <div class="col-lg-2 offline-wd-only">
+</section></div>
+<section class="ct-section"><h3>Existing captions</h3><input type="hidden" name="replace_existing_captions" value="0"><label class="ct-choice mb-2"><input type="radio" class="form-check-input" name="replace_existing_captions" value="0"><span>Keep existing tags<small>Merge new suggestions into current captions.</small></span></label><label class="ct-choice"><input type="radio" class="form-check-input" id="offline_replace_existing" name="replace_existing_captions" value="1" checked><span>Replace existing captions <i class="bi bi-exclamation-triangle text-warning"></i><small>Rewrite selected captions after review; existing backup protection is retained.</small></span></label></section>
+<details class="ct-section ct-disclosure"><summary>Advanced model settings</summary><div class="d-grid gap-2"><details class="ct-section ct-disclosure"><summary>Detection & confidence</summary><p class="ct-note" id="offline-confidence-hint">Optimized uses model-managed settings; choose Custom to tune confidence.</p><div class="row g-3">        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_threshold_mode">Threshold mode</label>
           <select class="form-select" id="offline_threshold_mode" name="threshold_mode">
             <option value="mcut" selected>MCUT</option>
             <option value="fixed">Fixed</option>
           </select>
         </div>
-        <div class="col-lg-2">
-          <label class="form-label" for="offline_preview_limit">Preview samples</label>
-          <input class="form-control" id="offline_preview_limit" type="number" min="0" max="100" name="preview_limit" value="20">
-        </div>
-
-        <div class="col-lg-3">
+        <div class="col-md-6 col-xl-4">
           <label class="form-label" for="offline_general_threshold">General threshold</label>
           <input class="form-control" id="offline_general_threshold" type="number" min="0" max="1" step="0.01" name="general_threshold" value="0.35">
         </div>
-        <div class="col-lg-3 offline-wd-only">
+        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_character_threshold">Character threshold</label>
           <input class="form-control" id="offline_character_threshold" type="number" min="0" max="1" step="0.01" name="character_threshold" value="0.75">
         </div>
-        <div class="col-lg-3 offline-wd-only">
+        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_min_threshold_floor">Minimum threshold floor</label>
           <input class="form-control" id="offline_min_threshold_floor" type="number" min="0" max="1" step="0.01" name="min_threshold_floor" value="0.2">
         </div>
-        <div class="col-lg-3 offline-wd-only">
+        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_policy_min_general">Policy MCUT minimum general tags</label>
           <input class="form-control" id="offline_policy_min_general" type="number" min="0" name="policy_mcut_min_general_tags" value="0">
           <div class="form-text text-muted">Use 0 for strict output after identity groups are removed.</div>
         </div>
 
-        <div class="col-lg-2 offline-wd-only">
+        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_mcut_relax_general">MCUT relax general</label>
           <input class="form-control" id="offline_mcut_relax_general" type="number" min="0" max="1" step="0.01" name="mcut_relax_general" value="0.08">
         </div>
-        <div class="col-lg-2 offline-wd-only">
+        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_mcut_relax_character">MCUT relax character</label>
           <input class="form-control" id="offline_mcut_relax_character" type="number" min="0" max="1" step="0.01" name="mcut_relax_character" value="0.02">
         </div>
-        <div class="col-lg-2 offline-wd-only">
+        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_mcut_relax_meta">MCUT relax meta</label>
           <input class="form-control" id="offline_mcut_relax_meta" type="number" min="0" max="1" step="0.01" name="mcut_relax_meta" value="0.05">
         </div>
-        <div class="col-lg-2 offline-wd-only">
+        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_mcut_min_general">MCUT minimum general tags</label>
           <input class="form-control" id="offline_mcut_min_general" type="number" min="0" name="mcut_min_general_tags" value="8">
         </div>
-        <div class="col-lg-2 offline-wd-only">
+        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_mcut_min_character">MCUT minimum character tags</label>
           <input class="form-control" id="offline_mcut_min_character" type="number" min="0" name="mcut_min_character_tags" value="0">
         </div>
-        <div class="col-lg-2 offline-wd-only">
+        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_mcut_min_meta">MCUT minimum meta tags</label>
           <input class="form-control" id="offline_mcut_min_meta" type="number" min="0" name="mcut_min_meta_tags" value="0">
         </div>
 
-        <div class="col-lg-2">
+</div></details><details class="ct-section ct-disclosure"><summary>Tag selection & limits</summary><div class="row g-3">        <div class="col-md-6 col-xl-4">
           <label class="form-label" for="offline_max_tags">Maximum total tags</label>
           <input class="form-control" id="offline_max_tags" type="number" min="0" name="max_tags" value="0">
         </div>
-        <div class="col-lg-2">
+        <div class="col-md-6 col-xl-4">
           <label class="form-label" for="offline_max_general_tags">Maximum general tags</label>
           <input class="form-control" id="offline_max_general_tags" type="number" min="0" name="max_general_tags" value="0">
         </div>
-        <div class="col-lg-2">
+        <div class="col-md-6 col-xl-4">
           <label class="form-label" for="offline_max_character_tags">Maximum character tags</label>
           <input class="form-control" id="offline_max_character_tags" type="number" min="0" name="max_character_tags" value="0">
         </div>
-        <div class="col-lg-2">
+        <div class="col-md-6 col-xl-4">
           <label class="form-label" for="offline_max_meta_tags">Maximum meta tags</label>
           <input class="form-control" id="offline_max_meta_tags" type="number" min="0" name="max_meta_tags" value="0">
         </div>
-        <div class="col-lg-2">
+        <div class="col-md-6 col-xl-4">
           <label class="form-label" for="offline_character_topk">Character top-k</label>
           <input class="form-control" id="offline_character_topk" type="number" min="0" name="character_topk" value="0">
         </div>
-        <div class="col-lg-2">
+        <div class="col-md-6 col-xl-4">
           <label class="form-label" for="offline_tag_focus_mode">Tag focus</label>
           <select class="form-select" id="offline_tag_focus_mode" name="tag_focus_mode">
             <option value="all" selected>All</option>
@@ -193,90 +144,85 @@
             <input type="hidden" name="include_meta" value="0">
             <input type="hidden" name="include_copyright" value="0">
             <input type="hidden" name="include_artist" value="0">
-            <div class="col-lg-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_character" value="1" checked> <span class="form-check-label">Include character-category tags</span></label></div>
-            <div class="col-lg-2"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_rating" value="1"> <span class="form-check-label">Include rating</span></label></div>
-            <div class="col-lg-2"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_meta" value="1"> <span class="form-check-label">Include meta</span></label></div>
-            <div class="col-lg-2"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_copyright" value="1"> <span class="form-check-label">Include copyright</span></label></div>
-            <div class="col-lg-2"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_artist" value="1"> <span class="form-check-label">Include artist</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_character" value="1" checked> <span class="form-check-label">Include character-category tags</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_rating" value="1"> <span class="form-check-label">Include rating</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_meta" value="1"> <span class="form-check-label">Include meta</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_copyright" value="1"> <span class="form-check-label">Include copyright</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="include_artist" value="1"> <span class="form-check-label">Include artist</span></label></div>
           </div>
           <div class="form-text text-muted">Character identity policy blocks character-category tags even when this option is enabled.</div>
         </div>
 
-        <div class="col-12">
+</div></details><details class="ct-section ct-disclosure"><summary>Color verification</summary><div class="row g-3">        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_color_ratio">Color ratio threshold</label>
+          <input class="form-control" id="offline_color_ratio" type="number" min="0" max="1" step="0.001" name="color_ratio_threshold" value="0.006">
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_color_sat">Color minimum saturation</label>
+          <input class="form-control" id="offline_color_sat" type="number" min="0" max="1" step="0.01" name="color_min_saturation" value="0.20">
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_color_value">Color minimum value</label>
+          <input class="form-control" id="offline_color_value" type="number" min="0" max="1" step="0.01" name="color_min_value" value="0.15">
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_color_override">Color high-score override</label>
+          <input class="form-control" id="offline_color_override" type="number" min="0" max="1" step="0.01" name="color_keep_if_score_ge" value="0.92">
+        </div>
+
+</div></details><details class="ct-section ct-disclosure"><summary>Custom filtering rules</summary><div class="row g-3">        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_non_character_regex">Non-character regex</label>
+          <textarea class="form-control" id="offline_non_character_regex" name="non_character_regex" rows="3"></textarea>
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_exclude_tags">Exact excluded tags</label>
+          <textarea class="form-control" id="offline_exclude_tags" name="exclude_tags" rows="3"></textarea>
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_exclude_regex">Excluded regex</label>
+          <textarea class="form-control" id="offline_exclude_regex" name="exclude_regex" rows="3"></textarea>
+        </div>
+
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_policy_keep">Custom policy keep exceptions</label>
+          <textarea class="form-control" id="offline_policy_keep" name="policy_keep_tags" rows="3"></textarea>
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_policy_block">Custom policy blocked tags</label>
+          <textarea class="form-control" id="offline_policy_block" name="policy_block_tags" rows="3"></textarea>
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_policy_block_regex">Custom policy blocked regex</label>
+          <textarea class="form-control" id="offline_policy_block_regex" name="policy_block_regex" rows="3"></textarea>
+        </div>
+</div></details><details class="ct-section ct-disclosure"><summary>Caption formatting</summary><div class="row g-3">        <div class="col-12">
           <div class="row g-2">
             <input type="hidden" name="dedupe" value="0">
             <input type="hidden" name="sort_tags" value="0">
             <input type="hidden" name="replace_underscore" value="0">
             <input type="hidden" name="enable_color_sanity" value="0">
             <input type="hidden" name="block_permanent_marks" value="0">
-            <div class="col-lg-2"><label class="form-check"><input class="form-check-input" type="checkbox" name="dedupe" value="1" checked> <span class="form-check-label">Dedupe</span></label></div>
-            <div class="col-lg-2"><label class="form-check"><input class="form-check-input" type="checkbox" name="sort_tags" value="1" checked> <span class="form-check-label">Sort tags</span></label></div>
-            <div class="col-lg-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="replace_underscore" value="1"> <span class="form-check-label">Replace underscores</span></label></div>
-            <div class="col-lg-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="enable_color_sanity" value="1" checked> <span class="form-check-label">Color sanity enabled</span></label></div>
-            <div class="col-lg-2"><label class="form-check"><input class="form-check-input" type="checkbox" name="block_permanent_marks" value="1"> <span class="form-check-label">Block permanent marks</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="dedupe" value="1" checked> <span class="form-check-label">Dedupe</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="sort_tags" value="1" checked> <span class="form-check-label">Sort tags</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="replace_underscore" value="1"> <span class="form-check-label">Replace underscores</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="enable_color_sanity" value="1" checked> <span class="form-check-label">Color sanity enabled</span></label></div>
+            <div class="col-md-6 col-xl-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="block_permanent_marks" value="1"> <span class="form-check-label">Block permanent marks</span></label></div>
           </div>
         </div>
 
-        <div class="col-lg-3">
-          <label class="form-label" for="offline_color_ratio">Color ratio threshold</label>
-          <input class="form-control" id="offline_color_ratio" type="number" min="0" max="1" step="0.001" name="color_ratio_threshold" value="0.006">
+</div></details><details class="ct-section ct-disclosure"><summary>Processing & preview</summary><div class="row g-3"><div class="col-md-6 col-xl-4"><label for="offline_limit" class="form-label">Images to process (0 = all)</label><input id="offline_limit" class="form-control" name="limit" type="number" min="0" value="0"></div><div class="col-md-6 col-xl-4"><label class="form-check"><input id="offline_recursive" class="form-check-input" name="recursive" type="checkbox" value="1"> Include subfolders</label></div>        <div class="col-md-6 col-xl-4 offline-wd-only">
+          <label class="form-label" for="offline_batch_size">Batch size</label>
+          <input class="form-control" id="offline_batch_size" type="number" min="1" name="batch_size" value="4">
         </div>
-        <div class="col-lg-3">
-          <label class="form-label" for="offline_color_sat">Color minimum saturation</label>
-          <input class="form-control" id="offline_color_sat" type="number" min="0" max="1" step="0.01" name="color_min_saturation" value="0.20">
-        </div>
-        <div class="col-lg-3">
-          <label class="form-label" for="offline_color_value">Color minimum value</label>
-          <input class="form-control" id="offline_color_value" type="number" min="0" max="1" step="0.01" name="color_min_value" value="0.15">
-        </div>
-        <div class="col-lg-3">
-          <label class="form-label" for="offline_color_override">Color high-score override</label>
-          <input class="form-control" id="offline_color_override" type="number" min="0" max="1" step="0.01" name="color_keep_if_score_ge" value="0.92">
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label" for="offline_preview_limit">Preview samples</label>
+          <input class="form-control" id="offline_preview_limit" type="number" min="0" max="100" name="preview_limit" value="20">
         </div>
 
-        <div class="col-lg-6">
-          <label class="form-label" for="offline_non_character_regex">Non-character regex</label>
-          <textarea class="form-control" id="offline_non_character_regex" name="non_character_regex" rows="3"></textarea>
-        </div>
-        <div class="col-lg-3">
-          <label class="form-label" for="offline_exclude_tags">Exact excluded tags</label>
-          <textarea class="form-control" id="offline_exclude_tags" name="exclude_tags" rows="3"></textarea>
-        </div>
-        <div class="col-lg-3">
-          <label class="form-label" for="offline_exclude_regex">Excluded regex</label>
-          <textarea class="form-control" id="offline_exclude_regex" name="exclude_regex" rows="3"></textarea>
-        </div>
-
-        <div class="col-lg-4">
-          <label class="form-label" for="offline_policy_keep">Custom policy keep exceptions</label>
-          <textarea class="form-control" id="offline_policy_keep" name="policy_keep_tags" rows="3"></textarea>
-        </div>
-        <div class="col-lg-4">
-          <label class="form-label" for="offline_policy_block">Custom policy blocked tags</label>
-          <textarea class="form-control" id="offline_policy_block" name="policy_block_tags" rows="3"></textarea>
-        </div>
-        <div class="col-lg-4">
-          <label class="form-label" for="offline_policy_block_regex">Custom policy blocked regex</label>
-          <textarea class="form-control" id="offline_policy_block_regex" name="policy_block_regex" rows="3"></textarea>
-        </div>
-      </div>
-    </details>
-
-    <div class="d-flex flex-wrap gap-2 mt-3">
-      <button class="btn btn-primary" type="submit" id="offline-generate">Generate proposals</button>
-      <span class="small text-muted align-self-center" id="offline-proposal-status" role="status">Captions are only written after review and Apply.</span>
-    </div>
-  </form>
-  <section id="offline-review" class="mt-3 d-none" aria-label="Review auto tag proposals">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-      <div><h3 class="h6 mb-1">Review proposals</h3><div class="small text-muted" id="offline-review-summary"></div></div>
-      <button type="button" class="btn btn-primary" id="offline-apply" disabled>Apply reviewed proposals</button>
-    </div>
-    <div id="offline-review-list" class="d-grid gap-2"></div>
-    <details class="mt-3"><summary>Technical details</summary><pre id="offline-technical-log" class="mt-2"></pre></details>
-  </section>
-</div>
-
+</div></details></div></details>
+<div class="ct-actions"><span class="ct-note"><i class="bi bi-shield-check me-1"></i>No captions written during generation</span><button class="btn btn-primary" type="submit" id="offline-generate" disabled><i class="bi bi-stars me-1"></i>Generate captions</button></div><div class="ct-note" id="offline-proposal-status" role="status"></div></form>
+<div class="ct-empty" id="offline-empty"><i class="bi bi-images"></i><strong>Ready to generate caption proposals</strong>Review image tags before writing any captions.</div>
+<section id="offline-review" class="ct-section d-none" aria-label="Review auto tag proposals"><div class="ct-heading">Review generated captions</div><div class="ct-metrics" id="offline-review-metrics"></div><div class="ct-fields mb-2"><input class="form-control" id="offline-review-search" placeholder="Search filenames or tags" aria-label="Search proposals"><select class="form-select" id="offline-review-filter" aria-label="Filter proposals"><option value="all">All proposals</option><option value="changed">Changed only</option><option value="warnings">Warnings / exclusions</option></select></div><div class="d-flex flex-wrap gap-2 mb-2"><button type="button" class="btn btn-sm btn-outline-light" id="offline-select-visible">Select filtered changes</button><button type="button" class="btn btn-sm btn-outline-light" id="offline-clear-visible">Clear filtered selection</button></div><div id="offline-review-list"></div><div class="ct-actions my-2"><button class="btn btn-outline-light btn-sm" id="offline-page-prev" type="button">Previous</button><span id="offline-page-info" class="ct-note"></span><button class="btn btn-outline-light btn-sm" id="offline-page-next" type="button">Next</button></div><div class="ct-review-bar ct-actions"><div class="ct-note" id="offline-review-summary"></div><button type="button" class="btn btn-primary" id="offline-apply" disabled>Apply selected captions</button></div><details><summary>Activity log</summary><pre id="offline-technical-log"></pre></details></section></div>
 <script>
 (() => {
   const profile = document.getElementById('offline_model_profile');
@@ -296,14 +242,23 @@
   const apply = document.getElementById('offline-apply');
   let proposalToken = '';
   let proposals = [];
-  let reviewCounts = {};
+  let reviewCounts = {}, selected = new Set(), page = 0, generating = false, applying = false, revision = 0, modelBusy = false;
   if (!profile || !status) return;
   let models = [];
   const current = () => models.find(item => item.key === profile.value);
   const render = () => {
     const item = current();
     status.textContent = item ? `${item.ready ? 'Ready' : `Not installed · missing ${item.missing.join(', ')}`} · ${item.runtime}` : 'Status unavailable';
-    download.disabled = !!item?.ready;
+    download.disabled = !!item?.ready || modelBusy;
+    generate.disabled = !item?.ready || generating || applying || modelBusy;
+    status.classList.toggle('text-success',!!item?.ready&&!modelBusy);
+    status.classList.toggle('text-warning',!item?.ready);
+    if(!item?.ready)document.getElementById('offline-model-management').open=true;
+    const custom=document.getElementById('offline_threshold_strategy').value==='custom';
+    const fixed=document.getElementById('offline_threshold_mode').value==='fixed';
+    document.getElementById('offline-confidence-hint').textContent=custom?'Tune model confidence. Lower thresholds can produce more inaccurate suggestions.':'Optimized uses model-managed settings. Choose Custom to tune confidence.';
+    form.querySelectorAll('[name="general_threshold"],[name="character_threshold"],[name="threshold_mode"],[name="min_threshold_floor"],[name^="mcut_"],[name="policy_mcut_min_general_tags"]').forEach(input=>{const mcut=input.name.startsWith('mcut_')||['min_threshold_floor','policy_mcut_min_general_tags'].includes(input.name);const column=input.closest('[class*="col-"]');if(column)column.hidden=!custom||(mcut&&fixed);});
+    document.getElementById('offline-policy-hint').textContent=document.getElementById('offline_tag_policy').value==='none'?'No additional identity policy; category and custom filters still apply.':'Filter identity-related predictions; category and custom filters also apply.';
     document.querySelectorAll('.offline-wd-only').forEach(element => element.classList.toggle('d-none', item?.family !== 'smilingwolf_wd'));
   };
   async function refresh(){
@@ -332,80 +287,73 @@
     if (!job) return;
     status.textContent = job.error || `${job.status}: ${job.completed_files}/${job.total_files} ${job.current_file || ''}`;
     if (['queued', 'running'].includes(job.status)) setTimeout(() => poll(jobId), 1000);
-    else refresh();
+    else {modelBusy=false;refresh();}
   }
   profile.addEventListener('change', render);
-  form.addEventListener('input', () => { proposalToken = ''; review.classList.add('d-none'); });
-  form.addEventListener('change', () => { proposalToken = ''; review.classList.add('d-none'); });
+  function invalidate(){revision++;if(proposalToken)proposalStatus.textContent='Settings changed. Generate new captions before applying.';proposalToken='';review.classList.add('d-none');document.getElementById('offline-empty').hidden=false;step(0);render();}
+  form.addEventListener('input',invalidate);
+  form.addEventListener('change',invalidate);
+  function step(index){document.querySelectorAll('#offline-step span:not(:nth-child(even))').forEach((n,i)=>{if(i===index)n.setAttribute('aria-current','step');else n.removeAttribute('aria-current');});}
+  const ui=()=>window.bbCaptionTools;
+  const q=id=>document.getElementById(id);
+  function filtered(){const term=q('offline-review-search').value.trim().toLowerCase(),filter=q('offline-review-filter').value;return proposals.map((item,index)=>({item,index})).filter(({item})=>(filter==='all'||(filter==='changed'?item.changed:!!(item.warning||item.excluded_tags?.length)))&&(!term||[item.image,...(item.proposed_tags||[])].join(' ').toLowerCase().includes(term)));}
+  function renderPage(){
+    const list=filtered(),count=Math.max(1,Math.ceil(list.length/20));page=Math.max(0,Math.min(page,count-1));reviewList.replaceChildren();const api=ui();
+    for(const {item,index} of list.slice(page*20,page*20+20)){
+      const row=api.el('article','ct-row'),header=api.el('label','d-flex align-items-center gap-2 mb-2 fw-semibold'),box=api.el('input','form-check-input');box.type='checkbox';box.checked=selected.has(index);box.disabled=!item.changed||!proposalToken||applying;box.dataset.proposalIndex=String(index);box.addEventListener('change',()=>{if(box.checked)selected.add(index);else selected.delete(index);updateApply();});header.append(box,api.el('span','',item.image.split(/[\\/]/).pop()));row.append(header);
+      const body=api.el('div','d-flex gap-3 align-items-start'),root=q('offline_folder').value.trim().replace(/\\/g,'/').replace(/\/+$/,''),path=String(item.image).replace(/\\/g,'/');
+      if(root&&path.toLowerCase().startsWith(root.toLowerCase()+'/')){const image=api.el('img','ct-thumb');image.loading='lazy';image.alt='Dataset image preview';image.src='/api/dataset-health/image?'+new URLSearchParams({dataset_path:root,relative_path:path.slice(root.length+1)});image.addEventListener('error',()=>image.remove(),{once:true});body.append(image);}
+      const detail=api.el('div','ct-review-content');api.diff(detail,item.existing_tags||[],item.proposed_tags||[]);detail.append(api.el('div','ct-note mt-2',item.write_mode+' · '+(item.reason||'')));
+      const more=api.el('details');more.append(api.el('summary','','Tag differences and exclusions'));for(const [label,tags] of [['Kept',item.kept_tags],['Added',item.added_tags],['Dropped',item.dropped_tags]])more.append(api.el('div','ct-note',label+': '+(tags||[]).join(', ')));if(item.excluded_tags?.length)more.append(api.el('div','ct-note','Excluded: '+item.excluded_tags.map(e=>e.tag+' ('+e.reason+')').join(', ')));detail.append(more);body.append(detail);row.append(body);reviewList.append(row);
+    }
+    if(!list.length)reviewList.textContent='No matching proposals.';q('offline-page-info').textContent=(list.length?page*20+1:0)+'–'+Math.min((page+1)*20,list.length)+' of '+list.length;q('offline-page-prev').disabled=page===0;q('offline-page-next').disabled=page>=count-1;updateApply();
+  }
+  for(const id of ['offline-review-search','offline-review-filter'])q(id).addEventListener('input',()=>{page=0;renderPage();});
+  q('offline-page-prev').addEventListener('click',()=>{page--;renderPage();});q('offline-page-next').addEventListener('click',()=>{page++;renderPage();});
+  q('offline-select-visible').addEventListener('click',()=>{if(!proposalToken||applying)return;for(const {item,index} of filtered())if(item.changed)selected.add(index);renderPage();});
+  q('offline-clear-visible').addEventListener('click',()=>{if(!proposalToken||applying)return;for(const {index} of filtered())selected.delete(index);renderPage();});
   form.addEventListener('submit', async event => {
     event.preventDefault();
     proposalToken = '';
     review.classList.add('d-none');
-    generate.disabled = true;
-    generate.textContent = 'Generating proposals…';
+    if(generating||applying||!current()?.ready)return;
+    const runRevision=revision;generating=true;generate.disabled=true;
+    generate.textContent = 'Generating captions…';
     proposalStatus.textContent = 'Generating proposals; captions are unchanged.';
     try {
       const response = await fetch('/', {method:'POST', headers:{'X-Requested-With':'fetch'}, body:new FormData(form)});
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || 'Proposal generation failed.');
       const artifacts = data.result?.artifacts || {};
+      if(runRevision!==revision){proposalStatus.textContent='Settings changed while generating. Run again to review current settings.';return;}
       reviewCounts = artifacts;
       proposals = artifacts.proposals || [];
       proposalToken = artifacts.proposal_token || '';
-      reviewList.replaceChildren();
-      proposals.forEach((item, index) => {
-        const row = document.createElement('div');
-        row.className = 'border rounded p-2';
-        const header = document.createElement('label');
-        header.className = 'd-flex gap-2 align-items-center fw-semibold';
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox'; checkbox.className = 'form-check-input'; checkbox.dataset.proposalIndex = String(index);
-        checkbox.checked = !!item.changed; checkbox.disabled = !item.changed;
-        checkbox.addEventListener('change', updateApply);
-        header.append(checkbox, document.createTextNode(item.image.split(/[\\/]/).pop()));
-        const details = document.createElement('div');
-        details.className = 'small mt-1';
-        const fields = [
-          ['Existing', item.existing_tags], ['Proposed', item.proposed_tags],
-          ['Kept', item.kept_tags], ['Added', item.added_tags], ['Dropped', item.dropped_tags],
-        ];
-        fields.forEach(([label, tags]) => {
-          const line = document.createElement('div');
-          const key = document.createElement('strong'); key.textContent = label + ': ';
-          line.append(key, document.createTextNode((tags || []).join(', ') || '—'));
-          details.appendChild(line);
-        });
-        if (item.excluded_tags?.length) {
-          const excluded = document.createElement('div');
-          excluded.textContent = `Excluded by policy: ${item.excluded_tags.map(entry => `${entry.tag} (${entry.reason})`).join(', ')}`;
-          details.appendChild(excluded);
-        }
-        const policy = document.createElement('div');
-        policy.className = 'text-muted';
-        policy.textContent = `Write mode: ${item.write_mode}. ${item.reason}`;
-        details.appendChild(policy);
-        row.append(header, details);
-        reviewList.appendChild(row);
-      });
-      review.classList.remove('d-none');
+      selected=new Set(proposals.map((item,index)=>item.changed?index:-1).filter(index=>index>=0));page=0;
+      document.getElementById('offline-empty').hidden=true;
+      review.classList.remove('d-none');step(1);renderPage();
+      review.scrollIntoView({block:'start'});
       document.getElementById('offline-technical-log').textContent = data.log || '';
       proposalStatus.textContent = 'Proposals ready. Review the selected captions before applying.';
       updateApply();
     } catch (error) { proposalStatus.textContent = error.message; }
-    finally { generate.disabled = false; generate.textContent = 'Generate proposals'; }
+    finally { generating=false;generate.textContent='Generate captions';render(); }
   });
   function updateApply() {
-    const selected = [...reviewList.querySelectorAll('[data-proposal-index]:checked')].map(box => Number(box.dataset.proposalIndex));
-    reviewSummary.textContent = `${reviewCounts.scanned ?? proposals.length} scanned · ${reviewCounts.generated ?? proposals.length} proposals · ${reviewCounts.unchanged ?? 0} unchanged · ${reviewCounts.warnings ?? 0} warnings · ${reviewCounts.errors ?? 0} errors. Apply scope: ${selected.length} captions will change, ${proposals.length - selected.length} unchanged or unselected. Write mode: ${proposals[0]?.write_mode || '—'}.`;
-    apply.disabled = !proposalToken || selected.length === 0;
+    const count=selected.size;
+    ui().metrics(q('offline-review-metrics'),[['Scanned',reviewCounts.scanned??proposals.length],['Selected changes',count,'text-info'],['Warnings',reviewCounts.warnings??0,'text-warning'],['Errors',reviewCounts.errors??0]]);
+    reviewSummary.textContent = `${reviewCounts.scanned ?? proposals.length} scanned · ${reviewCounts.generated ?? proposals.length} proposals · ${reviewCounts.unchanged ?? 0} unchanged · ${reviewCounts.warnings ?? 0} warnings · ${reviewCounts.errors ?? 0} errors. Apply scope: ${count} captions will change, ${proposals.length - count} unchanged or unselected. Write mode: ${proposals[0]?.write_mode || '—'}.`;
+    apply.disabled = applying || !proposalToken || count === 0;
+    if(!applying)apply.textContent='Apply '+count+' captions';
   }
   apply.addEventListener('click', async () => {
-    if (!proposalToken) return;
-    const selected = [...reviewList.querySelectorAll('[data-proposal-index]:checked')].map(box => Number(box.dataset.proposalIndex));
+    if (!proposalToken || applying || !selected.size) return;
+    const indices=[...selected];if(!window.confirm('Apply '+indices.length+' selected captions? Write mode: '+(proposals[0]?.write_mode||'unknown')))return;
+    applying=true;render();
     apply.disabled = true;
     apply.textContent = 'Applying reviewed proposals…';
     try {
-      const response = await fetch('/api/offline-tagger/apply-proposals', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({proposal_token:proposalToken, selected})});
+      const response = await fetch('/api/offline-tagger/apply-proposals', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({proposal_token:proposalToken, selected:indices})});
       const data = await response.json();
       if (data.state === 'partial') {
         proposalStatus.textContent = `Applied ${data.changed} captions; ${data.errors} failed. ${data.issues.join(' ')}`;
@@ -416,25 +364,25 @@
       }
       document.getElementById('offline-technical-log').textContent += '\n' + JSON.stringify(data, null, 2);
     } catch (error) { proposalStatus.textContent = error.message; }
-    finally { proposalToken = ''; apply.textContent = 'Apply reviewed proposals'; updateApply(); }
+    finally { proposalToken='';applying=false;step(2);renderPage();render(); }
   });
   document.querySelectorAll('.offline-jio7-category').forEach(box => box.addEventListener('change', () => {
     semanticValue.value = Array.from(document.querySelectorAll('.offline-jio7-category:checked')).map(item => item.value).join(',');
   }));
   toggle?.addEventListener('click', () => localRow?.classList.toggle('d-none'));
   download?.addEventListener('click', async () => {
-    status.textContent = 'Starting download…';
+    modelBusy=true;render();status.textContent = 'Starting download…';
     const response = await fetch('/api/tagger-models/download', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({model_profile:profile.value})});
     const data = await response.json();
-    if (!data.ok) { status.textContent = data.error || 'Download could not start.'; return; }
-    if (data.job) poll(data.job.job_id); else refresh();
+    if (!data.ok) { modelBusy=false;render();status.textContent = data.error || 'Download could not start.'; return; }
+    if (data.job) poll(data.job.job_id); else {modelBusy=false;refresh();}
   });
   install?.addEventListener('click', async () => {
-    status.textContent = 'Installing local model…';
+    modelBusy=true;render();status.textContent = 'Installing local model…';
     const response = await fetch('/api/tagger-models/install-local', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({model_profile:profile.value, source_folder:localFolder.value})});
     const data = await response.json();
     status.textContent = data.ok ? 'Model ready.' : (data.error || 'Install failed.');
-    if (data.ok) refresh();
+    modelBusy=false;if(data.ok)refresh();else render();
   });
   refresh();
 })();
