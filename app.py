@@ -451,7 +451,7 @@ def _is_allowed_path(path: Path) -> bool:
     return False
 
 
-def _native_folder_picker(initial_dir: str = "") -> Dict[str, Any]:
+def _native_folder_picker(initial_dir: str = "", *, epub_file: bool = False) -> Dict[str, Any]:
     """Open a local Windows folder dialog for BatchBench tools.
 
     The native dialog opens on the machine running the Flask server. This is
@@ -514,12 +514,20 @@ def _native_folder_picker(initial_dir: str = "") -> Dict[str, Any]:
         if picker_initial is not None:
             options["initialdir"] = str(picker_initial)
 
-        selected = filedialog.askdirectory(**options)
+        if epub_file:
+            options.pop("mustexist", None)
+            options.update(title="Choose an EPUB file", filetypes=[("EPUB books", "*.epub")])
+            selected = filedialog.askopenfilename(**options)
+        else:
+            selected = filedialog.askdirectory(**options)
         if not selected:
             return {"ok": True, "cancelled": True, "path": ""}
 
         selected_path = readable_path(selected)
-        if not selected_path.exists() or not selected_path.is_dir():
+        if epub_file:
+            if not selected_path.is_file() or selected_path.suffix.lower() != ".epub":
+                return {"ok": False, "error": "Select an existing .epub file.", "fallback_allowed": False}
+        elif not selected_path.exists() or not selected_path.is_dir():
             return {"ok": False, "error": "Selected folder does not exist.", "fallback_allowed": True}
         if not _is_allowed_path(selected_path):
             return {"ok": False, "error": f"Path is outside allowed roots: {selected_path}", "fallback_allowed": False}
@@ -961,7 +969,8 @@ def api_native_folder_picker():
         return jsonify({"ok": False, "error": "Native folder selection is local only.", "fallback_allowed": True})
     payload = request.get_json(silent=True) or {}
     initial_dir = str(payload.get("initial_dir") or "").strip()
-    result = _native_folder_picker(initial_dir)
+    result = (_native_folder_picker(initial_dir, epub_file=True)
+              if payload.get("kind") == "epub" else _native_folder_picker(initial_dir))
     status = 200 if result.get("ok") or result.get("fallback_allowed") else 403
     return jsonify(result), status
 
@@ -3544,6 +3553,8 @@ def index():
                 "work_dir": str(WORK_DIR),
                 "discord_presence": get_discord_presence(),
             }
+            if tool == "epub_extractor":
+                ctx["epub_allowed_path"] = _is_allowed_path
             if tool == "webtoon":
                 ctx["webtoon_allowed_path"] = _is_allowed_path
             if tool in ("rename", "merge_groups"):
