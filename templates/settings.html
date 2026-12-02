@@ -6,8 +6,9 @@
   .qs-note,.quiz-settings-note { color:var(--bb-muted);font-size:.82rem; }
   .qs-nav {display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:1rem;}
   .qs-nav button {display:flex;align-items:center;gap:.5rem;border:0;border-radius:.5rem;padding:.65rem .9rem;background:transparent;color:var(--bb-muted);font-weight:550;transition:background .15s,color .15s;}
+  .qs-nav button[data-unsaved="1"]::after {content:"";width:.45rem;height:.45rem;border-radius:50%;background:#e6bc79;}
   .qs-nav button:hover,.qs-nav button[aria-selected=true] {background:var(--qs-selected);color:var(--bb-link);}
-  .qs-toolbar {display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;margin-bottom:1rem;}
+  .qs-toolbar {position:sticky;top:var(--bb-rail-top,3.5rem);z-index:5;background:var(--bb-bg);padding:.45rem 0;display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;margin-bottom:1rem;}
   .qs-panel {min-width:0;background:var(--bb-card);border:1px solid var(--bb-border);border-radius:.7rem;padding:1rem;}
   .qs-panel h5 {font-size:1.05rem;font-weight:650;margin:0;}
   .qs-panel h6 {font-size:.92rem;font-weight:600;margin:0 0 .65rem;}
@@ -146,10 +147,10 @@
     </section>
     <section class="qs-panel"><h5><i class="bi bi-display" aria-hidden="true"></i> Image viewer</h5>
       <div class="qs-group"><label class="form-label">Image fit</label>
-      <div class="qs-choices" data-choices="quiz-global-fit"><button type="button" class="qs-choice" data-value="contain" aria-pressed="false"><i class="bi bi-aspect-ratio" aria-hidden="true"></i><strong>Contain</strong><small>Show entire image</small></button><button type="button" class="qs-choice" data-value="cover" aria-pressed="false"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><strong>Cover</strong><small>Fill viewer, may crop</small></button></div><select class="form-select d-none" aria-hidden="true" tabindex="-1" id="quiz-global-fit"><option value="contain">Contain</option><option value="cover">Cover</option></select></div>
+      <div class="qs-choices" data-choices="quiz-global-fit"><button type="button" class="qs-choice" data-value="contain" aria-pressed="false"><svg width="88" height="50" viewBox="0 0 88 50" aria-hidden="true"><rect width="88" height="50" rx="4" fill="var(--bb-bg)"/><rect x="27" y="3" width="34" height="44" rx="2" fill="#294568"/><circle cx="49" cy="13" r="5" fill="#79b8ff"/><path d="M27 41l12-16 9 10 7-6 6 12v6H27z" fill="#537eae"/></svg><strong>Contain</strong><small>Show entire image</small></button><button type="button" class="qs-choice" data-value="cover" aria-pressed="false"><svg width="88" height="50" viewBox="0 0 88 50" aria-hidden="true"><rect width="88" height="50" rx="4" fill="#294568"/><circle cx="58" cy="6" r="8" fill="#79b8ff"/><path d="M0 42L32 5l20 26 16-12 20 23v8H0z" fill="#537eae"/></svg><strong>Cover</strong><small>Fill viewer, may crop</small></button></div><select class="form-select d-none" aria-hidden="true" tabindex="-1" id="quiz-global-fit"><option value="contain">Contain</option><option value="cover">Cover</option></select></div>
       <div class="qs-setting"><div><label for="quiz-global-tags">Show current tags</label> <button type="button" class="qs-help" aria-label="Show current caption tags during review." data-bs-toggle="tooltip" data-bs-title="Show current caption tags during review."><i class="bi bi-info-circle" aria-hidden="true"></i></button></div><div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="quiz-global-tags" aria-label="Show current tags"></div></div>
       <div class="qs-setting"><div><label for="quiz-global-progress">Show step progress</label> <button type="button" class="qs-help" aria-label="Show queued and total image counts." data-bs-toggle="tooltip" data-bs-title="Show queued and total image counts."><i class="bi bi-info-circle" aria-hidden="true"></i></button></div><div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="quiz-global-progress" aria-label="Show step progress"></div></div>
-      <div class="qs-group" style="max-width:240px"><div><label class="form-label" for="quiz-global-preload">Thumbnail preload count</label> <button type="button" class="qs-help" aria-label="Preload upcoming images; 2 or 3 is recommended." data-bs-toggle="tooltip" data-bs-title="Preload upcoming images; 2 or 3 is recommended."><i class="bi bi-info-circle" aria-hidden="true"></i></button><input class="form-control" type="number" id="quiz-global-preload" min="0" max="6" value="3"></div></div>
+      <div class="qs-group" style="max-width:240px"><div><label class="form-label" for="quiz-global-preload">Thumbnail preload count</label> <button type="button" class="qs-help" aria-label="Preload upcoming images; 2 or 3 is recommended." data-bs-toggle="tooltip" data-bs-title="Preload upcoming images; 2 or 3 is recommended."><i class="bi bi-info-circle" aria-hidden="true"></i></button><input class="form-control" type="number" id="quiz-global-preload" min="0" max="6" value="3" required></div></div>
     </section>
   </div>
   <div role="tabpanel" aria-labelledby="qs-nav-catalog" id="qs-catalog" hidden>
@@ -172,8 +173,8 @@
         <label class="qs-category"><i class="bi bi-shapes" style="color:#7eb6f5" aria-hidden="true"></i><input class="form-check-input m-0" type="checkbox" id="catalog-cat-general"><strong>General</strong><small>Visual content</small></label><label class="qs-category"><i class="bi bi-person" style="color:#86c5ac" aria-hidden="true"></i><input class="form-check-input m-0" type="checkbox" id="catalog-cat-character"><strong>Character</strong><small>Character identity</small></label><label class="qs-category"><i class="bi bi-book" style="color:#c5a4e9" aria-hidden="true"></i><input class="form-check-input m-0" type="checkbox" id="catalog-cat-copyright"><strong>Copyright</strong><small>Series and franchises</small></label><label class="qs-category"><i class="bi bi-palette" style="color:#e39c9c" aria-hidden="true"></i><input class="form-check-input m-0" type="checkbox" id="catalog-cat-artist"><strong>Artist</strong><small>Creator identity</small></label><label class="qs-category"><i class="bi bi-file-earmark-text" style="color:#e7c17f" aria-hidden="true"></i><input class="form-check-input m-0" type="checkbox" id="catalog-cat-meta"><strong>Meta</strong><small>Image metadata</small></label>
       </div></div>
       <div class="qs-group qs-fields">
-        <div><label class="form-label" for="catalog-min-posts">Minimum post count</label> <button type="button" class="qs-help" aria-label="Exclude tags with fewer posts than this count." data-bs-toggle="tooltip" data-bs-title="Exclude tags with fewer posts than this count."><i class="bi bi-info-circle" aria-hidden="true"></i></button><input class="form-control" type="number" id="catalog-min-posts" min="0" value="5"></div>
-        <div><label class="form-label" for="catalog-max-suggestions">Maximum suggestions</label> <button type="button" class="qs-help" aria-label="Maximum local matches returned per query." data-bs-toggle="tooltip" data-bs-title="Maximum local matches returned per query."><i class="bi bi-info-circle" aria-hidden="true"></i></button><input class="form-control" type="number" id="catalog-max-suggestions" min="3" max="30" value="12"></div>
+        <div><label class="form-label" for="catalog-min-posts">Minimum post count</label> <button type="button" class="qs-help" aria-label="Exclude tags with fewer posts than this count." data-bs-toggle="tooltip" data-bs-title="Exclude tags with fewer posts than this count."><i class="bi bi-info-circle" aria-hidden="true"></i></button><input class="form-control" type="number" id="catalog-min-posts" min="0" value="5" required></div>
+        <div><label class="form-label" for="catalog-max-suggestions">Maximum suggestions</label> <button type="button" class="qs-help" aria-label="Maximum local matches returned per query." data-bs-toggle="tooltip" data-bs-title="Maximum local matches returned per query."><i class="bi bi-info-circle" aria-hidden="true"></i></button><input class="form-control" type="number" id="catalog-max-suggestions" min="3" max="30" value="12" required></div>
       </div>
       <div class="qs-setting"><div><label for="catalog-include-deprecated">Include deprecated tags</label> <button type="button" class="qs-help" aria-label="Include obsolete or replaced tags; normally leave disabled." data-bs-toggle="tooltip" data-bs-title="Include obsolete or replaced tags; normally leave disabled."><i class="bi bi-info-circle" aria-hidden="true"></i></button></div><div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="catalog-include-deprecated" aria-label="Include deprecated tags"></div></div>
     </section>
@@ -233,6 +234,7 @@
     const dirty = !!state.config && JSON.stringify(state.config) !== state.savedConfig;
     q('quiz-settings-save').disabled = !dirty || state.flowBusy;
     q('quiz-settings-save').dataset.unsaved = dirty ? '1' : '0';
+    ['flow','behavior'].forEach(id=>q('qs-nav-'+id).dataset.unsaved=dirty?'1':'0');
     q('qs-discard').hidden = !dirty;
     q('qs-discard').disabled = state.flowBusy;
     return dirty;
@@ -328,6 +330,7 @@
     host.innerHTML='';
     if(state.bulk)return;
     const tags=tagsFrom(raw.value);
+    const values=()=>Array.from(host.querySelectorAll('input'),el=>el.value);
     if(!tags.length){const empty=document.createElement('div');empty.className='qs-note p-2';empty.textContent='No answer options yet.';host.append(empty);}
     const update=(next,focusIndex=-1)=>{
       raw.value=next.join('\n'); markDirty();renderTagList();renderTagPreview();renderSteps();
@@ -337,11 +340,18 @@
       const row=document.createElement('div');row.className='qs-tag-row';
       const no=document.createElement('span');no.className='qs-step-number';no.textContent=String(index+1).padStart(2,'0');row.append(no);
       const input=document.createElement('input');input.type='text';input.className='form-control form-control-sm';input.value=tag;input.setAttribute('aria-label','Answer tag '+(index+1));row.append(input);
-      input.addEventListener('change',()=>{const next=tagsFrom(raw.value);next.splice(index,1,...tagsFrom(input.value));update(next);});
+      input.addEventListener('input',()=>{
+        raw.value=values().join('\n');
+        markDirty();renderTagPreview();renderSteps();
+      });
+      input.addEventListener('blur',()=>{
+        const normalized=tagsFrom(input.value);
+        input.value=normalized.join(', ');
+      });
       input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}});
       [['chevron-up','Move tag up',index===0,-1],['chevron-down','Move tag down',index===tags.length-1,1],['x-lg','Remove tag',false,0]].forEach(([ico,label,disabled,delta])=>{
         const b=document.createElement('button');b.type='button';b.className='qs-icon';b.disabled=disabled;b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<i class="bi bi-'+ico+'" aria-hidden="true"></i>';
-        b.addEventListener('click',()=>{const next=tagsFrom(raw.value);if(delta===0)next.splice(index,1);else [next[index],next[index+delta]]=[next[index+delta],next[index]];update(next,delta===0?Math.min(index,next.length-1):index+delta);});row.append(b);
+        b.addEventListener('click',()=>{const next=values();if(delta===0)next.splice(index,1);else [next[index],next[index+delta]]=[next[index+delta],next[index]];update(next,delta===0?Math.min(index,next.length-1):index+delta);});row.append(b);
       });host.append(row);
     });
   }
@@ -353,6 +363,8 @@
     const normalized = tagsFrom(raw);
     q('qs-tag-count').textContent = normalized.length + ' configured tags';
     const messages = [];
+    const entered=raw.split(/[\n,]+/).map(normalizeTag).filter(Boolean);
+    if(entered.length!==normalized.length)messages.push('Duplicate answer tags are merged on save.');
     if ((q('quiz-step-mode')?.value || '') !== 'manual' && !normalized.length) messages.push('Add at least one answer tag for this step.');
     if ((q('quiz-step-mode')?.value || '') === 'single') {
       const conflicts = new Set();
@@ -396,7 +408,7 @@
     if (!quiz()) return;
     quiz().default_area = q('quiz-global-area').value;
     quiz().image_fit = q('quiz-global-fit').value;
-    quiz().thumbnail_preload_count = Number.parseInt(q('quiz-global-preload').value || '3', 10);
+    quiz().thumbnail_preload_count = q('quiz-global-preload').value === '' ? null : Number(q('quiz-global-preload').value);
     quiz().enabled = q('quiz-global-enabled').checked;
     quiz().keyboard_enabled = q('quiz-global-keyboard').checked;
     quiz().auto_save = q('quiz-global-autosave').checked;
@@ -513,6 +525,7 @@
     if(!state.catalogSettings)return;
     updateCategoryCount();
     state.catalogDirty=true;
+    state.catalogRevision=(state.catalogRevision||0)+1;
     if(!q('catalog-min-posts').checkValidity()||!q('catalog-max-suggestions').checkValidity()){
       state.catalogPending=null;catalogSaveStatus('Check the numeric limits',true);return;
     }
@@ -521,15 +534,15 @@
     if(state.catalogSaving)return;
     state.catalogSaving=true;
     while(state.catalogPending){
-      const snapshot=state.catalogPending;state.catalogPending=null;
+      const snapshot=state.catalogPending,revision=state.catalogRevision;state.catalogPending=null;
       catalogSaveStatus('Saving…');
       try{
         const data=await api('/api/tag-suggestion-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:snapshot})});
-        if(!state.catalogPending && q('catalog-min-posts').checkValidity() && q('catalog-max-suggestions').checkValidity()){
+        if(revision===state.catalogRevision && !state.catalogPending && q('catalog-min-posts').checkValidity() && q('catalog-max-suggestions').checkValidity()){
           state.catalogSettings=data.settings;renderCatalogSettings();state.catalogDirty=false;catalogSaveStatus('Auto-saved');
         }
       }catch(error){
-        if(!state.catalogPending){state.catalogPending=snapshot;catalogSaveStatus('Save failed: '+error.message,true);q('qs-catalog-retry').hidden=false;break;}
+        if(!state.catalogPending && revision===state.catalogRevision){state.catalogPending=snapshot;catalogSaveStatus('Save failed: '+error.message,true);q('qs-catalog-retry').hidden=false;break;}
       }
     }
     state.catalogSaving=false;
@@ -667,7 +680,10 @@
     });
     const invalidateCheat=()=>{state.cheatRequest++;state.cheatPreview=null;q('qs-cheat-preview').hidden=true;q('qs-cheat-apply').hidden=true;q('quiz-cheatsheet-import').disabled=false;};
     ['quiz-cheatsheet-root','quiz-cheatsheet-file'].forEach(id=>{q(id).addEventListener('input',invalidateCheat);q(id).addEventListener('change',invalidateCheat);});
-    q('qs-cheat-modal').addEventListener('show.bs.modal',()=>{invalidateCheat();q('qs-cheat-status').textContent='';});
+    q('qs-cheat-modal').addEventListener('show.bs.modal',()=>{
+      if(!q('quiz-cheatsheet-root').value.trim())q('quiz-cheatsheet-root').value=window.bbPathContext?.readRole('project')||'';
+      invalidateCheat();q('qs-cheat-status').textContent='';
+    });
     q('qs-cheat-modal').addEventListener('hide.bs.modal',invalidateCheat);
     q('quiz-cheatsheet-import').addEventListener('click',async()=>{
       invalidateCheat();const folder=q('quiz-cheatsheet-root').value.trim(),rel=q('quiz-cheatsheet-file').value.trim()||'prompt.txt',request=state.cheatRequest;
@@ -696,6 +712,12 @@
     q('catalog-import-file').addEventListener('change',e=>{const file=e.target.files?.[0];e.target.value='';importCatalogCsv(file);});
     q('qs-catalog-retry').addEventListener('click',()=>state.catalogSettings?saveCatalogSettings():loadCatalogSettings());
     ['catalog-enabled','catalog-include-deprecated','catalog-min-posts','catalog-max-suggestions','catalog-cat-general','catalog-cat-character','catalog-cat-copyright','catalog-cat-artist','catalog-cat-meta'].forEach(id=>q(id).addEventListener('change',saveCatalogSettings));
+    ['catalog-min-posts','catalog-max-suggestions'].forEach(id=>q(id).addEventListener('input',()=>{
+      if(!state.catalogSettings)return;
+      state.catalogDirty=true;state.catalogRevision=(state.catalogRevision||0)+1;
+      state.catalogPending=null;
+      catalogSaveStatus('Unsaved input');
+    }));
     q('qs-catalog').querySelectorAll('input:not([type=file])').forEach(el=>el.disabled=true);
     loadCatalogSettings();loadCatalogStatus();loadConfig();
   });
