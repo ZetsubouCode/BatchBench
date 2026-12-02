@@ -193,6 +193,8 @@ def plan_export(root, dst, payload):
         raise ValueError("Output must not be the source or an ancestor.")
     if dst.exists() and not dst.is_dir():
         raise ValueError("Output is not a folder.")
+    if within(dst, root) and dst.is_dir() and any(dst.iterdir()) and not is_output(dst):
+        raise ValueError("Choose an empty or previous Photo Adjust output folder inside the source.")
     suffix = str(payload.get("suffix", "_adj"))
     if len(suffix) > 64 or re.search(r'[<>:"/\\|?*\x00-\x1f]', suffix) or suffix.endswith((" ", ".")):
         raise ValueError("Invalid filename suffix.")
@@ -287,8 +289,10 @@ def export_one(row, cfg, root, dst):
         raise ValueError("Source changed after export review.")
     if not within(src.resolve(), root) or (caption and not within(caption.resolve(), root)):
         raise ValueError("Source path changed.")
+    if not within(out.parent.resolve(), dst) or dst.resolve() != dst:
+        raise ValueError("Output path changed.")
     out.parent.mkdir(parents=True, exist_ok=True)
-    if not within(out.parent.resolve(), dst):
+    if not within(out.parent.resolve(), dst) or dst.resolve() != dst:
         raise ValueError("Output path changed.")
     if any(p.stem.casefold() == out.stem.casefold() for p in out.parent.iterdir()):
         raise FileExistsError("Output image or caption name is no longer available.")
