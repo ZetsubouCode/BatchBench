@@ -165,12 +165,16 @@ def launch(id,kind,worker):
         if not wt._SPLIT_LOCK.acquire(blocking=False): raise ValueError("Another splitter operation is running")
         CANCEL.clear();TASK=dict(id=uuid4().hex,kind=kind,state="running",done=0,total=0,message="Preparing",error="")
         def run():
+            state="complete";error=""
             try:
                 worker()
-                with LOCK: TASK["state"]="complete"
             except Exception as exc:
-                with LOCK: TASK.update(state="cancelled" if isinstance(exc,InterruptedError) else "failed",error=str(exc))
-            finally: wt._SPLIT_LOCK.release()
+                state="cancelled" if isinstance(exc,InterruptedError) else "failed"
+                error=str(exc)
+            finally:
+                with LOCK:
+                    wt._SPLIT_LOCK.release()
+                    TASK.update(state=state,error=error)
         threading.Thread(target=run,daemon=True,name="bb-webtoon-"+kind).start()
         return dict(TASK)
 

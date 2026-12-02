@@ -11,7 +11,6 @@ import re
 from PIL import Image
 
 from utils.io import readable_path, ensure_out_dir
-from utils.merge_groups_core import merge_many
 from services.webtoon_virtual import Chapter
 from utils.tool_result import build_tool_result
 from utils.parse import parse_bool
@@ -102,7 +101,7 @@ def _matching_rows(
     ratio: float,
     max_gap: int,
     stripe_colors: Optional[List[Color]] = None,
-) -> List[Tuple[int, int]]:
+) -> List[bool]:
     import numpy as np
 
     # Bound temporary RGB/mask allocations while preserving exact source-pixel rules.

@@ -144,3 +144,16 @@ def test_legacy_overwrite_protects_caption(root):
     _,_,meta=wt.handle(form(root,wt_overwrite=True),{})
     assert meta["ok"]
     assert (out/"chapter_001.png").read_bytes()==b"previous"
+
+
+def test_short_segments_remain_available(root):
+    with Image.new("RGB",(40,40),"purple") as im:
+        im.paste("white",(0,10,40,25))
+        im.save(root/"3.png")
+    s=analyzed(root)
+    c=s["chapters"]["."]
+    short=[p for p in c["panels"] if p["short"]]
+    assert short and all(not p["include"] for p in short)
+    short[0]["include"]=True
+    value=r.save(s["id"],".",c["panels"],short[0]["id"],True)
+    assert any(p["short"] and p["include"] for p in value["chapters"]["."]["panels"])
