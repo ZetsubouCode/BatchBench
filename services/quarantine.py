@@ -35,20 +35,22 @@ def pair_members(root, relative):
             raise ValueError("Sidecar is not a regular file")
     return sorted(result,key=lambda p:(p!=image,p.name.casefold()))
 
-def quarantine_base(root):
+def quarantine_base(root, category="duplicates"):
+    if category not in {"duplicates","culling"}:
+        raise ValueError("Invalid quarantine category")
     root = root.resolve()
     if root.parent==root:
         raise ValueError("Choose a dataset folder, not a drive root")
     if root.name.casefold()=="dataset" and (root.parent/"database").is_dir():
-        return root.parent/"_quarantine"/"duplicates"
-    return root.parent/(root.name+"_quarantine")/"duplicates"
+        return root.parent/"_quarantine"/category
+    return root.parent/(root.name+"_quarantine")/category
 
 def checked_child(root, relative):
     # The trusted anchor exists; check every existing component before creating dirs.
     return fs.safe_path(root, relative)
 
-def _operation_root(root, op):
-    base=quarantine_base(root)
+def _operation_root(root, op, category="duplicates"):
+    base=quarantine_base(root,category)
     return checked_child(root.parent,base.relative_to(root.parent).as_posix()+"/"+op)
 
 def _move_no_replace(src,dst,digest):
@@ -86,12 +88,12 @@ def _move_no_replace(src,dst,digest):
         raise ValueError("File changed during move; both paths retained")
     src.unlink()
 
-def execute(root, plan, operation=None, guard=None):
+def execute(root, plan, operation=None, guard=None, category="duplicates"):
     op=operation or uuid4().hex
-    folder=_operation_root(root,op)
+    folder=_operation_root(root,op,category)
     folder.mkdir(parents=True,exist_ok=False)
     manifest=folder/"manifest.json"
-    data=dict(version=1,id=op,root=str(root),state="running",created_at=datetime.now(timezone.utc).isoformat(),pairs=plan)
+    data=dict(version=1,id=op,root=str(root),state="running",category=category,created_at=datetime.now(timezone.utc).isoformat(),pairs=plan)
     # Persist intent before the first move, including hashes for recovery.
     write_json(manifest,data)
     results=[]
@@ -132,8 +134,8 @@ def execute(root, plan, operation=None, guard=None):
     write_json(manifest,data)
     return dict(operation=op,folder=str(folder),results=results)
 
-def operations(root):
-    base=quarantine_base(root)
+def operations(root, category="duplicates"):
+    base=quarantine_base(root,category)
     if not base.is_dir():
         return []
     fs.safe_path(root.parent,base.relative_to(root.parent).as_posix())
@@ -149,7 +151,7 @@ def operations(root):
             continue
     return sorted(result,key=lambda x:x["created_at"],reverse=True)
 
-def restore(root,op,images=None):
+def restore(root,op,images=None,category="duplicates"):
     if len(op)!=32 or any(c not in "0123456789abcdef" for c in op):
         raise ValueError("Invalid operation")
     folder=_operation_root(root,op)
