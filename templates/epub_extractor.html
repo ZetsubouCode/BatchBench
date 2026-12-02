@@ -1,115 +1,217 @@
-<div class="card p-4">
-  <form method="post" data-tool-label="EPUB Image Extractor">
+<section class="assembly-workspace epub-workspace" id="epub-workspace">
+  <header class="d-flex align-items-center gap-3 mb-3">
+    <span class="assembly-icon"><i class="bi bi-book" aria-hidden="true"></i></span>
+    <div class="flex-grow-1">
+      <h2 class="h5 mb-1">EPUB Image Extractor</h2>
+      <p class="small text-muted mb-0">Extract embedded images into organized folders.</p>
+    </div>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="tooltip" data-bs-title="Extracts embedded image files, not rendered book pages. Original image extensions are preserved." aria-label="About EPUB extraction"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
+  </header>
+  <div class="assembly-diagram" aria-label="EPUB files are extracted into separate image folders">
+    <div><span class="assembly-fragments"><i class="bi bi-file-earmark-richtext" aria-hidden="true"></i></span><code>EPUB file or folder</code></div>
+    <i class="bi bi-arrow-right text-muted" aria-hidden="true"></i>
+    <div><span class="assembly-fragments"><i class="bi bi-box-arrow-down" aria-hidden="true"></i></span><code>Extract images</code></div>
+    <i class="bi bi-arrow-right text-muted" aria-hidden="true"></i>
+    <div><span class="assembly-fragments"><i class="bi bi-folder2-open" aria-hidden="true"></i><i class="bi bi-images" aria-hidden="true"></i></span><code>One folder per EPUB</code></div>
+  </div>
+  <form method="post" action="{{ url_for('index') }}" data-tool-label="EPUB Image Extractor" data-no-persist data-no-busy="true" id="epub-form">
     <input type="hidden" name="tool" value="epub_extractor">
-
-    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-      <div>
-        <h2 class="h5 mb-1">EPUB Image Extractor</h2>
-        <div class="text-muted small">Extract images from .epub into clean folders. Reading order is used when possible.</div>
-      </div>
-      <div class="text-muted small">Outputs: <code>&lt;output&gt;\&lt;epub_stem&gt;\001.jpg</code></div>
-    </div>
-
-    <div class="epub-section">
-      <div class="epub-section-title">Input & Output</div>
-      <div class="row g-3">
-        <div class="col-lg-6">
-          <label class="form-label" for="epub_input">EPUB file or folder</label>
-          <div class="input-group">
-            <input id="epub_input" name="epub_input" type="text" class="form-control" placeholder="D:\books or D:\books\comic.epub" data-path-role="source">
-            <button class="btn btn-outline-light btn-browse" type="button" data-target="epub_input">Browse</button>
+    <input type="hidden" name="epub_workspace" value="1">
+    <input type="hidden" name="epub_plan_token" value="">
+    <input type="hidden" name="dry_run" value="0">
+    <div class="epub-grid">
+      <div class="assembly-panel epub-config">
+        <section aria-labelledby="epub-source-heading">
+          <h3 class="h6 mb-3" id="epub-source-heading"><i class="bi bi-folder2-open text-info me-2" aria-hidden="true"></i>Source &amp; Destination</h3>
+          <label class="form-label" for="epub_input">Source EPUB</label>
+          <input id="epub_input" name="epub_input" type="text" class="form-control" placeholder="Paste an EPUB file or folder path" data-path-role="source" required>
+          <div class="epub-source-actions mt-2">
+            <button class="btn btn-outline-secondary" type="button" id="epub-file-picker"><i class="bi bi-file-earmark-richtext me-1" aria-hidden="true"></i>Select EPUB</button>
+            <button class="btn btn-outline-secondary btn-browse" type="button" data-target="epub_input"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Select folder</button>
           </div>
-        </div>
-        <div class="col-lg-6">
-          <label class="form-label" for="epub_output">Output folder</label>
-          <div class="input-group">
-            <input id="epub_output" name="output_dir" type="text" class="form-control" placeholder="D:\extract" data-path-role="output">
-            <button class="btn btn-outline-light btn-browse" type="button" data-target="epub_output">Browse</button>
+          <div class="small text-muted mt-2" id="epub-source-kind" role="status">Choose a file or batch folder.</div>
+          <div class="small text-warning mt-1" id="epub-picker-status" role="status" hidden></div>
+          <div class="form-check mt-2" id="epub-recursive-row">
+            <input class="form-check-input" type="checkbox" id="epub_recursive" name="recursive">
+            <label class="form-check-label" for="epub_recursive">Include subfolders</label>
           </div>
-        </div>
+          <label class="form-label mt-3" for="epub_output">Output folder</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-folder-symlink" aria-hidden="true"></i></span>
+            <input id="epub_output" name="output_dir" type="text" class="form-control" placeholder="Paste destination path" data-path-role="output" required>
+            <button class="btn btn-outline-secondary btn-browse" type="button" data-target="epub_output" aria-label="Browse output folder" data-bs-toggle="tooltip" data-bs-title="Browse output folder"><i class="bi bi-folder2-open" aria-hidden="true"></i><span class="ms-1">Browse</span></button>
+          </div>
+        </section>
+        <section aria-labelledby="epub-settings-heading">
+          <h3 class="h6 mb-3" id="epub-settings-heading"><i class="bi bi-list-ol text-info me-2" aria-hidden="true"></i>Extraction settings</h3>
+          <fieldset>
+            <legend class="form-label">Filename mode</legend>
+            <div class="assembly-options">
+              <label class="assembly-choice">
+                <input type="radio" name="rename_mode" value="sequential" id="epub_rename_mode" checked>
+                <span><i class="bi bi-sort-numeric-down text-info" aria-hidden="true"></i><strong>Sequential</strong><small>001.jpg, 002.png</small></span>
+              </label>
+              <label class="assembly-choice">
+                <input type="radio" name="rename_mode" value="original" id="epub_original">
+                <span><i class="bi bi-file-earmark-image text-info" aria-hidden="true"></i><strong>Original filenames</strong><small>page_01.jpg</small></span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="epub-numbering mt-3" id="epub-numbering">
+            <div>
+              <label class="form-label" for="epub_start_number">Start number</label>
+              <input id="epub_start_number" type="number" name="start_number" class="form-control" value="1" min="0" max="1000000000000000" step="1" required>
+            </div>
+            <div>
+              <label class="form-label" for="epub_pad">Number padding <i class="bi bi-info-circle text-muted" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Minimum digits: padding of 3 turns 1 into 001." aria-label="Padding is the minimum number of digits"></i></label>
+              <input id="epub_pad" type="number" name="pad" class="form-control" value="3" min="1" max="20" step="1" required>
+            </div>
+          </div>
+          <div class="epub-filenames mt-3" aria-label="Illustrative filename preview">
+            <div class="small text-muted mb-2"><i class="bi bi-eye me-1" aria-hidden="true"></i>Filename example</div>
+            <div id="epub-filename-examples" class="epub-example-grid"></div>
+          </div>
+          <div class="epub-switches mt-3">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="epub_use_reading_order" name="use_reading_order" value="on" checked>
+              <label class="form-check-label" for="epub_use_reading_order">Preserve reading order</label>
+              <i class="bi bi-info-circle text-muted" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Uses the EPUB spine when possible; falls back to archive order if unavailable." aria-label="Reading order uses the EPUB spine when available"></i>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="epub_extract_cover" name="extract_cover" value="on" checked>
+              <label class="form-check-label" for="epub_extract_cover">Include cover image</label>
+              <i class="bi bi-info-circle text-muted" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Cover identification depends on reading-order metadata. Archive-order fallback may include the cover." aria-label="Cover detection depends on EPUB metadata"></i>
+            </div>
+          </div>
+        </section>
+        <section>
+          <details class="assembly-advanced" id="epub-advanced">
+            <summary><i class="bi bi-sliders me-1" aria-hidden="true"></i><span>Advanced settings</span><span class="ms-auto small text-info" id="epub-custom"></span><i class="bi bi-chevron-down ms-2" aria-hidden="true"></i></summary>
+            <div class="mt-3 epub-switches">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="epub_extract_svg" name="extract_svg">
+                <label class="form-check-label" for="epub_extract_svg">Include SVG images</label>
+                <i class="bi bi-info-circle text-muted" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Copies embedded SVG files without rasterizing them." aria-label="SVG files are copied, not converted"></i>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="epub_create_report" name="create_report" value="on" checked>
+                <label class="form-check-label" for="epub_create_report">Generate JSON report</label>
+                <i class="bi bi-info-circle text-muted" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Records source-to-output filenames and extraction results for each book." aria-label="JSON report records extraction details"></i>
+              </div>
+            </div>
+            <fieldset class="mt-3" id="epub-limit-row">
+              <legend class="form-label">Processing limit</legend>
+              <div class="epub-segments">
+                <label class="assembly-choice"><input type="radio" name="epub_limit_ui" value="all" checked><span><strong>All EPUB files</strong></span></label>
+                <label class="assembly-choice"><input type="radio" name="epub_limit_ui" value="custom"><span><strong>Custom limit</strong></span></label>
+              </div>
+              <input type="hidden" name="limit" id="epub_limit" value="0">
+              <div class="mt-2" id="epub-custom-limit-row" hidden>
+                <label for="epub-custom-limit" class="form-label small">Maximum EPUB files</label>
+                <input id="epub-custom-limit" type="number" min="1" max="1000000" step="1" value="1" class="form-control assembly-number-input" required disabled>
+              </div>
+            </fieldset>
+            <fieldset class="mt-3">
+              <legend class="form-label">File conflicts</legend>
+              <div class="d-grid gap-2">
+                <label class="assembly-choice epub-safe-choice">
+                  <input type="radio" name="overwrite" value="off" checked>
+                  <span><strong><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Keep both files</strong><small>Existing names are preserved; new files receive numeric suffixes.</small></span>
+                </label>
+                <label class="assembly-choice epub-risk-choice">
+                  <input type="radio" name="overwrite" value="on" id="epub_overwrite">
+                  <span><strong><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Overwrite existing files</strong><small>Replace conflicting images and reports after preview.</small></span>
+                </label>
+              </div>
+            </fieldset>
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-3" id="epub-reset"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset advanced defaults</button>
+          </details>
+        </section>
       </div>
+      <aside class="epub-side">
+        <section class="assembly-panel" aria-labelledby="epub-output-heading">
+          <h3 class="h6 mb-3" id="epub-output-heading"><i class="bi bi-diagram-2 text-info me-2" aria-hidden="true"></i>Output preview</h3>
+          <div class="epub-tree" id="epub-tree"></div>
+          <div class="small text-muted mt-2" id="epub-tree-caption">Illustrative output structure</div>
+          <div class="epub-summary mt-3">
+            <div class="text-success"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Source EPUB unchanged</div>
+            <div id="epub-conflict-summary"></div>
+            <div id="epub-report-summary"></div>
+          </div>
+        </section>
+        <section class="assembly-panel" aria-labelledby="epub-status-heading">
+          <h3 class="h6 mb-3" id="epub-status-heading"><i class="bi bi-activity text-info me-2" aria-hidden="true"></i>Extraction status</h3>
+          <div id="epub-empty" class="epub-empty">
+            <i class="bi bi-box-seam" aria-hidden="true"></i>
+            <strong>Not inspected yet</strong>
+            <span class="small text-muted">Preview to see actual images and conflicts.</span>
+          </div>
+          <div id="epub-plan" hidden>
+            <div id="epub-plan-metrics" class="assembly-metrics"></div>
+            <div id="epub-plan-notice" class="small mt-2"></div>
+            <details class="mt-2"><summary class="small">Planned output by EPUB</summary><div id="epub-plan-books" class="epub-book-list mt-2"></div></details>
+            <details class="mt-2"><summary class="small">Preview log</summary><pre id="epub-preview-log" class="small mt-2 mb-0"></pre></details>
+          </div>
+          <div id="epub-risk" class="epub-risk-note small mt-3" hidden><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Overwrite requires a current preview and confirmation.</div>
+          <p id="epub-status" class="small text-muted mt-3 mb-2" role="status" aria-live="polite"></p>
+          <div class="d-grid gap-2">
+            <button type="button" class="btn btn-outline-primary" id="epub-preview"><i class="bi bi-eye me-1" aria-hidden="true"></i>Preview extraction</button>
+            <button type="submit" class="btn btn-primary" id="epub-execute"><i class="bi bi-box-arrow-down me-1" aria-hidden="true"></i>Extract Images</button>
+          </div>
+        </section>
+      </aside>
     </div>
-
-    <div class="epub-section">
-      <div class="epub-section-title">Options</div>
-      <div class="row g-3 align-items-end">
-        <div class="col-sm-6 col-lg-3">
-          <label class="form-label" for="epub_rename_mode">Rename mode</label>
-          <select id="epub_rename_mode" name="rename_mode" class="form-select">
-            <option value="sequential" selected>Sequential</option>
-            <option value="original">Original filename</option>
-          </select>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-          <label class="form-label" for="epub_start_number">Start number</label>
-          <input id="epub_start_number" type="number" name="start_number" class="form-control" value="1" min="0">
-        </div>
-        <div class="col-sm-6 col-lg-3">
-          <label class="form-label" for="epub_pad">Pad</label>
-          <input id="epub_pad" type="number" name="pad" class="form-control" value="3" min="1">
-        </div>
-        <div class="col-sm-6 col-lg-3">
-          <label class="form-label" for="epub_limit">Limit</label>
-          <input id="epub_limit" type="number" name="limit" class="form-control" value="0" min="0">
-          <div class="form-text">0 means all EPUB files.</div>
-        </div>
+    <section class="assembly-panel mt-3" id="epub-result" hidden aria-labelledby="epub-result-title">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <i class="bi fs-4" id="epub-result-icon" aria-hidden="true"></i>
+        <h3 class="h5 mb-0" id="epub-result-title" tabindex="-1">Extraction result</h3>
       </div>
-
-      <div class="d-flex flex-wrap gap-4 mt-3">
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="epub_recursive" name="recursive">
-          <label class="form-check-label" for="epub_recursive">Recursive</label>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="epub_use_reading_order" name="use_reading_order" value="on" checked data-bs-toggle="tooltip" data-bs-title="Uses EPUB OPF spine to keep page order when possible.">
-          <input type="hidden" name="use_reading_order" value="off">
-          <label class="form-check-label" for="epub_use_reading_order">Use reading order when possible</label>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="epub_extract_cover" name="extract_cover" value="on" checked>
-          <input type="hidden" name="extract_cover" value="off">
-          <label class="form-check-label" for="epub_extract_cover">Extract cover image</label>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="epub_extract_svg" name="extract_svg" data-bs-toggle="tooltip" data-bs-title="SVG is not always useful for dataset images, so it is off by default.">
-          <label class="form-check-label" for="epub_extract_svg">Extract SVG</label>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="epub_create_report" name="create_report" value="on" checked>
-          <input type="hidden" name="create_report" value="off">
-          <label class="form-check-label" for="epub_create_report">Create report JSON</label>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="epub_dry_run" name="dry_run" data-bs-toggle="tooltip" data-bs-title="Only preview what would be extracted.">
-          <label class="form-check-label" for="epub_dry_run">Dry run</label>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="epub_overwrite" name="overwrite" data-bs-toggle="tooltip" data-bs-title="Replace existing files. Keep off for safer reruns.">
-          <label class="form-check-label" for="epub_overwrite">Overwrite existing files</label>
-        </div>
+      <div id="epub-result-metrics" class="epub-result-metrics"></div>
+      <p id="epub-result-message" class="small mt-3 mb-2"></p>
+      <div id="epub-result-books" class="epub-book-list"></div>
+      <div class="d-flex gap-2 flex-wrap mt-3">
+        <button type="button" class="btn btn-primary" id="epub-open" hidden><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Open output folder</button>
+        <button type="button" class="btn btn-outline-secondary" id="epub-open-report" hidden><i class="bi bi-filetype-json me-1" aria-hidden="true"></i>Open JSON report</button>
       </div>
-    </div>
-
-    <div class="d-flex justify-content-end">
-      <button class="btn btn-primary px-4">Extract Images</button>
-    </div>
+      <p id="epub-open-status" class="small text-muted mb-0" role="status"></p>
+      <details class="mt-3"><summary><i class="bi bi-terminal me-1" aria-hidden="true"></i>View detailed logs</summary><pre id="epub-result-log" class="small mt-2 mb-0"></pre></details>
+    </section>
+    <noscript><p class="text-warning mt-3">JavaScript is required for preview and extraction in this workspace.</p></noscript>
   </form>
-</div>
+</section>
 
 <style>
-  .epub-section {
-    border: 1px solid var(--bs-border-color, #2a2a2a);
-    border-radius: .75rem;
-    padding: 1rem;
-    margin-bottom: 1rem;
-    background: rgba(255,255,255,0.02);
-  }
-  .epub-section-title {
-    font-weight: 600;
-    margin-bottom: .75rem;
-    opacity: .9;
-  }
-  @media (prefers-color-scheme: dark) {
-    .epub-section { background: rgba(255,255,255,0.03); }
-  }
+  .epub-workspace{max-width:1400px;margin-inline:auto}
+  .epub-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:1rem;align-items:start}
+  .epub-side{display:grid;gap:1rem;min-width:0}
+  .epub-config>section+section{margin-top:1.25rem}
+  .epub-config .assembly-choice{padding-right:2rem}
+  .epub-source-actions,.epub-segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+  .epub-numbering{display:flex;flex-wrap:wrap;gap:1rem}
+  .epub-numbering>div{max-width:10rem;flex:1 1 8rem}
+  .epub-filenames,.epub-tree{background:var(--bb-input-bg);padding:.8rem;border-radius:.5rem;overflow-wrap:anywhere}
+  .epub-example-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+  .epub-example-grid>div{display:grid;justify-items:center;gap:.25rem;color:var(--bb-link);text-align:center;font-size:.8rem;min-width:0}
+  .epub-example-grid i{font-size:1.35rem;color:var(--bb-muted)}
+  .epub-switches{display:grid;gap:.65rem}
+  .epub-switches .form-check{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+  .epub-tree{font-size:.82rem;display:grid;gap:.42rem}
+  .epub-tree-row{display:flex;align-items:start;gap:.5rem;min-width:0}
+  .epub-tree-row span{min-width:0;overflow-wrap:anywhere}
+  .epub-summary{display:grid;gap:.4rem;font-size:.84rem;color:var(--bb-muted)}
+  .epub-empty{display:grid;justify-items:center;gap:.35rem;text-align:center;padding:1rem .5rem;color:var(--bb-muted)}
+  .epub-empty>i{font-size:1.85rem;color:var(--bb-link);opacity:.7}
+  .epub-risk-note{background:rgba(245,184,76,.09);border:1px solid rgba(245,184,76,.3);border-radius:.45rem;padding:.65rem;color:#e5bf82}
+  .epub-risk-choice:has(input:checked){border-color:#bb8a42;background:rgba(245,184,76,.1)}
+  .epub-safe-choice:has(input:checked){border-color:#397a60;background:rgba(56,161,105,.09)}
+  .epub-book-list{max-height:320px;overflow:auto;display:grid;gap:.5rem}
+  .epub-book-row{background:var(--bb-input-bg);border-radius:.4rem;padding:.6rem;min-width:0;overflow-wrap:anywhere}
+  .epub-result-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:.6rem}
+  .epub-result-metrics>div{background:var(--bb-input-bg);border-radius:.5rem;padding:.7rem;display:grid;gap:.15rem}
+  .epub-result-metrics strong{font-size:1.2rem;font-variant-numeric:tabular-nums}
+  .epub-workspace pre{max-height:280px;white-space:pre-wrap;overflow:auto}
+  .epub-workspace summary{cursor:pointer}
+  @media(max-width:1100px){.epub-grid{grid-template-columns:1fr}}
+  @media(max-width:500px){.epub-source-actions,.epub-segments,.epub-config .assembly-options{grid-template-columns:1fr}.epub-example-grid{grid-template-columns:1fr}.epub-example-grid>div{display:flex;justify-content:start;align-items:center}.epub-source-actions .btn{min-height:44px}}
 </style>
+<script defer src="{{ url_for('static', filename='js/epub_extractor.js') }}"></script>
