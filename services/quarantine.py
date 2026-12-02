@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -51,6 +52,8 @@ def _operation_root(root, op):
     return checked_child(root.parent,base.relative_to(root.parent).as_posix()+"/"+op)
 
 def _move_no_replace(src,dst,digest):
+    if fs.is_link(src) or not src.is_file():
+        raise ValueError("Source is not a regular file")
     if dst.exists() or dst.is_symlink():
         raise FileExistsError(str(dst))
     if sha256_file(src)!=digest:
@@ -88,7 +91,7 @@ def execute(root, plan):
     folder=_operation_root(root,op)
     folder.mkdir(parents=True,exist_ok=False)
     manifest=folder/"manifest.json"
-    data=dict(version=1,id=op,root=str(root),state="running",pairs=plan)
+    data=dict(version=1,id=op,root=str(root),state="running",created_at=datetime.now(timezone.utc).isoformat(),pairs=plan)
     # Persist intent before the first move, including hashes for recovery.
     write_json(manifest,data)
     results=[]
@@ -139,10 +142,10 @@ def operations(root):
         try:
             data=read_json(fs.safe_path(p,"manifest.json"))
             if data["root"]==str(root) and data["id"]==p.name:
-                result.append(dict(id=p.name,state=data["state"],pairs=[dict(image=x["image"],state=x.get("state","pending")) for x in data["pairs"]],caption=data.get("caption",{}).get("path")))
+                result.append(dict(id=p.name,state=data["state"],created_at=data.get("created_at",""),pairs=[dict(image=x["image"],state=x.get("state","pending")) for x in data["pairs"]],caption=data.get("caption",{}).get("path")))
         except (OSError,ValueError,KeyError,TypeError):
             continue
-    return result
+    return sorted(result,key=lambda x:x["created_at"],reverse=True)
 
 def restore(root,op,images=None):
     if len(op)!=32 or any(c not in "0123456789abcdef" for c in op):
@@ -191,6 +194,10 @@ def restore(root,op,images=None):
                     continue
                 if not src.is_file() or dst.exists() or sha256_file(src)!=item["sha"]:
                     raise ValueError("Original path occupied, quarantined file changed, or file missing: "+rel)
+                if dst.parent.is_dir():
+                    for existing in dst.parent.iterdir():
+                        if existing.name.casefold()==dst.name.casefold() or (dst.suffix.lower() in fs.IMAGE_EXTS and existing.suffix.lower() in fs.IMAGE_EXTS and existing.stem.casefold()==dst.stem.casefold()):
+                            raise ValueError("Case or image stem conflict: "+existing.name)
                 pending.append((src,dst,item))
             # Check all members before restoring any.
             for src,dst,item in pending:

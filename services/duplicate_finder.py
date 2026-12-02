@@ -117,7 +117,8 @@ def keeper(records,preference):
         # a quality score: a nonempty caption alone signals prior work.
         quality=(bool(r.get("pixel")),r.get("width",0)*r.get("height",0),r.get("format") in {"PNG","BMP"},bool(r.get("alpha")))
         caption=r["caption_state"]=="present"
-        return (not r["writable"],*((caption,*quality) if preference!="quality" else (*quality,caption)))
+        order=(caption,*quality) if preference=="tagging" else (*quality,caption) if preference=="quality" else (quality[0],caption,*quality[1:])
+        return (not r["writable"],*order)
     return max(sorted(records,key=lambda r:r["id"]),key=rank)["id"]
 
 def valid_cached(old,key,mode):
@@ -132,7 +133,7 @@ def valid_cached(old,key,mode):
         return False
     def valid(v):
         return isinstance(v,list) and len(v)==3 and all(isinstance(x,int) and 0<=x<2**64 for x in v[:2]) and isinstance(v[2],list) and len(v[2])==3 and all(isinstance(x,(int,float)) and 0<=x<=255 for x in v[2])
-    return valid(d.get("perceptual")) and (not key[-1] or valid(d.get("mirror")))
+    return valid(d.get("perceptual")) and (valid(d.get("mirror")) if key[-1] else d.get("mirror") is None)
 
 
 def scan(root, reference, opt, progress=lambda *a:None, cancelled=lambda:False):
@@ -171,7 +172,7 @@ def scan(root, reference, opt, progress=lambda *a:None, cancelled=lambda:False):
         data={}
         try:
             if valid_cached(old,key,opt["mode"]):
-                data=old["data"].copy()
+                data={k:v for k,v in old["data"].items() if k in {"sha","pixel","perceptual","mirror","width","height","alpha","format"}}
                 if sizes[r["stamp"][0]]>1 and not data.get("sha"):
                     data["sha"]=fp.sha256_file(path,cancelled)
                 cache_hits+=1
@@ -233,8 +234,10 @@ def scan(root, reference, opt, progress=lambda *a:None, cancelled=lambda:False):
         members=[rows[i] for i in ids]
         cap={r["caption_hash"] for r in members if r["caption_hash"]}
         conflict=len(cap)>1 or any(r["caption_state"] in {"ambiguous","unreadable"} for r in members)
+        suggested=keeper(members,opt["keeper"])
+        conflict=conflict or (rows[suggested]["caption_state"]!="present" and any(r["caption_state"]=="present" for r in members))
         gid=hashlib.sha256(json.dumps([kind,sorted(ids)],ensure_ascii=False).encode()).hexdigest()[:24]
-        groups.append(dict(id=gid,kind=kind,members=ids,keeper=keeper(members,opt["keeper"]),caption_conflict=conflict,detail=detail))
+        groups.append(dict(id=gid,kind=kind,members=ids,keeper=suggested,caption_conflict=conflict,detail=detail))
     for ids in components.values():
         if len(ids)>1:
             shas={rows[i].get("sha") for i in ids}
@@ -575,7 +578,7 @@ def plan(job_id):
 
 def apply(job_id,token):
     global PLAN
-    with LOCK:
+    with LOCK, dataset_health.LOCK:
         job=get(job_id,True)
         if not PLAN or PLAN["job"]!=job_id or PLAN["id"]!=token:
             raise ValueError("Preview expired")
@@ -590,6 +593,7 @@ def apply(job_id,token):
             result=q.execute(job["root"],expected)
             invalidate_health(job["root"])
             job["state"]="stale"
+            result.update(revalidate(job))
             return dict(ok=True,**result)
         finally:
             if job["state"]=="applying":
@@ -614,6 +618,13 @@ def copy_preview(job_id,source,target):
         COPY=dict(id=uuid4().hex,job=job_id,source=source,target=target,path=path,before=before,after=raw)
         return dict(ok=True,token=COPY["id"],path=str(path),before=before.decode("utf-8-sig") if before is not None else "",after=raw.decode("utf-8-sig"))
 
+def revalidate(job):
+    try:
+        return {"job_id":start(job["root"],job["reference"],{**job["opt"],"force":False})}
+    except (ValueError,OSError) as exc:
+        return {"revalidation_error":str(exc)}
+
+
 def invalidate_health(root):
     with dataset_health.LOCK:
         active=dataset_health.JOB
@@ -623,7 +634,7 @@ def invalidate_health(root):
 
 def copy_apply(job_id,token):
     global COPY
-    with LOCK:
+    with LOCK, dataset_health.LOCK:
         job=get(job_id,True)
         if not COPY or COPY["job"]!=job_id or COPY["id"]!=token:
             raise ValueError("Caption preview expired")
@@ -656,7 +667,7 @@ def copy_apply(job_id,token):
         fs.atomic_bytes(dest,p["after"],create_parent=False,guard=guard)
         job["state"]="stale"
         invalidate_health(troot)
-        return dict(ok=True,operation=op)
+        return dict(ok=True,operation=op,**revalidate(job))
 
 def history(root):
     with LOCK:
@@ -664,7 +675,7 @@ def history(root):
 
 def restore(root,op,images=None):
     root=root_path(root)
-    with LOCK:
+    with LOCK, dataset_health.LOCK:
         if JOB and JOB["state"] in {"running","applying"}:
             raise ValueError("Finish scan before restoring")
         if dataset_health.JOB and dataset_health.JOB["state"]=="running":
@@ -673,6 +684,7 @@ def restore(root,op,images=None):
         invalidate_health(root)
         if JOB and JOB["root"]==root:
             JOB["state"]="stale"
+            return dict(ok=True,results=result,**revalidate(JOB))
         return dict(ok=True,results=result)
 
 def report(job_id,fmt):
