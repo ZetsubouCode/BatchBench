@@ -186,7 +186,7 @@ The repository includes tools such as:
 - Photo Adjust,
 - Brush Blur,
 - Color Brush,
-- Manga Palette Helper,
+- Manga Palette Studio (four harmony modes, perceptual reference matching, local palette drafts, non-destructive image sampling and export),
 - EPUB extraction,
 - Webtoon Panel Splitter,
 - Stitch Groups,

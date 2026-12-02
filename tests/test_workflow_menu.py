@@ -14,7 +14,7 @@ WORKFLOW_MENU_TABS = {
     "batch": ("#tab-batch", "Photo Adjust", None),
     "blur_brush": ("#tab-blur-brush", "Brush Blur", None),
     "color_brush": ("#tab-color-brush", "Color Brush", None),
-    "palette_helper": ("#tab-palette-helper", "Manga Palette Helper", None),
+    "palette_helper": ("#tab-palette-helper", "Manga Palette Studio", None),
     "epub_extractor": ("#tab-epub-extractor", "EPUB Extractor", None),
     "webtoon": ("#tab-webtoon", "Webtoon Splitter", None),
     "merge": ("#tab-merge", "Stitch Groups", None),

@@ -7,7 +7,7 @@ browser UI.
 Current feature set:
 
 - **Workflow Guide** generated from this README.
-- **Image Tools**: Image to PNG Converter, Photo Adjust, Brush Blur, Color Brush, Manga Palette Helper.
+- **Image Tools**: Image to PNG Converter, Photo Adjust, Brush Blur, Color Brush, Manga Palette Studio.
 - **Dataset Assembly**: EPUB Image Extractor, Webtoon Panel Splitter, Stitch Groups, Flatten and Renumber, Combine Dataset.
 - **Tag Tools**: Dataset Tag Editor, Dataset Normalization, multi-model Auto Tag Assist, CLIP Token Check.
 - **Dataset Workflow** with reorderable step cards and pause/resume controls.
@@ -251,22 +251,24 @@ Watch out:
 - Copy mode avoids changing the source image and never creates a duplicate backup.
 - Very large images can take longer to save because the final paint layer is applied at original resolution.
 
-#### Manga Palette Helper
+#### Manga Palette Studio
 How to use:
-- Pick a base color from the color wheel, hex input, color picker, EyeDropper, or generated SVG sampler.
-- Use the Triadic Scheme to choose a main color, eye accent, and contrast detail.
-- Load a black-and-white manga image to create an SVG pixel sampler, then click a dominant color or SVG cell to sample it.
+- Open, drop, or paste a manga reference. Choose Hair, Eyes, Outfit, or add a custom character role, then sample a solid pixel, an area of screentone, or a custom region.
+- Choose Triadic (default), Analogous, Complementary, or Split Complementary. Use the harmony tooltips to compare their hue relationships.
+- Switch between Color, Grayscale and Value Match wheel views. The same hue/saturation spectrum is retained; Value Match dims candidates outside the reference lightness tolerance at the current wheel slice.
+- Select a candidate or adjust the color with the wheel, HEX input or native picker. Lock value keeps a role's sampled lightness while changing hue; turn it off for an exact manual override.
+- Set a base role, lock approved colors, and regenerate unlocked roles. Compare selected colors, their perceptual grays, and the sampled reference tones.
+- Copy individual shades or the whole palette, send the active color to Color Brush, or export JSON, PNG or HEX text. Import a palette JSON to continue later.
+- Open Advanced tools to build and download the existing pixel SVG sampler.
 Parameters:
-- Color/Gray wheel: Color shows a hue wheel; Gray shows a grayscale value map at the same hue position.
-- Hex and Picker stay synced.
-- Sat and Light adjust saturation and lightness for the triadic palette.
-- SVG pixels controls raster sampling resolution before SVG cells are generated.
-- Cell and Gap control the visual SVG cell size and spacing.
-- Levels controls color quantization.
-- Ignore white paper excludes white paper areas from dominant-color sampling.
+- The wheel uses familiar HSL hue/saturation coordinates; OKLab lightness is used for matching and OKLCH with sRGB gamut mapping for tonal shades.
+- Tolerance defaults to ±5 perceptual lightness points. Sampling defaults to an 11 × 11 original-pixel area; 1, 5 and 21 pixel options and a custom region are available.
+- SVG pixels, Cell, Gap and Levels control sampling resolution, spacing and quantization. Ignore white paper filters near-white source pixels.
 Watch out:
-- The tool does not write files unless you download the generated SVG.
-- Very large images are downsampled in the browser to keep the UI responsive.
+- Grayscale matching suggests plausible artistic choices; screentone and white paper do not establish a character's original colors.
+- Source images and captions are never modified. Palette settings are saved in this browser per project (or scratch workspace); the image itself is not persisted.
+- Reference sampling works offline. Screen eyedropper and clipboard access depend on browser support. Large reference images and SVG output are bounded for responsiveness.
+
 
 ### Dataset Assembly
 

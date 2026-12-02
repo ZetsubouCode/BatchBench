@@ -237,7 +237,7 @@ WORKFLOW_GUIDE_META = [
     {"readme_title": "Photo Adjust (preset)", "id": "batch", "icon": "sliders2", "title": "Photo Adjust"},
     {"readme_title": "Brush Blur", "id": "blur", "icon": "brush", "title": "Brush Blur"},
     {"readme_title": "Color Brush", "id": "color-brush", "icon": "palette2", "title": "Color Brush"},
-    {"readme_title": "Manga Palette Helper", "id": "palette_helper", "icon": "palette", "title": "Manga Palette Helper"},
+    {"readme_title": "Manga Palette Studio", "id": "palette_helper", "icon": "palette", "title": "Manga Palette Studio"},
     {"readme_title": "EPUB Image Extractor", "id": "epub-extractor", "icon": "book", "title": "EPUB Image Extractor"},
     {"readme_title": "Webtoon Panel Splitter", "id": "webtoon", "icon": "scissors", "title": "Webtoon Panel Splitter"},
     {"readme_title": "Stitch Groups", "id": "merge", "icon": "columns-gap", "title": "Stitch Groups"},
