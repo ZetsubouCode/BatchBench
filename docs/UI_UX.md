@@ -201,7 +201,7 @@ The application is desktop-first, with intentional tablet and mobile task views.
 
 ## Shared workspace behavior
 
-- Compact Workspace Navigation keeps a fixed, independently scrolling tool list beneath the measured top header. Desktop uses an expanded text-and-icon rail or a compact icon-only rail; the preference and collapsed tool categories persist locally. Search reveals matching tools/categories without changing stored group preferences, and full tool labels remain available in compact mode. Mobile retains a keyboard-accessible off-canvas drawer.
+- Compact Workspace Navigation integrates the application brand and icon-only collapse control into a full-height desktop sidebar; there is no redundant desktop top header. The independently scrolling tool list sits below the sidebar header and project summary. Compact mode keeps the toggle and a search shortcut accessible. The mobile drawer retains a separate measured header and opener. Desktop uses an expanded text-and-icon rail or a compact icon-only rail; the preference and collapsed tool categories persist locally. Search reveals matching tools/categories without changing stored group preferences, and full tool labels remain available in compact mode. Mobile retains a keyboard-accessible off-canvas drawer.
 - The project card shows the selected folder name and only live, matching Tag Editor counts/status. Unknown or unloaded project status is explicitly marked unchecked; the card does not trigger filesystem scans or store stale readiness. Full paths remain in the workspace context bar.
 
 - Keep project, dataset, source, output, and working paths distinct. Only Tag Editor understands `<project>/dataset` as a project convention.

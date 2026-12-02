@@ -2,10 +2,12 @@
   document.addEventListener('DOMContentLoaded', () => {
     const rail = document.getElementById('bb-navbar-tools');
     const toggle = document.getElementById('bb-rail-toggle');
+    const mobileToggle = document.getElementById('bb-rail-mobile-toggle');
+    const compactSearch = rail?.querySelector('.bb-rail-compact-search');
     const backdrop = document.getElementById('bb-rail-backdrop');
     const search = document.getElementById('bb-tool-search');
     const menu = rail?.querySelector('.bb-tool-menu');
-    if (!rail || !toggle || !menu) return;
+    if (!rail || !toggle || !mobileToggle || !backdrop || !menu) return;
     const media = window.matchMedia('(max-width: 991.98px)');
     const mobile = () => media.matches;
     const groups = [...menu.querySelectorAll('[data-bb-nav-group]')];
@@ -58,67 +60,84 @@
       tabs.forEach(tab => tab.tabIndex = tab === entry ? 0 : -1);
     }
 
-    const toggleIcon = toggle.querySelector('.bi');
-    const updateToggle = expanded => {
-      toggle.setAttribute('aria-expanded', String(expanded));
-      const description = mobile() ? (expanded ? 'Close tools' : 'Open tools')
-        : (compact ? 'Expand tools' : 'Compact tools');
-      toggle.setAttribute('aria-label', description);
-      toggle.title = description;
-      if (toggleIcon) toggleIcon.className = 'bi ' + (mobile() ? 'bi-list' : compact ? 'bi-layout-sidebar' : 'bi-layout-sidebar-inset');
+    const updateToggle = (control, expanded, description, iconClass) => {
+      control.setAttribute('aria-expanded', String(expanded));
+      control.setAttribute('aria-label', description);
+      control.title = description;
+      const icon = control.querySelector('.bi');
+      if (icon) icon.className = 'bi ' + iconClass;
     };
+    const updateDesktopToggle = () => updateToggle(toggle, !compact,
+      compact ? 'Expand sidebar' : 'Collapse sidebar',
+      compact ? 'bi-layout-sidebar' : 'bi-layout-sidebar-inset');
+    const updateMobileToggle = expanded => updateToggle(mobileToggle, expanded,
+      expanded ? 'Close tools' : 'Open tools', expanded ? 'bi-x-lg' : 'bi-list');
     const close = (restoreFocus = false) => {
       document.body.classList.remove('bb-rail-open');
       backdrop.hidden = true;
       if (mobile()) {
         rail.inert = true;
-        updateToggle(false);
+        updateMobileToggle(false);
       }
-      if (restoreFocus) toggle.focus();
+      if (restoreFocus) (mobile() ? mobileToggle : toggle).focus();
     };
     const syncMode = () => {
+      const focused = document.activeElement;
       document.body.classList.toggle('bb-rail-collapsed', compact && !mobile());
+      updateDesktopToggle();
       if (mobile()) {
         rail.setAttribute('role', 'dialog');
         rail.setAttribute('aria-modal', 'true');
-        close(rail.contains(document.activeElement));
+        close(rail.contains(focused));
       } else {
         document.body.classList.remove('bb-rail-open');
         backdrop.hidden = true;
         rail.inert = false;
         rail.removeAttribute('role');
         rail.removeAttribute('aria-modal');
-        updateToggle(!compact);
+        updateMobileToggle(false);
+        if (focused === mobileToggle || focused?.closest('.bb-rail-close')) toggle.focus();
       }
       renderGroups();
     };
-    // Actual header height, including zoom/wrapping, determines the rail start.
+    // Only the mobile drawer starts below a measured header; desktop begins at y=0.
     const header = document.querySelector('.bb-top-nav');
     const measureHeader = () => {
       const height = header?.getBoundingClientRect().height;
-      if (height > 0) document.documentElement.style.setProperty('--bb-rail-top', `${height}px`);
+      if (height > 0) document.documentElement.style.setProperty('--bb-rail-mobile-top', `${height}px`);
     };
     if (header && typeof ResizeObserver !== 'undefined') new ResizeObserver(measureHeader).observe(header);
     measureHeader();
     revealActive();
     syncMode();
-    media.addEventListener('change', syncMode);
+    media.addEventListener('change', () => {
+      document.body.classList.remove('bb-rail-animate');
+      syncMode();
+      measureHeader();
+    });
 
-    toggle.addEventListener('click', () => {
-      if (mobile()) {
-        if (document.body.classList.contains('bb-rail-open')) return close(true);
-        document.body.classList.add('bb-rail-open');
-        backdrop.hidden = false;
-        rail.inert = false;
-        updateToggle(true);
-        search?.focus();
-      } else {
-        compact = !compact;
-        if (compact && search) search.value = '';
-        if (!compact) revealActive();
-        write('bb-rail-collapsed', compact ? 1 : 0);
-        syncMode();
-      }
+    function setCompact(next) {
+      if (mobile() || compact === next) return;
+      compact = next;
+      document.body.classList.add('bb-rail-animate');
+      if (compact && search) search.value = '';
+      if (!compact) revealActive();
+      write('bb-rail-collapsed', compact ? 1 : 0);
+      syncMode();
+    }
+    toggle.addEventListener('click', () => setCompact(!compact));
+    compactSearch?.addEventListener('click', () => {
+      setCompact(false);
+      search?.focus();
+    });
+    mobileToggle.addEventListener('click', () => {
+      if (!mobile()) return;
+      if (document.body.classList.contains('bb-rail-open')) return close(true);
+      document.body.classList.add('bb-rail-open');
+      backdrop.hidden = false;
+      rail.inert = false;
+      updateMobileToggle(true);
+      search?.focus();
     });
     backdrop.addEventListener('click', () => close(true));
     rail.querySelector('.bb-rail-close')?.addEventListener('click', () => close(true));

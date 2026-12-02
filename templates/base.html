@@ -28,7 +28,7 @@
       position:sticky;
       top:0;
       z-index:1020;
-      box-shadow:0 .35rem .9rem rgba(0,0,0,.18);
+      background:var(--bb-card);
     }
     body.bb-fullscreen-active .bb-top-nav{
       display:none;
@@ -169,15 +169,20 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/batchbench_home.css') }}">
 </head>
 <body>
-  <nav class="navbar navbar-dark mb-3 bb-top-nav">
-    <div class="container-fluid bb-shell">
-      <button class="btn btn-sm btn-outline-light" id="bb-rail-toggle" type="button" aria-controls="bb-navbar-tools" aria-expanded="true" aria-label="Toggle tool navigation"><i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i><span class="bb-rail-toggle-label">Tools</span></button>
-      <a class="navbar-brand me-auto ms-3" href="/">{{ config.APP_NAME or "BatchBench" }}</a>
+  <header class="bb-top-nav bb-mobile-header">
+    <div class="bb-shell bb-mobile-header-inner">
+      <a class="bb-app-brand" href="/"><span class="bb-app-mark"><i class="bi bi-layers" aria-hidden="true"></i></span><span class="bb-app-name">{{ config.APP_NAME or "BatchBench" }}</span></a>
+      <button class="bb-rail-control" id="bb-rail-mobile-toggle" type="button" aria-controls="bb-navbar-tools" aria-expanded="false" aria-label="Open tools" title="Open tools"><i class="bi bi-list" aria-hidden="true"></i></button>
     </div>
-  </nav>
+  </header>
 
   <div id="bb-rail-backdrop" class="bb-rail-backdrop" hidden></div>
   <aside class="bb-tool-rail" id="bb-navbar-tools" aria-label="Tools">
+    <div class="bb-rail-brand-header">
+      <a class="bb-app-brand" href="/"><span class="bb-app-mark"><i class="bi bi-layers" aria-hidden="true"></i></span><span class="bb-app-name">{{ config.APP_NAME or "BatchBench" }}</span></a>
+      <button class="bb-rail-control" id="bb-rail-toggle" type="button" aria-controls="bb-navbar-tools" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar"><i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i></button>
+    </div>
+    <button class="bb-rail-control bb-rail-compact-search" type="button" aria-label="Search tools" title="Search tools"><i class="bi bi-search" aria-hidden="true"></i></button>
     {% block navbar_menu %}{% endblock %}
   </aside>
 

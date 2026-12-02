@@ -9,8 +9,11 @@ Last reviewed against the local working tree on 2026-10-03. Existing unrelated w
 ## 2026-12-02 Compact Workspace Navigation
 
 - Refined the shared sidebar into expanded and icon-only desktop modes, with persistent
-  category disclosures, filtered tool search, measured header positioning, and mobile
-  drawer focus behavior. Existing tab targets, recent tools and lazy loading are retained.
+  category disclosures, filtered tool search, and mobile drawer focus behavior.
+- Integrated the desktop brand and collapse control into the full-height sidebar,
+  removing the redundant top bar; added a compact-mode search shortcut and retained
+  a separate mobile opener beneath the desktop breakpoint. Existing tab targets,
+  recent tools and lazy loading are retained.
 - The project summary consumes live Tag Editor state for the matching project without
   extra scanning or persisted counts. The original workspace path controls remain intact.
 - Added rendered-menu and browser regression coverage. Actual browser execution and
