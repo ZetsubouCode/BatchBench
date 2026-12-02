@@ -58,7 +58,7 @@
         <details data-kb-tree-category="{{ category }}">
           <summary><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ category }}<i class="bi bi-chevron-down kb-chevron" aria-hidden="true"></i></summary>
           {% if category == 'Tool Reference' %}
-            {% for group in ['Image Tools','Dataset Assembly','Tag Tools','Workflow','Reference',''] %}
+            {% for group in ['Workspace','Image Tools','Dataset Assembly','Tag Tools','Workflow','Reference',''] %}
             {% set members = workflow_guide_items|selectattr('category','equalto',category)|selectattr('group','equalto',group)|list %}
             {% if members %}
             <details class="kb-tree-group"><summary>{{ group or 'Other tools' }}<i class="bi bi-chevron-down kb-chevron"></i></summary>
@@ -154,7 +154,7 @@
         <section class="kb-related" data-kb-heading><h2>Related articles</h2>
           <div class="kb-reading">{% for id in item.related %}{% set related = workflow_guide_items|selectattr('id','equalto',id)|first %}{% if related %}<button type="button" data-kb-open="{{ id }}"><i class="bi bi-journal-text"></i><span>{{ related.title }}</span><i class="bi bi-chevron-right"></i></button>{% endif %}{% endfor %}</div>
         </section>
-        <details class="kb-source"><summary><i class="bi bi-file-earmark-text"></i> Documentation source <i class="bi bi-chevron-down"></i></summary><p><code>{{ item.source }}</code> · {{ item.source_title }}.{% if item.source == 'README.md' %} Edit that README section to update this guide.{% endif %}</p><p>Source changes appear on the next page load.</p></details>
+        <details class="kb-source"><summary><i class="bi bi-file-earmark-text"></i> Documentation source <i class="bi bi-chevron-down"></i></summary><p><code>{{ item.source }}</code> · {{ item.source_title }}.{% if item.source == 'README.md' %} Edit that README section to update this guide.{% endif %}</p><p>Source changes appear on the next page load.</p>{% if item.raw_source %}<details><summary>Read original section</summary><pre class="kb-raw-source">{{ item.raw_source }}</pre></details>{% endif %}</details>
       </article>
       {% endfor %}
     </div>

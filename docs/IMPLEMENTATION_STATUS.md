@@ -1,5 +1,12 @@
 # BatchBench Implementation Status
 
+## 2026-12-02 Knowledge Base
+
+- Replaced the Guide accordion with goal-based discovery, local full-content search, article navigation, visual examples, steps, parameter reference and limitations. Home and Dataset Health are covered alongside other tools; the existing Guide tab ID remains stable.
+- README usage remains canonical. Explicit public-facing sections of dataset rules, decisions and product docs plus task-oriented tutorials supply other articles. The source section can be inspected in the reader; missing sources are flagged. No external API or new runtime dependency.
+- Added browser-local saved/recent articles, deep links and non-modal contextual Help through the shared workspace bar. Opening a tool uses normal tab navigation and does not run it.
+- Added focused Python and browser regression checks; full runtime and browser verification remain pending.
+
 ## 2026-12-02 Home Project Command Center
 - Redesigned Home around active project, dataset overview, and compact recent-tool tiles; reused path context, existing tool routing, and Dataset Health audit. Unknown counts remain unknown; reports are held in the page session and potentially stale after editing tools. No automatic audit or new dependencies.
 - Added a focused browser regression scenario with mocked audit responses. Local browser verification remains pending.

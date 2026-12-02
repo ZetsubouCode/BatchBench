@@ -234,6 +234,7 @@ BATCH_ADJUST_PARAM_KEYS = [
 ]
 
 WORKFLOW_GUIDE_META = [
+    {"readme_title": "Home", "id": "home", "icon": "house", "title": "Home"},
     {"readme_title": "Image -> PNG Converter", "id": "webp", "icon": "images", "title": "Image to PNG Converter"},
     {"readme_title": "Photo Adjust (preset)", "id": "batch", "icon": "sliders2", "title": "Photo Adjust"},
     {"readme_title": "Brush Blur", "id": "blur", "icon": "brush", "title": "Brush Blur"},
@@ -254,7 +255,7 @@ WORKFLOW_GUIDE_META = [
     {"readme_title": "Settings", "id": "settings", "icon": "gear", "title": "Settings"},
 ]
 
-WORKFLOW_GUIDE_GROUP_HEADINGS = {"Image Tools", "Dataset Assembly", "Tag Tools", "Workflow", "Reference"}
+WORKFLOW_GUIDE_GROUP_HEADINGS = {"Workspace", "Image Tools", "Dataset Assembly", "Tag Tools", "Workflow", "Reference"}
 WORKFLOW_GUIDE_USE_LABELS = {"How to use"}
 WORKFLOW_GUIDE_WATCH_LABELS = {"Watch out"}
 
@@ -373,6 +374,7 @@ def _readme_workflow_guide_items() -> List[Dict[str, Any]]:
             "icon": meta["icon"],
             "title": meta["title"],
             "source_title": meta["readme_title"],
+            "raw_source": "\n".join(source.get("raw_lines") or []),
             "summary": summary,
             "steps": steps,
             "details": details,
@@ -3579,7 +3581,7 @@ def index():
         tag_editor_project_base=TAG_EDITOR_PROJECT_BASE,
         workflow_guide_items=knowledge_base.build_articles(
             _readme_workflow_guide_items(), _read_packaged_text_file,
-            resource_path, README_PATH,
+            resource_path,
         ),
     )
 

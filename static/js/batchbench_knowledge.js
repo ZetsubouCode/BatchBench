@@ -31,6 +31,7 @@
     if (!isGuide()) return;
     const url = new URL(location.href);
     url.searchParams.set("tab", "guide");
+    url.searchParams.delete("heading");
     if (article) { url.searchParams.set("article", article); if (tabSection !== "overview") url.searchParams.set("section", tabSection); else url.searchParams.delete("section"); }
     else { url.searchParams.delete("article"); url.searchParams.delete("section"); }
     history.replaceState(history.state, "", url);
@@ -82,7 +83,10 @@
         if (inputOutput) content.append(make("small","kb-result-snippet", inputOutput.getAttribute("aria-label") ? "See visual input/output in the guide." : inputOutput.textContent.replace(/\s+/g," ").trim()));
       }
       btn.append(icon(a.target ? "book" : "journal-text"),content,icon("chevron-right"));
-      resultList.append(btn);
+      if (goal && a.target) {
+        const row = make("div","kb-result-row"), action = make("button","btn btn-outline-light kb-result-open","Open tool");
+        action.type="button"; action.dataset.kbTool=a.target; action.setAttribute("aria-label","Open "+a.title); action.append(icon("box-arrow-up-right")); row.append(btn,action); resultList.append(row);
+      } else resultList.append(btn);
     }
     if (!matches.length) {
       const empty = make("div","kb-empty"); empty.append(icon("search"),make("strong","","No matching articles"),make("p","","Try a tool name, caption, folder or image.")); resultList.append(empty);
@@ -111,7 +115,7 @@
       if (!title) return;
       el.id = "kb-heading-" + current.id + "-" + section + "-" + i;
       const btn = make("button","",title); btn.type = "button";
-      btn.addEventListener("click",()=>{ el.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); $$("button",toc).forEach(b=>b.removeAttribute("aria-current")); btn.setAttribute("aria-current","true"); });
+      btn.addEventListener("click",()=>{ el.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); $("button",toc).forEach(b=>b.removeAttribute("aria-current")); btn.setAttribute("aria-current","true"); const url=new URL(location.href); url.searchParams.set("heading",el.id); history.replaceState(history.state,"",url); });
       if (!toc.childElementCount) btn.setAttribute("aria-current","true");
       toc.append(btn);
     });
@@ -131,7 +135,7 @@
   }
   function openArticle(id, wantedSection = "overview", focus = true) {
     const a = articles.get(id); if (!a) return false;
-    current = a; home.hidden = true; reader.hidden = false;
+    current = a; home.hidden = true; reader.hidden = false; resetTreeFilter();
     for (const value of articles.values()) value.el.hidden = value.id !== id;
     $$(".kb-tree-link").forEach(btn => {
       if (btn.dataset.kbOpen === id) {
@@ -174,6 +178,8 @@
   });
   function resetTreeFilter(){readerSearch.value="";$$(".kb-tree-link").forEach(b=>b.hidden=false);}
   const help = document.getElementById("kb-context-help");
+  // A non-modal tool help panel must not inherit the hidden Guide tab.
+  document.body.append(help);
   const helpClose = document.getElementById("kb-help-close");
   const helpFull = document.getElementById("kb-help-full");
   let helpArticle = null;
@@ -186,7 +192,7 @@
     helpArticle = Array.from(articles.values()).find(a=>a.target===key) || null;
     helpButton.hidden = !helpArticle;
     closeHelp();
-    if (!isGuide()) { const url=new URL(location.href);if(url.searchParams.has("article")||url.searchParams.has("section")){url.searchParams.delete("article");url.searchParams.delete("section");history.replaceState(history.state,"",url);} }
+    if (!isGuide()) { const url=new URL(location.href);if(url.searchParams.has("article")||url.searchParams.has("section")){url.searchParams.delete("article");url.searchParams.delete("section");url.searchParams.delete("heading");history.replaceState(history.state,"",url);} }
   }
   helpButton.addEventListener("click",()=>{
     if(!help.hidden){closeHelp(true);return;} if(!helpArticle)return;
@@ -212,6 +218,10 @@
   });
   updateRecent();updateBookmarks();setNav();
   const initial=new URLSearchParams(location.search);
-  if(initial.get("tab")==="guide"&&initial.get("article"))openArticle(initial.get("article"),initial.get("section")||"overview",false);
+  if(initial.get("tab")==="guide"&&initial.get("article")) {
+    openArticle(initial.get("article"),initial.get("section")||"overview",false);
+    const heading=document.getElementById(initial.get("heading")||"");
+    if(heading && current?.el.contains(heading)) requestAnimationFrame(()=>heading.scrollIntoView({block:"start"}));
+  }
   syncHelp();
 })();

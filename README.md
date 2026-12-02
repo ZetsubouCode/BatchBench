@@ -190,7 +190,18 @@ Jio7 semantic classification is bundled as versioned application data. The recom
 
 ## 5) Tool Guide
 
-This section is also used by the in-app **Workflow Guide**.
+This section is also used by the in-app **Knowledge Base** (formerly Guide). Search by task or tool, open a dedicated article, or use Help while working in a tool. The Knowledge Base also includes selected dataset rules and task-oriented tutorials in [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md). All help content is local; opening an article or tool does not execute an operation.
+
+### Workspace
+
+#### Home
+How to use:
+- Choose or change your project folder to see the active workspace.
+- Use **Resume tagging** to open Tag Editor, or **Inspect dataset** to request a Dataset Health scan.
+- Open a recently used tool or browse the tool rail.
+Watch out:
+- Dataset counts are unknown until an inspection is available; they may become stale after edits.
+- Individual tools can be used without selecting a project.
 
 ### Image Tools
 
@@ -206,18 +217,20 @@ Watch out:
 
 #### Photo Adjust (preset)
 How to use:
-- Choose Source Folder and Output Folder, select a preset, adjust suffix or limit, then click **Process**.
+- Choose a source folder or use the active dataset folder. Select an image from the filmstrip.
+- Select a preset or adjust the light and color controls; compare against the original using side-by-side or split view.
+- Use **Batch proofing** to review multiple examples before export.
+- Open **Export batch**, choose the scope, destination, format and other output settings, then review the export plan before writing.
 Parameters:
-- Source Folder: top-level image folder for `.jpg`, `.jpeg`, `.png`, `.webp`, or `.bmp`.
-- Output Folder: destination for adjusted photos.
-- Preset: JSON preset in the project root, such as `preset_keep_warm_balanced.json` or `preset_greyscale.json`.
-- Suffix: text added to output file names; default is `_adj`.
-- Max files: `0` processes every file.
-- Preset values map to `utils/image_ops.py`: `exposure_ev` uses `-4..4`; `brightness`, `contrast`, `highlights`, `shadows`, `saturation`, `warmth`, `tint`, and `sharpness` use `-1..1`; `vignette` uses values `>= 0`.
+- Source folder: supported image files; Subfolders controls recursive discovery.
+- Presets: reusable light and color adjustments.
+- Export scope: all images, marked images or the current image.
+- Output folder, format, suffix and limit: control the generated files.
+- Copy captions: include matching captions when exporting images.
 Watch out:
-- Output is always JPEG at quality 95 with a `.jpg` extension.
-- This tool is not recursive.
-- Re-saving images can remove EXIF metadata.
+- Preview and proofing do not write output images.
+- Use a separate destination; review the actual output plan and conflicts.
+- Re-encoding may change image metadata. Choose the output format intentionally.
 
 #### Brush Blur
 How to use:

@@ -343,3 +343,17 @@ Image Stitcher joins pixels; Flatten & Renumber reorganizes files; Combine Datas
 ## Photo Adjust Studio
 
 Keep the image visible beside the independently scrolling Light/Color controls on desktop. Source folder defaults to the active workspace dataset on initial entry but does not silently switch a manually selected folder. A dedicated action reloads the active dataset. Use single, side-by-side or draggable split comparison, filmstrip marking, sample proofing, and a separate reviewed export dialog. Neutral defaults to engine v2; legacy presets explicitly display their engine. Preview never writes dataset files; export always writes copies and preserves captions when requested. Full-resolution detail is opt-in; normal interactive preview is reduced resolution.
+
+
+### Knowledge Base
+
+Keep the existing Guide tab identifier and label it Knowledge Base. The landing
+page prioritizes search and user goals; a dedicated reader uses a collapsible
+navigation tree, section controls and a wide readable article. Use diagrams
+only to explain input/output, file structure or tag differences; examples are
+illustrative and never execute a dataset operation. Keep source instructions,
+parameters and safety notes accessible, with primary Open tool actions.
+Contextual Help is non-modal and reuses article content without resetting tool
+state. No new runtime dependency or remote help fetch. On narrow screens the
+navigation collapses and the article remains readable. Use existing tokens,
+visible keyboard focus and reduced-motion-aware hover feedback.

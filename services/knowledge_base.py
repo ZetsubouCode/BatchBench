@@ -8,6 +8,7 @@ from collections import Counter
 
 # purpose, use cases, input, output, related ids, actual navigation key, aliases
 TOOL_INFO = {
+    "home": ("Resume work and inspect the active workspace.", "Start a new project or return to recent dataset preparation tasks.", "Optional project or dataset folder", "Workspace overview and tool shortcuts", ["tags", "health"], "home", "workspace dashboard project recent tools"),
     "webp": ("Convert image formats to PNG.", "Standardize image formats before editing or assembly.", "Supported images", "PNG files", ["batch", "rename"], "webp", "convert webp jpg png format"),
     "batch": ("Adjust lighting and color across a collection.", "Apply consistent exposure, contrast or color to many images.", "Source images", "Adjusted images", ["webp", "blur"], "batch", "photo brightness contrast exposure preset"),
     "blur": ("Blur a selected area of an image.", "Obscure unwanted details without editing the entire image.", "Image and painted mask", "Locally blurred image", ["color-brush", "batch"], "blur_brush", "blur mosaic mask censor"),
@@ -112,7 +113,7 @@ def markdown_blocks(text):
     return blocks
 
 
-def build_articles(items, read_text, resource_path, readme_path):
+def build_articles(items, read_text, resource_path):
     """Build from trusted packaged resources on request; no network or writes."""
     articles = []
     for original in items:
@@ -138,7 +139,7 @@ def build_articles(items, read_text, resource_path, readme_path):
                              purpose=purpose, best="", input="", output="",
                              related=related, target="", aliases="", example=None,
                              source=path, source_title=heading, missing=not bool(section),
-                             blocks=markdown_blocks(section), steps=[], details=[], watch=[]))
+                             blocks=markdown_blocks(section), raw_source=section, steps=[], details=[], watch=[]))
     counts = Counter(item["id"] for item in articles)
     if any(value > 1 for value in counts.values()):
         raise ValueError("Duplicate knowledge base article id")
