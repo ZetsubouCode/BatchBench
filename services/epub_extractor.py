@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import tempfile
+import threading
 import posixpath
 import re
 import shutil
@@ -20,6 +21,7 @@ from utils.tool_result import build_tool_result
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
 SVG_EXT = ".svg"
+_EXTRACT_LOCK = threading.Lock()
 XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
 UNSAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._ -]+")
 XHTML_HREF_RE = re.compile(
@@ -265,9 +267,9 @@ def _plan_book(epub_path: Path, output_root: Path, options: Dict[str, Any]) -> D
         "files": [], "report": None, "source_signature": None,
     }
     try:
-        if out_dir.is_symlink() or (out_dir.exists() and not out_dir.is_dir()):
+        if out_dir.resolve() != out_dir or out_dir.is_symlink() or (out_dir.exists() and not out_dir.is_dir()):
             raise ValueError(f"Unsafe output folder: {out_dir}")
-        plan["source_signature"] = _signature(epub_path)
+        plan["source_signature"] = _signature(epub_path.resolve())
         with zipfile.ZipFile(epub_path) as zf:
             name_set = {
                 _safe_zip_path(info.filename)
@@ -302,11 +304,14 @@ def _plan_book(epub_path: Path, output_root: Path, options: Dict[str, Any]) -> D
         plan["errors"].append("Invalid/corrupt EPUB: not a readable ZIP archive.")
     except Exception as exc:
         plan["errors"].append(str(exc))
+    if plan["errors"]:
+        plan["files"] = []
+        plan["report"] = None
     return plan
 
 
 def _target_entry(target: Path, requested: str, member: str, index: int) -> Dict[str, Any]:
-    if target.is_symlink() or (target.exists() and not target.is_file()):
+    if target.resolve() != target or target.is_symlink() or (target.exists() and not target.is_file()):
         raise ValueError(f"Unsafe output target: {target}")
     return {
         "index": index, "source": member, "output": target.name,
@@ -352,10 +357,10 @@ def _execute_book(plan: Dict[str, Any]) -> None:
     epub_path = Path(plan["epub"])
     out_dir = Path(plan["output_dir"])
     try:
-        if _signature(epub_path) != plan["source_signature"]:
+        if _signature(epub_path.resolve()) != plan["source_signature"]:
             raise ValueError("Source EPUB changed since planning.")
-        if out_dir.is_symlink():
-            raise ValueError("Output folder became a symbolic link.")
+        if out_dir.resolve() != out_dir or out_dir.is_symlink():
+            raise ValueError("Output folder became a symbolic link or changed location.")
         out_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(epub_path) as zf:
             for entry in plan["files"]:
@@ -382,6 +387,16 @@ def _execute_book(plan: Dict[str, Any]) -> None:
 
 
 def handle(form, ctx):
+    if not _EXTRACT_LOCK.acquire(blocking=False):
+        return build_tool_result("epub_extractor", ["Another EPUB operation is running."],
+                                 ok=False, error="Another EPUB operation is running.", errors=1)
+    try:
+        return _handle(form, ctx)
+    finally:
+        _EXTRACT_LOCK.release()
+
+
+def _handle(form, ctx):
     active_tab = "epub_extractor"
     lines: List[str] = []
 
@@ -492,6 +507,7 @@ def handle(form, ctx):
                 "skipped": book["skipped"], "errors": len(book["errors"]),
                 "warnings": len(book["warnings"]), "mode": book["mode"],
                 "examples": [row["output"] for row in book["files"][:3]],
+                "report_name": book["report"]["output"] if book["report"] else "",
                 "report": str(Path(book["output_dir"]) / book["report"]["output"])
                           if book.get("report_written") else "",
             })
