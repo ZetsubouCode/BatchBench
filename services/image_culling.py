@@ -97,8 +97,12 @@ def persist(job):
               decisions={p:dict(stamp=r["stamp"],state=r["state"],crop=r["crop"],reason=r["reason"]) for p,r in records.items()},
               undo=job["undo"][-40:])
     raw=json.dumps(data,ensure_ascii=False,separators=(",",":")).encode()
+    while len(raw)>MAX_SESSION and len(data["undo"])>1:
+        data["undo"].pop(0)
+        raw=json.dumps(data,ensure_ascii=False,separators=(",",":")).encode()
     if len(raw)>MAX_SESSION:
         raise ValueError("Review exceeds safe session size")
+    job["undo"]=data["undo"]
     fs.atomic_bytes(session_path(job["root"]),raw)
 
 
@@ -181,8 +185,14 @@ def start(root,opt,reset=False):
             for entry in data["undo"][-40:]:
                 if isinstance(entry,dict) and isinstance(entry.get("cursor"),str) and isinstance(entry.get("changes"),dict) and all(k in records and isinstance(v,dict) and v.get("state") in STATES and type(v.get("crop"))==bool and v.get("reason","") in REASONS|{""} for k,v in entry["changes"].items()):
                     undo.append(entry)
+        if JOB and JOB["root"]==root and JOB["opt"]["mode"]==opt["mode"] and not reset:
+            for path,r in records.items():
+                old=JOB["records"].get(path)
+                if old and old["stamp"]==r["stamp"] and "changed" not in old["flags"]:
+                    r.update(info=old["info"],flags=old["flags"],analyzed=old["analyzed"])
+        analyzed=sum(r["analyzed"] for r in records.values())
         job=dict(id=uuid4().hex,root=root,opt=opt,records=records,cursor=cursor,undo=undo,
-                 analysis="pending" if opt["mode"]=="assisted" else "off",analyzed=0,revision=0,updates=[],warnings=notes[:100],cancel=threading.Event(),mutating=False)
+                 analysis="pending" if opt["mode"]=="assisted" else "off",analyzed=analyzed,revision=0,updates=[],warnings=notes[:100],cancel=threading.Event(),mutating=False)
         persist(job)
         if JOB:
             JOB["cancel"].set()
@@ -195,7 +205,7 @@ def start(root,opt,reset=False):
 
 def current(job_id=None,since=None):
     with LOCK:
-        if not JOB:
+        if not JOB and job_id is None:
             return dict(ok=True,empty=True)
         job=get(job_id)
         if since is None:
@@ -220,6 +230,8 @@ def launch_analysis(job):
         with LOCK:
             job["analysis"]="running"
         for path in list(job["records"]):
+            if job["records"][path]["analyzed"]:
+                continue
             while not job["cancel"].is_set() and (FOREGROUND.is_set() or other_busy() or job["mutating"]):
                 time.sleep(.08)
             if job["cancel"].is_set():

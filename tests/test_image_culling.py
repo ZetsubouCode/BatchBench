@@ -239,3 +239,34 @@ def test_batch_undo_and_target_informational(dataset):
     assert out["counts"]["keep"]==2
     out=ic.undo(d["id"])
     assert out["counts"]["unreviewed"]==3
+
+
+def test_refresh_reuses_assisted_quality_results(dataset):
+    image(dataset,"a.png")
+    d=start(dataset,mode="assisted")
+    for _ in range(500):
+        if ic.current(d["id"])["analysis"]=="complete":
+            break
+        time.sleep(.01)
+    assert ic.current(d["id"])["analyzed"]==1
+    d=start(dataset,mode="assisted")
+    assert d["analyzed"]==1 and d["records"][0]["analyzed"]
+
+
+def test_partial_pair_failure_rolls_back(dataset,monkeypatch):
+    image(dataset,"a.png")
+    image(dataset,"b.png")
+    (dataset/"a.txt").write_text("tag",encoding="utf-8")
+    d=start(dataset)
+    ic.decide(d["id"],["a.png"],{"state":"reject"})
+    p=ic.plan(d["id"])
+    original=quarantine._move_no_replace
+    def fail_caption(src,dst,digest):
+        if src.name=="a.txt":
+            raise OSError("locked caption fixture")
+        return original(src,dst,digest)
+    monkeypatch.setattr(quarantine,"_move_no_replace",fail_caption)
+    out=ic.apply(d["id"],p["token"])
+    assert out["results"][0]["state"]=="failed"
+    assert (dataset/"a.png").exists()
+    assert (dataset/"a.txt").read_text(encoding="utf-8")=="tag"
