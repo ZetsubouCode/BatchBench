@@ -175,16 +175,39 @@
       if (!wrap) return;
       const targets = read(recentKey, []);
       wrap.replaceChildren();
-      (Array.isArray(targets) ? targets : []).forEach(target => {
+      const descriptions = {
+        '#tab-tags':'Edit and manage captions', '#tab-health':'Inspect dataset issues',
+        '#tab-webp':'Convert images to PNG', '#tab-batch':'Adjust images in batches',
+        '#tab-blur-brush':'Blur selected image regions', '#tab-color-brush':'Paint and recolor images',
+        '#tab-palette-helper':'Build character color palettes', '#tab-epub-extractor':'Extract ebook images',
+        '#tab-webtoon':'Extract individual panels', '#tab-merge':'Combine grouped images',
+        '#tab-rename':'Flatten and rename files', '#tab-combine':'Combine dataset folders',
+        '#tab-normalize':'Normalize caption tags', '#tab-offline-tagger':'Generate tag suggestions',
+        '#tab-clip-tokens':'Inspect caption token counts', '#tab-pipeline':'Run dataset workflows',
+        '#tab-tag-wiki':'Explore and reference tags', '#tab-settings':'Application preferences'
+      };
+      (Array.isArray(targets) ? targets : []).filter(target => !['#tab-home','#tab-guide'].includes(target)).slice(0,4).forEach(target => {
         const source = tabs.find(tab => tab.dataset.bsTarget === target);
         if (!source) return;
         const button = document.createElement('button');
-        button.type = 'button'; button.className = 'btn btn-sm btn-outline-secondary';
+        button.type = 'button'; button.className = 'bb-home-tool';
         button.dataset.bbTarget = target;
-        button.textContent = label(source);
-        wrap.appendChild(button);
+        button.dataset.category = source.closest('[data-bb-nav-group]')?.dataset.bbNavGroup || '';
+        const iconWrap = document.createElement('span'); iconWrap.className = 'bb-home-tool-icon';
+        const icon = source.querySelector('i')?.cloneNode(true) || document.createElement('i');
+        if (!icon.className) icon.className = 'bi bi-grid';
+        icon.setAttribute('aria-hidden','true'); iconWrap.appendChild(icon);
+        const copy = document.createElement('span'); copy.className = 'bb-home-tool-copy';
+        const name = document.createElement('span'); name.className = 'bb-home-tool-name'; name.textContent = label(source);
+        const desc = document.createElement('span'); desc.className = 'bb-home-muted'; desc.textContent = descriptions[target] || 'Open tool';
+        copy.append(name,desc);
+        const arrow = document.createElement('i'); arrow.className = 'bi bi-chevron-right bb-home-tool-chevron'; arrow.setAttribute('aria-hidden','true');
+        button.append(iconWrap,copy,arrow); wrap.appendChild(button);
       });
-      if (!wrap.childElementCount) wrap.textContent = 'No recent tools yet.';
+      if (!wrap.childElementCount) {
+        const empty = document.createElement('p'); empty.className = 'bb-home-muted mb-0';
+        empty.textContent = 'No recent tools yet. Choose a tool from the sidebar.'; wrap.appendChild(empty);
+      }
     };
     renderRecent();
     rail.addEventListener('shown.bs.tab', event => {

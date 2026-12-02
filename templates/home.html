@@ -1,12 +1,78 @@
 <section class="bb-home" aria-labelledby="home-title">
-  <h1 class="h4 mb-1" id="home-title">BatchBench workspace</h1>
-  <p class="small text-muted mb-3">Continue a dataset, inspect issues, or open a recent tool.</p>
-  <div class="d-flex flex-wrap gap-2 mb-3">
-    <button type="button" class="btn btn-primary" data-bb-target="#tab-tags"><i class="bi bi-tags me-1" aria-hidden="true"></i>Resume tagging</button>
-    <button type="button" class="btn btn-outline-light" data-bb-target="#tab-health">Inspect dataset</button>
+  <div class="bb-home-heading">
+    <h1 class="h5 mb-0" id="home-title">Workspace</h1>
+    <button type="button" class="bb-home-link" data-context-change="project" title="Choose or change the project in Tag Editor"><i class="bi bi-folder2-open" aria-hidden="true"></i> Change project</button>
   </div>
-  <div class="border-top pt-2">
-    <h2 class="h6">Recent tools</h2>
-    <div id="bb-recent-tools" class="d-flex flex-wrap gap-2 small text-muted">No recent tools yet.</div>
-  </div>
+
+  <section class="bb-home-hero" id="bb-home-active" aria-labelledby="bb-home-project-name" hidden>
+    <div class="bb-home-hero-content">
+      <div class="bb-home-project-identity">
+        <span class="bb-home-project-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></span>
+        <div class="bb-home-project-copy">
+          <span class="bb-home-muted">Active project</span>
+          <h2 id="bb-home-project-name">Project</h2>
+          <span id="bb-home-project-status" class="bb-home-muted">Status not checked</span>
+        </div>
+      </div>
+      <div class="bb-home-actions">
+        <button type="button" class="btn btn-primary" data-bb-target="#tab-tags"><i class="bi bi-tags" aria-hidden="true"></i> Resume tagging</button>
+        <button type="button" class="btn bb-home-secondary" id="bb-home-open-folder"><i class="bi bi-folder2-open" aria-hidden="true"></i> Open folder</button>
+      </div>
+      <p class="bb-home-feedback small mb-0" id="bb-home-folder-status" role="status"></p>
+    </div>
+    <svg class="bb-home-art" viewBox="0 0 210 140" fill="none" aria-hidden="true" focusable="false">
+      <rect x="69" y="13" width="96" height="79" rx="9" transform="rotate(12 117 52)" stroke="currentColor" opacity=".25"/>
+      <rect x="34" y="31" width="103" height="79" rx="9" transform="rotate(-8 85 70)" fill="#172940" stroke="currentColor" opacity=".75"/>
+      <g transform="rotate(-8 85 70)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="58" cy="53" r="7"/><path d="M39 91l27-25 18 15 23-27 25 29"/></g>
+      <rect x="117" y="81" width="70" height="43" rx="7" fill="#203650" stroke="currentColor"/>
+      <path d="M130 94h43m-43 10h31m-31 9h21" stroke="currentColor" stroke-linecap="round" stroke-width="2"/>
+    </svg>
+  </section>
+
+  <section class="bb-home-hero bb-home-empty" id="bb-home-empty" aria-labelledby="bb-home-empty-title">
+    <span class="bb-home-project-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></span>
+    <div>
+      <h2 id="bb-home-empty-title">Open your workspace</h2>
+      <p class="bb-home-muted mb-3">Choose a project to start preparing your dataset. Individual tools are also available without a project.</p>
+      <button type="button" class="btn btn-primary" data-context-change="project"><i class="bi bi-folder2-open" aria-hidden="true"></i> Choose project folder</button>
+    </div>
+  </section>
+
+  <section class="bb-home-section" aria-labelledby="bb-home-overview-title">
+    <div class="bb-home-heading">
+      <h2 id="bb-home-overview-title">Dataset overview</h2>
+      <span id="bb-home-health-state" class="bb-home-health-state" role="status">No dataset selected</span>
+    </div>
+    <div class="bb-home-metrics">
+      {% for key, label, icon in [('images','Images','images'),('captions','Captioned images','file-earmark-text'),('missing','Missing captions','file-earmark-minus'),('issues','Other issue groups','exclamation-circle')] %}
+      <div class="bb-home-metric" data-home-metric="{{ key }}">
+        <i class="bi bi-{{ icon }} bb-home-metric-icon" aria-hidden="true"></i>
+        <strong id="bb-home-{{ key }}">—</strong>
+        <span class="bb-home-muted">{{ label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="bb-home-coverage" id="bb-home-coverage" hidden>
+      <div class="bb-home-heading"><strong>Caption coverage</strong><strong id="bb-home-coverage-value">—</strong></div>
+      <div class="bb-home-progress" role="progressbar" aria-label="Caption coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bb-home-progress"><span id="bb-home-progress-fill"></span></div>
+      <div class="bb-home-muted" id="bb-home-coverage-detail"></div>
+    </div>
+    <div class="bb-home-health">
+      <span class="bb-home-tool-icon"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
+      <div class="bb-home-health-copy">
+        <h3>Dataset Health</h3>
+        <p id="bb-home-health-detail" class="bb-home-muted mb-0">Select a dataset folder to inspect its images and captions.</p>
+        <p id="bb-home-health-time" class="bb-home-muted mb-0" hidden></p>
+      </div>
+      <button type="button" class="btn bb-home-secondary" id="bb-home-inspect"><i class="bi bi-search" aria-hidden="true"></i> Inspect dataset</button>
+    </div>
+  </section>
+
+  <section class="bb-home-section" aria-labelledby="bb-home-recent-title">
+    <div class="bb-home-heading">
+      <h2 id="bb-home-recent-title">Recent tools</h2>
+      <button type="button" class="bb-home-link" id="bb-home-browse-tools"><i class="bi bi-grid" aria-hidden="true"></i> Browse all tools</button>
+    </div>
+    <div id="bb-recent-tools" class="bb-home-recent"><p class="bb-home-muted mb-0">No recent tools yet. Choose a tool from the sidebar.</p></div>
+  </section>
 </section>

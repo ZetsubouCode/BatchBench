@@ -28,6 +28,7 @@
     status.dataset.state = snapshot?.state || 'unknown';
     status.textContent = project ? (snapshot?.label || 'Status not checked') : '';
     status.title = snapshot?.hint || '';
+    document.dispatchEvent(new CustomEvent('bb:project-snapshot', {detail:{project, snapshot}}));
   }
 
   function setProjectSnapshot(snapshot) {
@@ -41,9 +42,12 @@
       const node = document.getElementById(`bb-context-${role}`);
       if (!node) continue;
       const value = read(key(role));
-      node.textContent = value || `No ${role} selected`;
+      const parts = value.replace(/[\\/]+$/, '').split(/[\\/]/).filter(Boolean);
+      node.textContent = value ? (parts.length > 3 ? '… / ' + parts.slice(-3).join(' / ') : value) : `No ${role} selected`;
       node.title = value;
       node.dataset.path = value;
+      node.setAttribute('aria-label', value || `No ${role} selected`);
+      document.querySelectorAll(`[data-context-copy="${role}"]`).forEach(button => { button.disabled = !value; });
     }
   }
 
@@ -84,6 +88,7 @@
           write(key('dataset'), '');
           write('bb-dataset-derived-from', '');
           renderContext();
+          document.dispatchEvent(new CustomEvent('bb:path-context', {detail:{role:'dataset', value:''}}));
           document.querySelectorAll('input[data-path-role="dataset"]').forEach(input => {
             if (input.value.trim() === oldValue) {
               input.value = '';
@@ -125,10 +130,31 @@
     bindInputs();
     renderContext();
     if (read(key('project')) && (!read(key('dataset')) || read('bb-dataset-derived-from'))) deriveProjectDataset(read(key('project')));
-    document.querySelectorAll('[data-context-copy]').forEach(button => button.addEventListener('click', () => {
-      const path = read(key(button.dataset.contextCopy));
-      if (path) navigator.clipboard?.writeText(path);
-    }));
+    document.querySelectorAll('[data-context-copy]').forEach(button => {
+      let reset;
+      button.addEventListener('click', async () => {
+        const path = read(key(button.dataset.contextCopy));
+        if (!path) return;
+        const feedback = document.getElementById('bb-context-copy-feedback');
+        const icon = button.querySelector('i');
+        clearTimeout(reset);
+        try {
+          if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+          await navigator.clipboard.writeText(path);
+          if (icon) icon.className = 'bi bi-check2';
+          button.title = 'Copied';
+          if (feedback) feedback.textContent = 'Path copied.';
+        } catch (_) {
+          if (icon) icon.className = 'bi bi-exclamation-circle';
+          button.title = 'Copy failed; full path is available in the path tooltip';
+          if (feedback) feedback.textContent = 'Could not copy path.';
+        }
+        reset = setTimeout(() => {
+          if (icon) icon.className = 'bi bi-copy';
+          button.title = `Copy ${button.dataset.contextCopy} path`;
+        }, 1600);
+      });
+    });
     document.querySelectorAll('[data-context-change]').forEach(button => button.addEventListener('click', () => {
       const role = button.dataset.contextChange;
       if (role === 'project') {
@@ -148,6 +174,7 @@
       }
     }));
   }
-  window.bbPathContext = {recent, readRole: role => read(key(role)), remember, roleName, bindInputs, setProjectSnapshot};
+  window.bbPathContext = {recent, readRole: role => read(key(role)), remember, roleName, bindInputs, setProjectSnapshot,
+    getProjectSnapshot: () => projectSnapshot?.root === read(key('project')) ? projectSnapshot : null};
   document.addEventListener('DOMContentLoaded', init);
 })();

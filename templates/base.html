@@ -166,6 +166,7 @@
     }
   </style>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/batchbench_navigation.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/batchbench_home.css') }}">
 </head>
 <body>
   <nav class="navbar navbar-dark mb-3 bb-top-nav">
@@ -181,8 +182,15 @@
   </aside>
 
   <div class="bb-context-bar bb-shell" aria-label="Current workspace paths">
-    <div class="bb-context-item"><span>Project</span><strong tabindex="0" id="bb-context-project">No project selected</strong><button type="button" class="btn btn-sm btn-outline-light" data-context-copy="project" title="Copy project path" aria-label="Copy project path"><i class="bi bi-copy" aria-hidden="true"></i></button><button type="button" class="btn btn-sm btn-outline-secondary" data-context-change="project" aria-label="Change project">Change</button></div>
-    <div class="bb-context-item"><span>Dataset</span><strong tabindex="0" id="bb-context-dataset">No dataset selected</strong><button type="button" class="btn btn-sm btn-outline-light" data-context-copy="dataset" title="Copy dataset path" aria-label="Copy dataset path"><i class="bi bi-copy" aria-hidden="true"></i></button><button type="button" class="btn btn-sm btn-outline-secondary" data-context-change="dataset" aria-label="Change dataset">Change</button></div>
+    {% for role, label, icon in [('project','Project','folder2-open'),('dataset','Dataset','database')] %}
+    <div class="bb-context-item">
+      <i class="bi bi-{{ icon }} bb-context-icon" aria-hidden="true"></i>
+      <div class="bb-context-copy"><span>{{ label }}</span><strong tabindex="0" id="bb-context-{{ role }}">No {{ role }} selected</strong></div>
+      <button type="button" class="btn btn-sm bb-context-action" data-context-copy="{{ role }}" title="Copy {{ role }} path" aria-label="Copy {{ role }} path" disabled><i class="bi bi-copy" aria-hidden="true"></i></button>
+      <button type="button" class="btn btn-sm bb-context-action" data-context-change="{{ role }}" title="Change {{ role }}" aria-label="Change {{ role }}"><i class="bi bi-folder-symlink" aria-hidden="true"></i></button>
+    </div>
+    {% endfor %}
+    <span id="bb-context-copy-feedback" class="visually-hidden" role="status"></span>
     <span class="small text-warning" id="bb-context-note" role="status"></span>
     <span class="small text-warning" id="bb-folder-picker-status" role="status" hidden></span>
   </div>
@@ -236,6 +244,7 @@
   <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
   <script src="{{ url_for('static', filename='js/batchbench_context.js') }}"></script>
   <script src="{{ url_for('static', filename='js/batchbench_navigation.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/batchbench_home.js') }}"></script>
   <script src="{{ url_for('static', filename='js/batchbench_tool_loader.js') }}"></script>
   <script src="{{ url_for('static', filename='js/batchbench_accessibility.js') }}"></script>
   <script>

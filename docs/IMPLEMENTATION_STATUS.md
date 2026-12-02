@@ -1,5 +1,9 @@
 # BatchBench Implementation Status
 
+## 2026-12-02 Home Project Command Center
+- Redesigned Home around active project, dataset overview, and compact recent-tool tiles; reused path context, existing tool routing, and Dataset Health audit. Unknown counts remain unknown; reports are held in the page session and potentially stale after editing tools. No automatic audit or new dependencies.
+- Added a focused browser regression scenario with mocked audit responses. Local browser verification remains pending.
+
 Last reviewed against the local working tree on 2026-10-03. Existing unrelated working-tree edits were preserved.
 
 ## 2026-12-02 Compact Workspace Navigation

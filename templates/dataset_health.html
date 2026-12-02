@@ -25,19 +25,40 @@
 (() => {
   const q = id => document.getElementById(id);
   let lastReport = null;
+  let reportPath = '';
+  function clearReport() {
+    lastReport = null;
+    reportPath = '';
+    q('health-summary').replaceChildren();
+    q('health-issues').replaceChildren();
+  }
   let selectedIssue = '';
   let openRelative = '';
   let openFingerprint = null;
   async function inspect() {
+    if (q('health-scan').disabled) return;
+    clearReport();
     const path = q('health-dataset').value.trim();
+    const recursive = q('health-recursive').checked;
+    const publish = (state, extra = {}) => document.dispatchEvent(new CustomEvent('bb:health-snapshot', {detail:{state, path, recursive, ...extra}}));
+    publish('loading');
     q('health-status').textContent = 'Inspecting dataset…';
     q('health-scan').disabled = true;
     try {
-      const response = await fetch('/api/dataset-health/scan', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({dataset_path:path, recursive:q('health-recursive').checked})});
+      const response = await fetch('/api/dataset-health/scan', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({dataset_path:path, recursive})});
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || 'Dataset scan failed.');
+      if (q('health-dataset').value.trim() !== path || q('health-recursive').checked !== recursive) {
+        q('health-status').textContent = 'Dataset selection changed. Inspect again.';
+        publish('stale');
+        return;
+      }
       lastReport = data.report;
+      reportPath = path;
       const summary = data.report.summary || {};
+      publish('ready', {summary, errorGroups:data.report.errors.length, warningGroups:data.report.warnings.length,
+        otherGroups:[...data.report.errors,...data.report.warnings].filter(issue => issue.code !== 'missing_captions').length,
+        inspectedAt:Date.now()});
       q('health-status').textContent = `Inspected ${data.dataset_path}. ${data.report.errors.length} error groups, ${data.report.warnings.length} warning groups.`;
       q('health-summary').replaceChildren();
       for (const [name, count] of Object.entries(summary)) {
@@ -49,7 +70,8 @@
       renderIssues();
     } catch (error) {
       q('health-status').textContent = error.message;
-      q('health-issues').replaceChildren();
+      clearReport();
+      publish('error');
     } finally { q('health-scan').disabled = false; }
   }
   function renderIssues() {
@@ -111,9 +133,19 @@
       if (!response.ok || !data.ok) throw new Error(data.error || 'Could not save caption.');
       q('health-caption-dialog').close();
       q('health-status').textContent = `Saved ${data.relative_path}. Inspect dataset again to update findings.`;
+      document.dispatchEvent(new CustomEvent('bb:health-snapshot', {detail:{state:'stale',path:q('health-dataset').value.trim()}}));
     } catch (error) { q('health-caption-status').textContent = error.message; }
     finally { button.disabled = false; }
   });
+  function invalidateReport() {
+    if (!reportPath) return;
+    document.dispatchEvent(new CustomEvent('bb:health-snapshot', {detail:{state:'stale',path:reportPath}}));
+    clearReport();
+    q('health-status').textContent = 'Dataset selection changed. Inspect again.';
+  }
+  q('health-dataset')?.addEventListener('input', invalidateReport);
+  q('health-dataset')?.addEventListener('change', invalidateReport);
+  q('health-recursive')?.addEventListener('change', invalidateReport);
   q('health-scan')?.addEventListener('click', inspect);
   const deepLink = new URLSearchParams(location.search);
   if (deepLink.get('tab') === 'health' && deepLink.get('dataset')) {
