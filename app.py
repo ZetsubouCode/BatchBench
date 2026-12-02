@@ -2349,6 +2349,10 @@ def api_tags_image():
     return send_file(target, conditional=True)
 
 
+from services.photo_studio import register_photo_studio
+register_photo_studio(app, _is_allowed_path, WORK_DIR, PRESET_FILES)
+
+
 @app.get("/api/batch-adjust/list-images")
 def api_batch_adjust_list_images():
     folder = (request.args.get("folder") or "").strip()

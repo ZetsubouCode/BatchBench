@@ -99,7 +99,7 @@ def _apply_vignette(arr: np.ndarray, vig: float) -> np.ndarray:
     return arr * mask
 
 
-def apply_preset(img: Image.Image, cfg: dict) -> Image.Image:
+def _apply_legacy_preset(img: Image.Image, cfg: dict) -> Image.Image:
     ev = _clamp(cfg.get("exposure_ev", 0), -4.0, 4.0)
     brightness = _clamp(cfg.get("brightness", 0))
     contrast = _clamp(cfg.get("contrast", 0))
@@ -126,3 +126,72 @@ def apply_preset(img: Image.Image, cfg: dict) -> Image.Image:
     if sharpness != 0:
         out = ImageEnhance.Sharpness(out).enhance(max(0.0, 1.0 + sharpness * 1.5))
     return out
+
+# Version 1 is deliberately unchanged for existing JSON presets and Pipeline.
+# New studio presets explicitly opt into version 2.
+ADJUSTMENT_KEYS = ("exposure_ev", "brightness", "contrast", "highlights",
+                   "shadows", "saturation", "warmth", "tint", "sharpness", "vignette")
+
+
+def normalize_adjustments(cfg, default_version=1):
+    import math
+    if not isinstance(cfg, dict):
+        raise ValueError("Adjustments must be an object.")
+    version = cfg.get("engine_version", default_version)
+    if version not in (1, 2):
+        raise ValueError("Unsupported adjustment engine.")
+    out = {"engine_version": int(version)}
+    for key in ADJUSTMENT_KEYS:
+        value = float(cfg.get(key, 0))
+        if not math.isfinite(value):
+            raise ValueError(f"Invalid {key} value.")
+        lo, hi = (-4, 4) if key == "exposure_ev" else ((0, 1) if key == "vignette" else (-1, 1))
+        out[key] = max(lo, min(hi, value))
+    return out
+
+
+def _apply_v2(img, cfg):
+    from PIL import ImageFilter
+    c = normalize_adjustments(cfg, 2)
+    rgb = img.convert("RGB")
+    if not any(c[k] for k in ADJUSTMENT_KEYS):
+        return rgb
+    a = np.asarray(rgb, dtype=np.float32) / 255.0
+    # Exposure is physical EV in linear light, then return to perceptual RGB.
+    if c["exposure_ev"]:
+        a = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
+        a *= 2.0 ** c["exposure_ev"]
+        a = np.where(a <= .0031308, 12.92 * a, 1.055 * a ** (1 / 2.4) - .055)
+    weights = np.array([.2126, .7152, .0722], dtype=np.float32)
+    lum = a @ weights
+    t = np.clip(lum, 0, 1)
+    # Smooth tonal masks and a shared luminance delta preserve channel differences.
+    mid = 4 * t * (1 - t)
+    target = lum + c["brightness"] * .28 * mid
+    target += c["shadows"] * .38 * (1 - t) ** 2 * (1 - .5 * t)
+    target += c["highlights"] * .38 * t ** 2
+    target += c["contrast"] * .65 * (t - .5) * (4 * t * (1 - t))
+    a = a + (target - lum)[..., None]
+    if c["warmth"] or c["tint"]:
+        w, m = c["warmth"], c["tint"]
+        gains = np.array([1 + .32*w + .13*m, 1 - .24*m, 1 - .32*w + .13*m], dtype=np.float32)
+        gains /= gains @ weights
+        a *= gains
+    if c["saturation"]:
+        lum = a @ weights
+        a = lum[..., None] + (a - lum[..., None]) * (1 + c["saturation"])
+    a = _apply_vignette(a, c["vignette"])
+    out = Image.fromarray((_clip01(a) * 255 + .5).astype("uint8"), "RGB")
+    sharp = c["sharpness"]
+    if sharp > 0:
+        # Modest radius and threshold to limit line-art halos.
+        out = out.filter(ImageFilter.UnsharpMask(radius=1.1, percent=round(110*sharp), threshold=3))
+    elif sharp < 0:
+        out = ImageEnhance.Sharpness(out).enhance(1 + sharp)
+    return out
+
+
+def apply_preset(img: Image.Image, cfg: dict) -> Image.Image:
+    if cfg.get("engine_version", 1) == 2:
+        return _apply_v2(img, cfg)
+    return _apply_legacy_preset(img, cfg)
