@@ -124,10 +124,25 @@ def save(id,cid,panels,selected,approve=False):
         if c["state"] in {"pending","stale","failed"}: raise ValueError("Analyze current sources first")
         value=validate_panels(c,panels)
         if approve and not any(p["include"] for p in value): raise ValueError("Include at least one panel before approval")
+        before=c.copy(); cursor=SESSION["cursor"]
         c.update(panels=value,selected=selected if any(p["id"]==selected for p in value) else None,state="approved" if approve else "draft")
         SESSION["cursor"]=cid
-        persist()
+        try: persist()
+        except Exception:
+            c.update(before); SESSION["cursor"]=cursor
+            raise
         return snapshot()
+
+def select_panel(id,cid,selected):
+    with LOCK:
+        idle(); c=chapter(id,cid)
+        if selected is not None and not any(p["id"]==selected for p in c["panels"]):
+            raise ValueError("Unknown panel")
+        c["selected"]=selected
+        SESSION["cursor"]=cid
+        persist()
+        return True
+
 
 def navigate(id,cid):
     with LOCK:
@@ -233,6 +248,8 @@ def plan(id,ids,allowed):
         rows=[]
         for cid in ids:
             c=chapter(id,cid)
+            if any(part.casefold() in {"database","_temp","_quarantine","_recovery"} for part in Path(c["output"]).parts):
+                raise ValueError("Choose an output outside protected reference or recovery folders")
             if c["state"] not in {"approved","exported"}: raise ValueError("Only approved chapters can export")
             current_inventory(c,allowed)
             obj=virtual(c,allowed)
@@ -240,7 +257,7 @@ def plan(id,ids,allowed):
             if not included: raise ValueError("No included panels")
             if any((p["box"][2]-p["box"][0])*(p["box"][3]-p["box"][1])>fs.MAX_PIXELS for p in included): raise ValueError("Split oversized panel before export")
             if wt._options(c["settings"]).save_strip and obj.width*obj.height>fs.MAX_PIXELS: raise ValueError("Merged strip exceeds 16 MP; disable strip output")
-            rows.append(dict(id=cid,name=c["name"],included=len(included),excluded=len(c["panels"])-len(included),output=c["output"]))
+            rows.append(dict(id=cid,name=c["name"],included=len(included),excluded=len(c["panels"])-len(included),output=c["output"],strip=wt._options(c["settings"]).save_strip))
         digest=hashlib.sha256(json.dumps([(cid,s["chapters"][cid]["panels"],s["chapters"][cid]["files"],s["chapters"][cid]["settings"]) for cid in ids],sort_keys=True).encode()).hexdigest()
         return dict(chapters=rows,token=digest)
 

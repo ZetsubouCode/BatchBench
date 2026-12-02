@@ -3872,6 +3872,7 @@ def api_webtoon_refine(action):
         elif action=="saved": value=r.saved(p.get("form",{}),allowed)
         elif action=="status": value=r.status(id)
         elif action=="navigate": value=r.navigate(id,cid)
+        elif action=="select": value=r.select_panel(id,cid,p.get("selected"))
         elif action=="analyze": value=r.analyze(id,cid,allowed,p.get("replace") is True,p.get("overrides"))
         elif action=="save": value=r.save(id,cid,p.get("panels"),p.get("selected"),p.get("approve") is True)
         elif action=="suggest": value=r.suggest(id,cid,p.get("box"),allowed)
