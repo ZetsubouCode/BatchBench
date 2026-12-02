@@ -63,7 +63,7 @@ STEP_LABELS = {
     "batch_adjust": "Photo adjust (preset)",
     "combine_datasets": "Combine dataset",
     "flatten_renumber": "Flatten & renumber",
-    "merge_groups": "Stitch groups",
+    "merge_groups": "Image Stitcher",
     "webtoon_split": "Webtoon panel splitter",
 }
 

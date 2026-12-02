@@ -38,7 +38,7 @@
         const categoryMatch = query && heading.textContent.trim().toLowerCase().includes(query);
         let count = 0;
         items.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
-          const match = !query || categoryMatch || label(tab).toLowerCase().includes(query);
+          const match = !query || categoryMatch || [label(tab),tab.textContent,tab.dataset.searchAlias||''].some(value=>value.toLowerCase().includes(query));
           tab.hidden = !match;
           if (match) count++;
         });

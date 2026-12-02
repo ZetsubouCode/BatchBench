@@ -335,3 +335,7 @@ optional. Retain existing endpoint contracts, local assets and theme tokens.
 ### Tag Glossary Wiki workspace
 
 Use a desktop master-detail workspace with independent collection/reader scrolling, searchable expandable categories and contextual management. Overview prioritizes definition and extracted guidance, then a bounded image gallery; separate Related tags and Full wiki tabs retain source details. Show warnings only when supported by the extracted data, distinguish aliases and co-occurrence from synonyms, and allow linked references without implicitly saving them. Favorites, recent references and expansion preferences are browser-local; caption-space copy and existing shared glossary persistence remain authoritative. On narrow screens switch between collection and article with a visible back control. Network refresh is explicit and scoped to the selected reference.
+
+### Assembly workspaces
+
+Image Stitcher joins pixels; Flatten & Renumber reorganizes files; Combine Datasets merges valid image-caption pairs. Use compact transformation examples, distinct sidebar sublabels, shared preview/action hierarchy, and collapsed technical controls. The first two tools require a current read-only plan before browser execution. Move and overwrite are explicit confirmed actions. Keep registry and pipeline identifiers unchanged.

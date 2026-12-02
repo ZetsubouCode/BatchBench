@@ -31,18 +31,9 @@ def scale_to_width(img: Image.Image, width: int) -> Image.Image:
     ratio = width / img.width
     return img.resize((width, int(img.height * ratio)), Image.Resampling.LANCZOS)
 
-def merge_many(images: List[Path], orientation: str, align: str, gap: int, bg: str, resize: str) -> Image.Image:
-    if not images:
-        raise ValueError("No input images provided.")
-
+def plan_geometry(src_sizes, orientation, gap, resize):
     if resize == "auto":
         resize = "match-height" if orientation == "h" else "match-width"
-
-    # Pass 1: collect source sizes only (low memory)
-    src_sizes: List[Tuple[int, int]] = []
-    for p in images:
-        with Image.open(p) as im:
-            src_sizes.append((im.width, im.height))
 
     planned_sizes: List[Tuple[int, int]] = []
     if orientation == "h":
@@ -70,6 +61,23 @@ def merge_many(images: List[Path], orientation: str, align: str, gap: int, bg: s
         canvas_w = max(w for w, _ in planned_sizes)
         canvas_h = sum(h for _, h in planned_sizes) + gap * (len(planned_sizes) - 1)
 
+    return planned_sizes, canvas_w, canvas_h
+
+
+def source_sizes(images):
+    # Pass 1: collect source sizes only (low memory)
+    src_sizes: List[Tuple[int, int]] = []
+    for p in images:
+        with Image.open(p) as im:
+            src_sizes.append((im.width, im.height))
+
+    return src_sizes
+
+def merge_many(images: List[Path], orientation: str, align: str, gap: int, bg: str, resize: str) -> Image.Image:
+    if not images:
+        raise ValueError("No input images provided.")
+
+    planned_sizes, canvas_w, canvas_h = plan_geometry(source_sizes(images), orientation, gap, resize)
     canvas = Image.new("RGB", (canvas_w, canvas_h), bg)
 
     # Pass 2: open-paste-close one-by-one

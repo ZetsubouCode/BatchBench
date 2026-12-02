@@ -43,15 +43,17 @@
   @media(prefers-reduced-motion:reduce) { .combine-workspace * { transition:none!important; } }
 </style>
 
+{% from "_assembly_diagram.html" import diagram %}
 <section class="combine-workspace" aria-labelledby="combine-title">
   <header class="d-flex align-items-center gap-3 mb-3">
     <span class="combine-title-icon"><i class="bi bi-collection" aria-hidden="true"></i></span>
     <div class="flex-grow-1">
-      <h2 class="h4 mb-1" id="combine-title">Combine Dataset</h2>
-      <div class="small text-muted">Merge datasets while preserving image + caption pairs.</div>
+      <h2 class="h4 mb-1" id="combine-title">Combine Datasets</h2>
+      <div class="small text-muted">Merge valid image + caption pairs from multiple dataset folders.</div>
     </div>
     <button type="button" class="combine-icon-btn" data-bs-toggle="tooltip" data-bs-title="The largest paired dataset becomes the base. Ties follow source order. Only top-level image + caption pairs are combined." aria-label="How combining works"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
   </header>
+  {{ diagram("combine") }}
   <form method="post" data-tool-label="Combine dataset" data-no-busy="true" data-no-persist>
     <input type="hidden" name="tool" value="combine">
     <input type="hidden" name="move_plan_token" id="combine-move-token">

@@ -26,7 +26,7 @@
     {% set groups = [
       ('Workspace', [('home', 'Home', 'house', 'tab-home'), ('tags', 'Tag Editor', 'tags', 'tab-tags'), ('health', 'Dataset Health', 'heart-pulse', 'tab-health')]),
       ('Image preparation', [('webp', 'Image → PNG', 'images', 'tab-webp'), ('batch', 'Photo Adjust', 'sliders2', 'tab-batch'), ('blur_brush', 'Brush Blur', 'brush', 'tab-blur-brush'), ('color_brush', 'Color Brush', 'palette2', 'tab-color-brush'), ('palette_helper', 'Manga Palette Studio', 'palette', 'tab-palette-helper')]),
-      ('Assembly', [('epub_extractor', 'EPUB Extractor', 'book', 'tab-epub-extractor'), ('webtoon', 'Webtoon Splitter', 'scissors', 'tab-webtoon'), ('merge', 'Stitch Groups', 'columns-gap', 'tab-merge'), ('rename', 'Flatten & Renumber', 'sort-numeric-down', 'tab-rename'), ('combine', 'Combine Dataset', 'collection', 'tab-combine')]),
+      ('Assembly', [('epub_extractor', 'EPUB Extractor', 'book', 'tab-epub-extractor'), ('webtoon', 'Webtoon Splitter', 'scissors', 'tab-webtoon'), ('merge', 'Image Stitcher', 'columns-gap', 'tab-merge'), ('rename', 'Flatten & Renumber', 'sort-numeric-down', 'tab-rename'), ('combine', 'Combine Datasets', 'collection', 'tab-combine')]),
       ('Tag tools', [('normalize', 'Normalization', 'funnel', 'tab-normalize'), ('offline_tagger', 'Auto Tag Assist', 'cpu', 'tab-offline-tagger'), ('clip_tokens', 'CLIP Token Check', 'body-text', 'tab-clip-tokens')]),
       ('Workflow', [('pipeline', 'Dataset Workflow', 'diagram-3', 'tab-pipeline')]),
       ('Reference', [('tag_wiki', 'Tag Glossary Wiki', 'journal-richtext', 'tab-tag-wiki'), ('guide', 'Guide', 'signpost-split', 'tab-guide')]),
@@ -40,7 +40,7 @@
         </button>
         <div id="bb-nav-{{ group_id }}" class="bb-nav-items" role="group" aria-label="{{ heading }}">
           {% for key, label, icon, target in items %}
-            <button id="bb-tool-{{ key }}" class="bb-menu-link {{ 'bb-nav-primary' if key in ['tags', 'health'] }} {{ 'active' if tab == key }}" data-bs-toggle="tab" data-bs-target="#{{ target }}" type="button" role="tab" aria-controls="{{ target }}" aria-selected="{{ 'true' if tab == key else 'false' }}" aria-label="{{ label }}" title="{{ label }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i><span class="bb-menu-label">{{ label }}</span></button>
+            <button id="bb-tool-{{ key }}" class="bb-menu-link {{ 'bb-nav-primary' if key in ['tags', 'health'] }} {{ 'active' if tab == key }}" data-bs-toggle="tab" data-bs-target="#{{ target }}" type="button" role="tab" aria-controls="{{ target }}" aria-selected="{{ 'true' if tab == key else 'false' }}" aria-label="{{ label }}" title="{{ label }}" data-search-alias="{{ {'merge':'Stitch Groups','rename':'Group Renamer','combine':'Combine Dataset'}.get(key, '') }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i><span class="bb-menu-label">{{ label }}{% if key in ["merge","rename","combine"] %}<small class="bb-menu-sublabel">{{ {"merge":"Join image fragments","rename":"Organize & rename files","combine":"Merge image-caption pairs"}[key] }}</small>{% endif %}</span></button>
           {% endfor %}
         </div>
       </div>
@@ -103,6 +103,8 @@
     </div>
 
     <div class="tab-pane fade {{ 'show active' if tab=='combine' }}" id="tab-combine">
+      <link rel="stylesheet" href="{{ url_for('static', filename='css/batchbench_assembly.css') }}">
+      <script defer src="{{ url_for('static', filename='js/batchbench_assembly.js') }}"></script>
       {% include "combine_datasets.html" %}
       {% if log and tab=='combine' %}
         {% include "_operation_result.html" %}

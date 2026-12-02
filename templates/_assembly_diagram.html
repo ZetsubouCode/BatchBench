@@ -1,0 +1,17 @@
+{% macro diagram(kind) %}
+<div class="assembly-diagram" aria-label="Illustrative transformation">
+  {% if kind == "merge" %}
+  <div><span class="assembly-fragments"><i class="bi bi-image"></i><i class="bi bi-image"></i><i class="bi-image bi"></i></span><code>001_1.png · 001_2.png · 001_3.png</code></div>
+  <i class="bi bi-arrow-right text-muted" aria-hidden="true"></i>
+  <div><span class="assembly-joined"><i class="bi bi-image"></i><i class="bi bi-image"></i><i class="bi bi-image"></i></span><code>001.png</code></div>
+  {% elif kind == "rename" %}
+  <div><span class="assembly-fragments"><i class="bi bi-folder"></i><i class="bi bi-folder"></i></span><code>scene A/ · scene B/</code></div>
+  <i class="bi bi-arrow-right text-muted" aria-hidden="true"></i>
+  <div><span class="assembly-fragments"><i class="bi bi-folder-check"></i><i class="bi bi-images"></i></span><code>001_1.png · 001_2.png · 002_1.png</code></div>
+  {% else %}
+  <div><span class="assembly-fragments"><i class="bi bi-folder"></i><i class="bi bi-folder"></i></span><code>Dataset A + Dataset B</code></div>
+  <i class="bi bi-arrow-right text-muted" aria-hidden="true"></i>
+  <div><span class="assembly-fragments"><i class="bi bi-folder-check"></i><i class="bi bi-file-earmark-text"></i></span><code>001.png + 001.txt · 001_B.png + 001_B.txt</code></div>
+  {% endif %}
+</div>
+{% endmacro %}

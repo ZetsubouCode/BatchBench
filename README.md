@@ -8,7 +8,7 @@ Current feature set:
 
 - **Workflow Guide** generated from this README.
 - **Image Tools**: Image to PNG Converter, Photo Adjust, Brush Blur, Color Brush, Manga Palette Studio.
-- **Dataset Assembly**: EPUB Image Extractor, Webtoon Panel Splitter, Stitch Groups, Flatten and Renumber, Combine Dataset.
+- **Dataset Assembly**: EPUB Image Extractor, Webtoon Panel Splitter, Image Stitcher, Flatten and Renumber, Combine Datasets.
 - **Tag Tools**: Dataset Tag Editor, Dataset Normalization, multi-model Auto Tag Assist, CLIP Token Check.
 - **Dataset Workflow** with reorderable step cards and pause/resume controls.
 - **Tag Glossary Wiki** with reusable glossary categories and Danbooru reference lookup.
@@ -311,34 +311,33 @@ Watch out:
 
 #### Stitch Groups
 How to use:
-- Fill Source folder, choose merge options, then click **Merge**.
+- Open **Image Stitcher** (formerly Stitch Groups) to join numbered fragments into one PNG per group.
+- Choose source and destination, vertical or horizontal layout, and resize rule.
+- Click **Preview groups** to inspect detected groups, dimensions, skipped files and a selected thumbnail. Review again after changing settings.
+- Click **Stitch groups** to write the reviewed output, then open the output folder.
 Parameters:
-- Source folder: contains files named like `<prefix>_<number>.<ext>`.
-- Filename glob filters candidate files.
-- Extensions to include controls accepted image extensions.
-- Stack direction: Vertical or Horizontal.
-- Resize rule: `auto` matches the stacking direction; `none` pads only; explicit rules force width or height matching.
-- Gap and Background control spacing and canvas color.
-- Skip single, Reverse order, Overwrite, and Dry run control output behavior.
+- Advanced settings include filename pattern, extensions, gap, background, skip single groups and overwrite.
+- Reverse order changes the stacking sequence. Overwrite is off by default and requires confirmation in the browser.
 Watch out:
-- Only files matching `<prefix>_<number>` are grouped.
-- Output is PNG and goes to `<source>/combined` when Output is empty.
+- Only top-level files matching `<prefix>_<number>` are grouped. Standalone files and captions are not stitched.
+- The default output is `<source>/combined`. Output is PNG; auto align can resize parts.
+- Duplicate part numbers and unsafe destinations are skipped. Output canvases above 150 megapixels are blocked.
 
 #### Flatten & Renumber
 How to use:
-- Fill Root Folder, tune numbering and ordering, then click **Run Renamer**.
+- Choose a source containing standalone images or immediate child folders and an output (default `_renamed`).
+- Choose Copy (default) or Move and whether to keep matching captions.
+- Review the live naming example and optionally adjust numbering and sorting.
+- Click **Preview renaming** to see actual output names, conflicts, missing captions and skipped ambiguous pairs.
+- Execute the reviewed operation; open the output or, for compatible multi-part groups, open Image Stitcher without starting it.
 Parameters:
-- Root Folder: contains images and first-level subfolders.
-- Output Folder: default is `<root>/_renamed`.
-- Image extensions: comma-separated extensions such as `.png,.jpg`.
-- Start at, Prefix pad, Suffix pad, and Separator control generated names such as `001.png` and `002_1.png`.
-- Ordering controls top-level, folder, and in-folder sort order by natural name, creation time, or modified time.
-- Rename matching `.txt`: copies or renames paired captions.
-- Move instead of copy: moves files out of the source.
-- Dry run previews the plan without writing files.
+- Start numbering at, group number digits, part number digits, separator, three sort orders and image extensions.
+- Standalone images receive a single number; each immediate subfolder receives a shared group number and numbered parts.
 Watch out:
-- Only top-level files and first-level subfolders are processed.
-- Name collisions are resolved with `-1`, `-2`, and so on.
+- Does not stitch or re-encode images. Does not recurse below immediate subfolders. The destination and default generated folder are excluded from discovery.
+- Existing output stems are reserved; collisions receive a suffix. Ambiguous caption matches are skipped; missing captions do not block images.
+- Move removes originals after the new pair is copied successfully. Review and confirmation are required in the browser.
+- Stitcher ignores standalone filenames, so inspect the selected groups before proceeding.
 
 #### Combine Dataset
 How to use:

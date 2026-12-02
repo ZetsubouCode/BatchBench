@@ -330,3 +330,8 @@ Task-002 validation: 80 focused Python tests and 10 subtests passed. The Chromiu
 
 - Added compact ordered folder management, editable paths, duplicate cues, explicit Copy/Move selection, collapsed advanced settings, and operation summary.
 - Copy and Move share a read-only planner with actual base/suffix assignments, skipped missing/ambiguous pairs, collision counts, and sample output names. Move retains one-time fingerprinted review and explicit confirmation. Structured results report changed/skipped/error counts and provide output-folder access.
+
+## 2026-12-02 Assembly workspace redesign
+
+- Image Stitcher and Flatten & Renumber use configuration/preview workspaces, read-only plans, paged mappings, structured results and output actions. Combine Datasets keeps its existing workflow with clarified identity.
+- Rename preview reserves actual output names and excludes generated destinations; stitching uses bounded thumbnails and stages PNGs before replacement. Browser runtime and full regression execution still need verification.

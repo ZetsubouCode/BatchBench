@@ -23,7 +23,7 @@ from services.registry import TOOL_REGISTRY
 from services import normalizer
 from services import offline_tagger
 from services import dataset_health
-from services import combine_datasets
+from services import combine_datasets, group_renamer, merge_groups_tool
 from services import clip_token_check
 from services import pair_moves
 from services import tag_editor
@@ -240,9 +240,9 @@ WORKFLOW_GUIDE_META = [
     {"readme_title": "Manga Palette Studio", "id": "palette_helper", "icon": "palette", "title": "Manga Palette Studio"},
     {"readme_title": "EPUB Image Extractor", "id": "epub-extractor", "icon": "book", "title": "EPUB Image Extractor"},
     {"readme_title": "Webtoon Panel Splitter", "id": "webtoon", "icon": "scissors", "title": "Webtoon Panel Splitter"},
-    {"readme_title": "Stitch Groups", "id": "merge", "icon": "columns-gap", "title": "Stitch Groups"},
+    {"readme_title": "Stitch Groups", "id": "merge", "icon": "columns-gap", "title": "Image Stitcher"},
     {"readme_title": "Flatten & Renumber", "id": "rename", "icon": "sort-numeric-down", "title": "Flatten & Renumber"},
-    {"readme_title": "Combine Dataset", "id": "combine", "icon": "collection", "title": "Combine Dataset"},
+    {"readme_title": "Combine Dataset", "id": "combine", "icon": "collection", "title": "Combine Datasets"},
     {"readme_title": "Dataset Tag Editor", "id": "tags", "icon": "tags", "title": "Dataset Tag Editor"},
     {"readme_title": "Dataset Normalization", "id": "normalize", "icon": "funnel", "title": "Dataset Normalization"},
     {"readme_title": "Auto Tag Assist", "id": "offline", "icon": "cpu", "title": "Auto Tag Assist"},
@@ -3183,6 +3183,20 @@ def api_tags_move_files_preview():
         return _json_error(str(exc), 400)
 
 
+@app.post("/api/assembly/<tool>/preview")
+def api_assembly_preview(tool):
+    service = {"rename": group_renamer, "merge": merge_groups_tool}.get(tool)
+    if service is None:
+        return _json_error("Unknown assembly tool.", 404)
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return _json_error("Invalid preview request.", 400)
+    try:
+        return jsonify(service.preview(payload, _is_allowed_path))
+    except (ValueError, OSError, RuntimeError, TypeError) as exc:
+        return _json_error(str(exc), 400)
+
+
 @app.post("/api/combine/preview")
 def api_combine_preview():
     return _combine_preview_response(False)
@@ -3517,6 +3531,8 @@ def index():
             }
             if tool == "webtoon":
                 ctx["webtoon_allowed_path"] = _is_allowed_path
+            if tool in ("rename", "merge_groups"):
+                ctx["assembly_allowed_path"] = _is_allowed_path
             try:
                 raw_result = handler(request.form, ctx)
                 active_tab, log, meta = unpack_tool_result(raw_result)

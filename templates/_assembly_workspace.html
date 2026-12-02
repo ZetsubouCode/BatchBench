@@ -1,0 +1,100 @@
+{% from "_assembly_diagram.html" import diagram %}
+{% set renaming = assembly_kind == 'rename' %}
+{% set title = 'Flatten & Renumber' if renaming else 'Image Stitcher' %}
+{% macro help(message) -%}
+<i class="bi bi-info-circle text-muted ms-1" tabindex="0" role="img" aria-label="{{ message }}" data-bs-toggle="tooltip" data-bs-title="{{ message }}"></i>
+{%- endmacro %}
+{% macro folder(id,label,role,placeholder,tip) -%}
+<label class="form-label" for="{{ id }}">{{ label }} {{ help(tip) }}</label>
+<div class="input-group">
+  <input class="form-control" id="{{ id }}" name="{{ id }}" data-path-role="{{ role }}" placeholder="{{ placeholder }}" {% if role == 'source' %}required{% endif %}>
+  <button type="button" class="btn btn-outline-secondary btn-browse" data-target="{{ id }}" aria-label="Browse {{ label|lower }}" title="Browse {{ label|lower }}"><i class="bi bi-folder2-open" aria-hidden="true"></i></button>
+</div>
+{%- endmacro %}
+<section class="assembly-workspace">
+  <header class="d-flex align-items-center gap-3 mb-3">
+    <span class="assembly-icon"><i class="bi bi-{{ 'sort-numeric-down' if renaming else 'columns-gap' }}" aria-hidden="true"></i></span>
+    <div class="flex-grow-1"><h2 class="h4 mb-1">{{ title }}</h2><div class="small text-muted">{{ 'Organize images from subfolders into one numbered folder.' if renaming else 'Join numbered image fragments into complete images.' }}</div></div>
+    {{ help("Reads standalone images first, then immediate subfolders. Images are not re-encoded." if renaming else "Groups top-level files named prefix_number. One PNG per group; captions are not stitched.") }}
+  </header>
+  {{ diagram(assembly_kind) }}
+  <form method="post" data-assembly="{{ assembly_kind }}" data-tool-label="{{ title }}" data-no-busy data-no-persist>
+    <input type="hidden" name="tool" value="{{ 'rename' if renaming else 'merge_groups' }}"><input type="hidden" name="assembly_ui" value="1"><input type="hidden" name="assembly_token">
+    <div class="assembly-grid">
+      <div class="assembly-panel assembly-config">
+        <section><h3 class="h6">Folders</h3>
+          {{ folder("rn_root" if renaming else "merge_folder","Source folder","source","Paste source folder","Reads the root and immediate child folders only." if renaming else "Only top-level files using prefix_number are grouped.") }}
+          <div class="mt-3">{{ folder("rn_out" if renaming else "merge_out_dir","Output folder","output","Automatic: source / _renamed" if renaming else "Automatic: source / combined","Leave empty to use the automatic destination.") }}</div>
+          <div class="small text-muted mt-1 text-break" data-derived></div>
+        </section>
+        {% if renaming %}
+        <section><h3 class="h6">File handling</h3>
+          <div class="assembly-options">
+            <label class="assembly-choice"><input type="radio" name="rn_mode_ui" value="copy" checked><span><strong><i class="bi bi-files me-1"></i>Copy</strong><small>Keep original files</small></span></label>
+            <label class="assembly-choice"><input type="radio" name="rn_mode_ui" value="move"><span><strong><i class="bi bi-folder-symlink me-1"></i>Move</strong><small>Relocate original files</small></span></label>
+          </div><input type="hidden" name="rn_move_instead" value="0">
+          <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="rn_include_txt" id="rn_include_txt" checked><label class="form-check-label" for="rn_include_txt">Keep matching captions (.txt)</label>{{ help("Existing matching captions follow the new name. Missing captions are not created.") }}</div>
+          <div class="small text-warning mt-2" data-risk hidden>Move removes originals after successful copies. Review the destination.</div>
+        </section>
+        <section><h3 class="h6">Numbering format</h3>
+          <div class="assembly-number"><div class="font-monospace fs-4"><span data-prefix></span><span data-separator class="text-muted"></span><span data-part></span><span class="small text-muted">.png</span></div><div class="small"><span class="assembly-prefix">Group number</span> <span class="assembly-part ms-3">Part number</span></div><div class="small text-muted mt-2" data-example></div></div>
+          <label class="form-label mt-3" for="rn_start">Start numbering at</label><input class="form-control assembly-number-input" type="number" id="rn_start" name="rn_start" value="1" min="1" max="1000000000000000">
+          <details class="assembly-advanced mt-3"><summary><i class="bi bi-sliders me-2"></i>Advanced numbering & sorting <span data-custom></span><i class="bi bi-chevron-down ms-auto"></i></summary>
+            <div class="assembly-settings mt-3">
+              <div><label class="form-label" for="rn_pad">Group number digits {{ help("3 makes 1 become 001.") }}</label><input type="number" class="form-control" id="rn_pad" name="rn_pad" min="1" max="20" value="3"></div>
+              <div><label class="form-label" for="rn_suffix_pad">Part number digits {{ help("0 means no padding; 2 gives 01.") }}</label><input type="number" class="form-control" id="rn_suffix_pad" name="rn_suffix_pad" min="0" max="20" value="0"></div>
+              <div><label class="form-label" for="rn_sep">Separator {{ help("Use _ for compatibility with Image Stitcher.") }}</label><input class="form-control" id="rn_sep" name="rn_sep" value="_" maxlength="3"></div>
+              {% for name,label in [('rn_top_order','Sort standalone images'),('rn_folder_order','Sort folders'),('rn_inside_order','Sort images within folders')] %}
+              <div><label class="form-label" for="{{ name }}">{{ label }}</label><select class="form-select" name="{{ name }}" id="{{ name }}"><option value="name">Filename (natural order)</option><option value="ctime">Date created</option><option value="mtime">Date modified</option></select></div>
+              {% endfor %}
+              <div class="assembly-wide"><label class="form-label" for="rn_exts">Image extensions</label><input class="form-control" id="rn_exts" name="rn_exts" value=".png,.jpg,.jpeg,.webp"></div>
+            </div><button type="button" class="btn btn-sm btn-outline-secondary mt-3" data-reset><i class="bi bi-arrow-counterclockwise me-1"></i>Reset advanced defaults</button>
+          </details>
+        </section>
+        {% else %}
+        <section><h3 class="h6">Stitch layout</h3>
+          <div class="assembly-options">
+            <label class="assembly-choice"><input type="radio" name="merge_orientation" value="v" checked><span><span class="assembly-direction vertical" aria-hidden="true"><b></b><b></b><b></b></span><strong>Vertical</strong><small>Top to bottom</small></span></label>
+            <label class="assembly-choice"><input type="radio" name="merge_orientation" value="h"><span><span class="assembly-direction horizontal" aria-hidden="true"><b></b><b></b><b></b></span><strong>Horizontal</strong><small>Left to right</small></span></label>
+          </div>
+          <label class="form-label mt-3" for="merge_resize">Resize rule {{ help("Auto aligns widths for vertical stacks and heights for horizontal stacks. No resize pads instead.") }}</label>
+          <select class="form-select" id="merge_resize" name="merge_resize"><option value="auto">Auto align (recommended)</option><option value="none">Keep original dimensions (pad only)</option><option value="match-height">Match height (horizontal)</option><option value="match-width">Match width (vertical)</option></select>
+          <div class="form-check mt-3"><input type="checkbox" class="form-check-input" id="merge_reverse" name="merge_reverse"><label class="form-check-label" for="merge_reverse">Reverse image order</label></div>
+          <details class="assembly-advanced mt-3"><summary><i class="bi bi-sliders me-2"></i>Advanced settings <span data-custom></span><i class="bi bi-chevron-down ms-auto"></i></summary>
+            <div class="assembly-settings mt-3">
+              <div><label class="form-label" for="merge_gap">Gap (px)</label><input type="number" class="form-control" id="merge_gap" name="merge_gap" min="0" max="100000" value="0"></div>
+              <div><label class="form-label" for="merge_bg">Background color</label><div class="input-group"><input type="color" class="form-control form-control-color" data-color value="#ffffff" aria-label="Canvas color"><input class="form-control" name="merge_bg" id="merge_bg" value="#FFFFFF"></div></div>
+              <div class="assembly-wide"><label class="form-label" for="merge_glob">Filename pattern {{ help("Glob filter; *_*.* matches names containing an underscore. A numeric final part is still required.") }}</label><input class="form-control" id="merge_glob" name="merge_glob" value="*_*.*"></div>
+              <div class="assembly-wide"><label class="form-label" for="merge_exts">Image extensions</label><input class="form-control" id="merge_exts" name="merge_exts" value=".png,.jpg,.jpeg,.webp"></div>
+              <div class="assembly-wide form-check"><input class="form-check-input" type="checkbox" id="merge_skip_single" name="merge_skip_single"><label class="form-check-label" for="merge_skip_single">Skip single-image groups</label></div>
+              <div class="assembly-wide form-check"><input class="form-check-input" type="checkbox" id="merge_overwrite" name="merge_overwrite"><label class="form-check-label" for="merge_overwrite">Overwrite existing outputs</label></div>
+              <div class="assembly-wide small text-warning" data-risk hidden>Existing matching PNG outputs will be replaced after successful rendering.</div>
+            </div><button type="button" class="btn btn-sm btn-outline-secondary mt-3" data-reset><i class="bi bi-arrow-counterclockwise me-1"></i>Reset advanced defaults</button>
+          </details>
+        </section>
+        {% endif %}
+      </div>
+      <aside class="assembly-panel assembly-preview" aria-label="{{ 'Rename' if renaming else 'Stitch' }} preview">
+        <div class="d-flex align-items-center justify-content-between mb-3"><h3 class="h6 mb-0">{{ 'Rename' if renaming else 'Stitch' }} preview</h3><i class="bi bi-eye text-muted" aria-hidden="true"></i></div>
+        <div data-empty class="assembly-empty"><i class="bi bi-{{ 'list-ol' if renaming else 'images' }}" aria-hidden="true"></i><strong>{{ 'No rename plan yet' if renaming else 'No groups detected yet' }}</strong><span class="small text-muted">Choose a source folder and preview before writing.</span></div>
+        <div data-plan hidden>
+          {% if not renaming %}<div class="assembly-image"><img data-image alt="Selected stitched group preview" hidden><span data-image-empty class="small text-muted">No thumbnail available</span></div><div class="small text-muted text-center mt-2" data-dimensions></div>{% endif %}
+          <div class="assembly-metrics my-3" data-metrics></div>
+          <div class="small text-muted mb-2 text-break" data-destination></div><div class="small text-warning mb-2" data-warnings role="status"></div>
+          <div class="assembly-table"><table class="table table-sm align-middle mb-0"><thead><tr><th scope="col">{{ 'Original' if renaming else 'Group' }}</th><th scope="col">{{ 'New filename' if renaming else 'Parts / output' }}</th></tr></thead><tbody data-rows></tbody></table></div>
+          <div class="d-flex justify-content-between align-items-center mt-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-prev aria-label="Previous preview page"><i class="bi bi-chevron-left"></i></button><span class="small text-muted" data-page></span><button type="button" class="btn btn-sm btn-outline-secondary" data-next aria-label="Next preview page"><i class="bi bi-chevron-right"></i></button></div>
+        </div>
+      </aside>
+    </div>
+    <div class="assembly-actions">
+      <div class="flex-grow-1"><div data-safety class="small">Original files remain untouched.</div><div data-status class="small text-muted" role="status" aria-live="polite">Choose a source folder.</div></div>
+      <button type="button" class="btn btn-primary" data-preview disabled>{{ 'Preview renaming' if renaming else 'Preview groups' }}</button>
+      <button type="submit" class="btn btn-outline-secondary" data-execute disabled>{{ 'Copy & rename' if renaming else 'Stitch groups' }}</button>
+    </div>
+    <section data-result class="assembly-panel mt-3" hidden aria-live="polite">
+      <h3 class="h6" data-result-title></h3><div data-result-counts class="assembly-metrics mb-2"></div><div data-result-message class="small text-break mb-2"></div>
+      <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" type="button" data-open hidden><i class="bi bi-folder2-open me-1"></i>Open output folder</button>{% if renaming %}<button type="button" class="btn btn-outline-secondary" data-handoff hidden><i class="bi bi-columns-gap me-1"></i>Open in Image Stitcher</button>{% endif %}</div>
+      <details class="mt-2"><summary>Technical details</summary><pre data-log class="small mt-2 mb-0"></pre></details>
+    </section>
+  </form>
+</section>

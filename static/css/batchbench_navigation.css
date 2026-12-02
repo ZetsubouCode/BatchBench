@@ -95,3 +95,5 @@ body.bb-rail-collapsed { --bb-rail-width: var(--bb-rail-compact); }
 }
 body.bb-fullscreen-active .bb-tool-rail, body.bb-fullscreen-active .bb-rail-backdrop { display: none; }
 body.bb-fullscreen-active .bb-main-content, body.bb-fullscreen-active .bb-context-bar { margin-inline: auto; width: calc(100% - 1rem); }
+
+.bb-menu-sublabel{display:block;font-size:.66rem;font-weight:400;line-height:1.2;color:var(--bb-muted);white-space:normal;margin-top:.15rem;}
