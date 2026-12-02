@@ -291,3 +291,7 @@ Use a compact two-column source/destination layout that stacks on narrow screens
 ## Image → PNG workspace
 
 Use a compact flat heading, two equal folder panels with editable full paths and visible folder names, and a read-only conversion settings strip (PNG, top-level images, no overwrite). Do not present unsupported format or recursion controls. Preserve a manually chosen output when source changes; Use default restores source/output. Reset clears selections, not files. Retain the shared folder picker, persisted paths, busy feedback, and operation result. Stack folder panels on narrow screens.
+
+## Brush editing workspace
+
+Brush Blur and Color Brush share a compact source and image-navigation strip, a canvas-first workspace with an adjacent tool rail, a property inspector, and collapsed technical logs. Keep preview/view controls separate from file writes. Brush Blur retains its existing mask resolution and preview pipeline; Color Brush retains its original-resolution paint layer, zoom/pan, and eyedropper. Preserve existing output defaults (Blur: overwrite with backup; Color: copy), warn before overwriting without backup, and protect unsaved edits when reloading or changing images. Reset brush settings must not clear the mask/paint layer or change output mode. On narrow containers stack the inspector without distorting the image. Share styling via `templates/brush_editor_styles.html` while retaining the separate editing engines.
