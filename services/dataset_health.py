@@ -74,6 +74,16 @@ def _writable(root, target):
     engine.safe_path(root, target.relative_to(root).as_posix())
 
 
+def _guarded_write(root, target, original, new):
+    def guard():
+        _writable(root,target)
+        current = _read(target) if target.exists() else None
+        if current != original:
+            raise ValueError("Caption changed before atomic replacement.")
+    guard()
+    engine.atomic_bytes(target, new, create_parent=False, guard=guard)
+
+
 def inspect_caption(root, relative):
     root = Path(root).resolve()
     target = _caption_path(root, relative)
@@ -101,7 +111,7 @@ def save_caption(root, relative, content, expected_hash):
         new = str(content).replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
         if len(new) > engine.MAX_CAPTION:
             raise ValueError("Caption exceeds safe write limit.")
-        engine.atomic_bytes(target, new)
+        _guarded_write(root, target, raw, new)
         return inspect_caption(root, relative)
 
 
@@ -110,8 +120,6 @@ def save_and_revalidate(root, relative, content, expected_hash, job_id):
         job = _ready_job(job_id)
         if job["root"] != Path(root).resolve() or fresh(job_id)["stale"]:
             raise ValueError("Dataset changed; inspect again before saving.")
-        if not job["report"]["complete"]:
-            raise ValueError("Inspection incomplete; use Quick Scan or resolve failed checks.")
         if not any(r["path"] == relative and r["kind"] in {"image","caption"} for r in job["report"]["records"]):
             raise ValueError("Caption is outside the inspected file scope.")
         result = save_caption(job["root"], relative, content, expected_hash)
@@ -323,8 +331,6 @@ def preview(job_id, code, paths, all_affected=False):
         if fresh(job_id)["stale"]:
             raise ValueError("Dataset changed; inspect again.")
         report = job["report"]
-        if not report["complete"]:
-            raise ValueError("Inspection incomplete; resolve skipped checks or use Quick Scan.")
         eligible = {r["path"]: r for r in report["records"] if r["kind"] == "caption" and r.get("editable") and any(i["code"] == code for i in r["issues"])}
         wanted = set(eligible) if all_affected else set(paths)
         if not wanted or not wanted <= set(eligible):
@@ -386,7 +392,7 @@ def apply(plan_id):
                 _writable(root,target)
                 if _read(target) != c["before"]:
                     raise ValueError("Caption changed after confirmation.")
-                engine.atomic_bytes(target,c["after"])
+                _guarded_write(root,target,c["before"],c["after"])
                 results.append(dict(path=c["path"], status="changed"))
             except (OSError, ValueError) as exc:
                 results.append(dict(path=c["path"], status="failed", error=str(exc)))
@@ -408,17 +414,18 @@ def recover(job_id):
             try:
                 target = engine.safe_path(job["root"],c["path"])
                 _writable(job["root"],target)
-                if _hash(_read(target)) != c["after_hash"]:
+                current = _read(target)
+                if _hash(current) != c["after_hash"]:
                     results.append(dict(path=c["path"], status="skipped", error="Caption no longer matches Quick Fix output"))
                     continue
-                engine.atomic_bytes(target,base64.b64decode(c["before"], validate=True))
+                _guarded_write(job["root"],target,current,base64.b64decode(c["before"], validate=True))
                 results.append(dict(path=c["path"], status="restored"))
             except (OSError, ValueError) as exc:
                 results.append(dict(path=c["path"], status="failed", error=str(exc)))
         return dict(ok=True, results=results, job_id=start(job["root"], {**job["options"], "force": False}, job["report"]["_cache_entries"]))
 
 
-def export_report(job_id, fmt):
+def export_report(job_id, fmt, client_stale=False):
     with LOCK:
         if not JOB or JOB["id"] != job_id or not JOB.get("report"):
             raise ValueError("No inspection report.")
@@ -427,6 +434,9 @@ def export_report(job_id, fmt):
         report = {k:v for k,v in JOB["report"].items() if k not in {"snapshot","extra_snapshot","problem_snapshot","records","_cache_entries"}}
         report["dataset_root"] = str(JOB["root"])
         report["job_state"] = JOB["state"]
+        if client_stale:
+            report["stale"] = True
+            report["complete"] = False
         report["status"] = "Inspection incomplete" if not report["complete"] or report["stale"] else "Needs attention" if report["errors"] else "Review recommended" if report["warnings"] else "Checks passed"
         if fmt == "json":
             return json.dumps(report, indent=2, ensure_ascii=False)

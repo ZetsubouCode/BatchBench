@@ -3202,7 +3202,7 @@ def api_health_job_action(job_id, action):
                                                     request.args.get("severity",""), max(1, int(request.args.get("page",1))),
                                                     request.args.get("issues") == "1", request.args.get("sort","path")))
             if action in {"json", "txt"}:
-                content = dataset_health.export_report(job_id, action).encode("utf-8")
+                content = dataset_health.export_report(job_id, action, request.args.get("stale") == "1").encode("utf-8")
                 return send_file(BytesIO(content), as_attachment=True, download_name="dataset_health_report."+action,
                                  mimetype="application/json" if action == "json" else "text/plain")
         else:
@@ -3266,8 +3266,8 @@ def api_dataset_health_scan():
     if not root.is_dir():
         return jsonify({"ok": False, "error": f"Dataset folder not found: {root}"}), 400
     report = _scan_dataset_quality(
-        root, list(normalizer.DEFAULT_IMAGE_EXTS), bool(payload.get("recursive", True)),
-        True, bool(payload.get("include_token_check", True)), max(1, parse_int(payload.get("token_warning_limit"), default=77) or 77),
+        root, list(normalizer.DEFAULT_IMAGE_EXTS), parse_bool(payload.get("recursive"), True),
+        True, parse_bool(payload.get("include_token_check"), True), max(1, parse_int(payload.get("token_warning_limit"), default=77) or 77),
     )
     return jsonify({"ok": True, "dataset_path": str(root), "report": report})
 

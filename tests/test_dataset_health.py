@@ -182,3 +182,46 @@ def test_workflow_compatibility_staging_blocks_export(dataset):
     report=_scan_dataset_quality(dataset,[".png"],True,True,True,77)
     assert "temp_files" in codes(report,"errors")
     assert "malformed_tags" not in codes(report,"warnings")
+
+
+def test_manual_caption_save_revalidates_without_persistent_cache(dataset):
+    image(dataset)
+    job=health.start(dataset,opts())
+    wait(job)
+    opened=health.inspect_caption(dataset,"a.png")
+    result=health.save_and_revalidate(dataset,"a.png","blue eyes",opened["fingerprint"],job)
+    report=wait(result["job_id"])
+    assert report["cache_hits"]>=1
+    assert report["summary"]["valid_pairs"]==1
+    assert report["summary"]["missing_txt"]==0
+
+
+def test_recovery_skips_newer_edits(dataset):
+    image(dataset)
+    caption=dataset/"a.txt"
+    caption.write_text("blue eyes, blue eyes",encoding="utf-8")
+    job=health.start(dataset,opts())
+    wait(job)
+    plan=health.preview(job,"duplicate_tags",["a.txt"])
+    result=health.apply(plan["plan_id"])
+    wait(result["job_id"])
+    caption.write_text("newer caption",encoding="utf-8")
+    result=health.recover(result["job_id"])
+    wait(result["job_id"])
+    assert result["results"][0]["status"]=="skipped"
+    assert caption.read_text(encoding="utf-8")=="newer caption"
+
+
+def test_symlink_outside_is_not_scanned(dataset,tmp_path):
+    outside=tmp_path/"outside"
+    outside.mkdir()
+    image(outside)
+    try:
+        (dataset/"link").symlink_to(outside,target_is_directory=True)
+    except OSError:
+        pytest.skip("Symlink permission unavailable")
+    report=engine.scan(dataset,opts())
+    assert report["summary"]["total_images"]==0
+    assert "unsafe_path" in codes(report,"warnings")
+    with pytest.raises(ValueError):
+        engine.safe_path(dataset,"link/a.png")

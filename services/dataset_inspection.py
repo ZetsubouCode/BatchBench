@@ -66,6 +66,8 @@ FIXES = {"duplicate_tags", "noncanonical_tags", "malformed_tags", "empty_entries
 
 def options(raw=None, legacy=False):
     raw = raw or {}
+    if not isinstance(raw, dict):
+        raise ValueError("Inspection options must be an object.")
     def choice(k, allowed, default):
         v = raw.get(k, default)
         if v not in allowed:
@@ -118,14 +120,17 @@ def file_stamp(path):
     return [s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_ino]
 
 
-def atomic_bytes(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
+def atomic_bytes(path, data, *, create_parent=True, guard=None):
+    if create_parent:
+        path.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(prefix=".bb-health-", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
+        if guard is not None:
+            guard()
         os.replace(name, path)
     finally:
         if os.path.exists(name):
