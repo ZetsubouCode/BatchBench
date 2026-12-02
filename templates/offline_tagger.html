@@ -57,7 +57,7 @@
           <div class="form-text">Appearance, attire, meta, meme, style, and count are excluded by the recommended preset. Unclassified tags retain existing Auto Tag Assist behavior.</div>
         </div>
 </section></div>
-<section class="ct-section"><h3>Existing captions</h3><input type="hidden" name="replace_existing_captions" value="0"><label class="ct-choice mb-2"><input type="radio" class="form-check-input" name="replace_existing_captions" value="0"><span>Keep existing tags<small>Merge new suggestions into current captions.</small></span></label><label class="ct-choice"><input type="radio" class="form-check-input" id="offline_replace_existing" name="replace_existing_captions" value="1" checked><span>Replace existing captions <i class="bi bi-exclamation-triangle text-warning"></i><small>Rewrite selected captions after review; existing backup protection is retained.</small></span></label></section>
+<section class="ct-section"><h3>Existing captions</h3><input type="hidden" name="replace_existing_captions" value="0"><label class="ct-choice mb-2"><input type="radio" class="form-check-input" name="replace_existing_captions" value="0"><span>Keep existing captions<small>Skip images that already have captions; generate only missing ones.</small></span></label><label class="ct-choice"><input type="radio" class="form-check-input" id="offline_replace_existing" name="replace_existing_captions" value="1" checked><span>Replace existing captions <i class="bi bi-exclamation-triangle text-warning"></i><small>Rewrite selected captions after review; existing backup protection is retained.</small></span></label></section>
 <details class="ct-section ct-disclosure"><summary>Advanced model settings</summary><div class="d-grid gap-2"><details class="ct-section ct-disclosure"><summary>Detection & confidence</summary><p class="ct-note" id="offline-confidence-hint">Optimized uses model-managed settings; choose Custom to tune confidence.</p><div class="row g-3">        <div class="col-md-6 col-xl-4 offline-wd-only">
           <label class="form-label" for="offline_threshold_mode">Threshold mode</label>
           <select class="form-select" id="offline_threshold_mode" name="threshold_mode">
@@ -255,9 +255,10 @@
     status.classList.toggle('text-warning',!item?.ready);
     if(!item?.ready)document.getElementById('offline-model-management').open=true;
     const custom=document.getElementById('offline_threshold_strategy').value==='custom';
+    const isWD=item?.family==='smilingwolf_wd';
     const fixed=document.getElementById('offline_threshold_mode').value==='fixed';
-    document.getElementById('offline-confidence-hint').textContent=custom?'Tune model confidence. Lower thresholds can produce more inaccurate suggestions.':'Optimized uses model-managed settings. Choose Custom to tune confidence.';
-    form.querySelectorAll('[name="general_threshold"],[name="character_threshold"],[name="threshold_mode"],[name="min_threshold_floor"],[name^="mcut_"],[name="policy_mcut_min_general_tags"]').forEach(input=>{const mcut=input.name.startsWith('mcut_')||['min_threshold_floor','policy_mcut_min_general_tags'].includes(input.name);const column=input.closest('[class*="col-"]');if(column)column.hidden=!custom||(mcut&&fixed);});
+    document.getElementById('offline-confidence-hint').textContent=isWD?'WD uses the configured thresholds and MCUT settings. Lower values may produce more inaccurate suggestions.':custom?'Tune model confidence. Lower thresholds can produce more inaccurate suggestions.':'Optimized uses the model’s recommended thresholds. Choose Custom to tune confidence.';
+    form.querySelectorAll('[name="general_threshold"],[name="character_threshold"],[name="threshold_mode"],[name="min_threshold_floor"],[name^="mcut_"],[name="policy_mcut_min_general_tags"]').forEach(input=>{const mcut=input.name.startsWith('mcut_')||['min_threshold_floor','policy_mcut_min_general_tags'].includes(input.name);const column=input.closest('[class*="col-"]');if(column)column.hidden=(!custom&&!isWD)||(mcut&&fixed);});
     document.getElementById('offline-policy-hint').textContent=document.getElementById('offline_tag_policy').value==='none'?'No additional identity policy; category and custom filters still apply.':'Filter identity-related predictions; category and custom filters also apply.';
     document.querySelectorAll('.offline-wd-only').forEach(element => element.classList.toggle('d-none', item?.family !== 'smilingwolf_wd'));
   };
@@ -314,9 +315,9 @@
   q('offline-clear-visible').addEventListener('click',()=>{if(!proposalToken||applying)return;for(const {index} of filtered())selected.delete(index);renderPage();});
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if(generating||applying||!current()?.ready)return;
     proposalToken = '';
     review.classList.add('d-none');
-    if(generating||applying||!current()?.ready)return;
     const runRevision=revision;generating=true;generate.disabled=true;
     generate.textContent = 'Generating captions…';
     proposalStatus.textContent = 'Generating proposals; captions are unchanged.';
@@ -344,7 +345,7 @@
     ui().metrics(q('offline-review-metrics'),[['Scanned',reviewCounts.scanned??proposals.length],['Selected changes',count,'text-info'],['Warnings',reviewCounts.warnings??0,'text-warning'],['Errors',reviewCounts.errors??0]]);
     reviewSummary.textContent = `${reviewCounts.scanned ?? proposals.length} scanned · ${reviewCounts.generated ?? proposals.length} proposals · ${reviewCounts.unchanged ?? 0} unchanged · ${reviewCounts.warnings ?? 0} warnings · ${reviewCounts.errors ?? 0} errors. Apply scope: ${count} captions will change, ${proposals.length - count} unchanged or unselected. Write mode: ${proposals[0]?.write_mode || '—'}.`;
     apply.disabled = applying || !proposalToken || count === 0;
-    if(!applying)apply.textContent='Apply '+count+' captions';
+    if(!applying)apply.textContent=proposalToken?'Apply '+count+' captions':'Generate a fresh review';
   }
   apply.addEventListener('click', async () => {
     if (!proposalToken || applying || !selected.size) return;

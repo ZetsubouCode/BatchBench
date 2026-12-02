@@ -321,7 +321,7 @@
       const targetId = btn.getAttribute("data-target");
       const input = document.getElementById(targetId);
       if(!input || input.disabled) return;
-      const role = input.dataset.pathRole || 'source';
+      const role = input.dataset.pathRole || (input.hasAttribute('data-caption-target') ? 'dataset' : 'source');
       const inputPath = (input.value || "").trim();
       const configuredStart = (btn.getAttribute("data-browse-start") || "").trim();
       const initialPath = inputPath || window.bbPathContext?.readRole(role) || configuredStart;
@@ -538,11 +538,18 @@
             if(!name || !(name in saved)) return;
             if((el.type||"").toLowerCase() === "checkbox"){
               el.checked = !!saved[name];
+            }else if((el.type||"").toLowerCase() === "radio"){
+              const value = typeof saved[name] === "boolean" ? (saved[name] ? "1" : "0") : String(saved[name]);
+              el.checked = el.value === value;
             }else{
               el.value = saved[name];
             }
           });
         } catch(e){}
+        if(form.closest('.ct-workspace')){
+          form.querySelectorAll('[data-caption-target]').forEach(el=>el.dispatchEvent(new Event('change',{bubbles:true})));
+          form.dispatchEvent(new Event('change',{bubbles:true}));
+        }
 
         const save = () => {
           const data = {};
@@ -551,6 +558,8 @@
             if(!name) return;
             if((el.type||"").toLowerCase() === "checkbox"){
               data[name] = el.checked;
+            }else if((el.type||"").toLowerCase() === "radio"){
+              if(el.checked) data[name] = el.value;
             }else{
               data[name] = el.value;
             }
