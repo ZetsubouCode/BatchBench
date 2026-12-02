@@ -37,7 +37,7 @@ class WebtoonSplitterOrderingTests(unittest.TestCase):
                 seen.append([p.name for p in images])
                 return Image.new("RGB", (8, 8), "white")
 
-            with patch("services.webtoon_splitter.merge_many", side_effect=fake_merge_many):
+            with patch("services.webtoon_splitter.Chapter", side_effect=fake_merge_many):
                 _tab, log, meta = webtoon_splitter.handle(
                     {
                         "wt_folder": str(root),
