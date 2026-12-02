@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import threading
+from collections import OrderedDict
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
@@ -20,6 +21,10 @@ LOCK = threading.RLock()
 JOB = None
 PLAN = None
 MAX_RECOVERY = 32 * 1024 * 1024
+THUMB_LOCK = threading.Lock()
+THUMBS = OrderedDict()
+THUMB_LIMIT = 16 * 1024 * 1024
+THUMB_BYTES = 0
 
 
 def _hash(raw):
@@ -98,20 +103,54 @@ def save_caption(root, relative, content, expected_hash):
         return inspect_caption(root, relative)
 
 
+def save_and_revalidate(root, relative, content, expected_hash, job_id):
+    with LOCK:
+        job = _ready_job(job_id)
+        if job["root"] != Path(root).resolve() or fresh(job_id)["stale"]:
+            raise ValueError("Dataset changed; inspect again before saving.")
+        if not job["report"]["complete"]:
+            raise ValueError("Inspection incomplete; use Quick Scan or resolve failed checks.")
+        result = save_caption(job["root"], relative, content, expected_hash)
+        result["job_id"] = start(job["root"], {**job["options"], "force":False}, job["report"]["_cache_entries"])
+        return result
+
+
 def thumbnail(root, relative):
+    global THUMB_BYTES
     image = inspect_pair_image(root, relative)
     if image is None:
         raise ValueError("Paired image not found.")
-    with Image.open(image) as im:
-        if im.width * im.height > engine.MAX_PIXELS:
-            raise ValueError("Preview skipped due to pixel safety limit.")
-        im.thumbnail((384, 384))
-        converted = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
-        out = BytesIO()
-        converted.save(out, "PNG")
-        converted.close()
-        out.seek(0)
-        return out
+    key = (str(image), tuple(engine.file_stamp(image)))
+    with THUMB_LOCK:
+        if key in THUMBS:
+            THUMBS.move_to_end(key)
+            return BytesIO(THUMBS[key])
+        with Image.open(image) as im:
+            if im.width * im.height > engine.MAX_PIXELS:
+                raise ValueError("Preview skipped due to pixel safety limit.")
+            im.thumbnail((384, 384))
+            converted = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+            out = BytesIO()
+            converted.save(out, "PNG")
+            converted.close()
+            raw = out.getvalue()
+        THUMBS[key] = raw
+        THUMB_BYTES += len(raw)
+        while THUMB_BYTES > THUMB_LIMIT or len(THUMBS) > 128:
+            _, evicted = THUMBS.popitem(last=False)
+            THUMB_BYTES -= len(evicted)
+        return BytesIO(raw)
+
+
+def target_info(root):
+    root = Path(root).resolve()
+    if not root.is_dir():
+        raise ValueError("Dataset folder not found.")
+    if (root / "dataset").is_dir() and (root / "database").is_dir() and not engine.is_link(root / "dataset"):
+        return {"ok": True, "suggested_dataset": str(root / "dataset"), "project_root": str(root)}
+    parent = root.parent
+    project = str(parent) if root.name.lower() == "dataset" and (parent / "database").is_dir() else None
+    return {"ok": True, "suggested_dataset": None, "project_root": project}
 
 
 def _ready_job(job_id):
@@ -120,7 +159,7 @@ def _ready_job(job_id):
     return JOB
 
 
-def start(root, opt):
+def start(root, opt, prior_cache=None):
     global JOB, PLAN
     root = Path(root).resolve()
     if not root.is_dir():
@@ -139,7 +178,8 @@ def start(root, opt):
                 job.update(done=done, total=total, current=current, cache_hits=hits)
         def run():
             try:
-                report = engine.scan(root, opt, progress=progress, cancelled=job["cancel"].is_set)
+                report = engine.scan(root, opt, progress=progress, cancelled=job["cancel"].is_set, prior_cache=prior_cache)
+                report["project_root"] = target_info(root)["project_root"] if root.name.lower() == "dataset" else None
                 report["inspected_at"] = datetime.now(timezone.utc).isoformat()
                 with LOCK:
                     job.update(report=report, state="cancelled" if job["cancel"].is_set() else "done")
@@ -159,7 +199,8 @@ def status(job_id=None):
         result.update(ok=True, dataset_path=str(job["root"]))
         if job["report"]:
             report = job["report"]
-            result["report"] = {k: v for k, v in report.items() if k not in {"records", "snapshot", "extra_snapshot", "problem_snapshot", "errors", "warnings", "info"}}
+            result["report"] = {k: v for k, v in report.items() if k not in {"records", "snapshot", "extra_snapshot", "problem_snapshot", "_cache_entries", "errors", "warnings", "info"}}
+            result["report"]["recovery_available"] = recovery_available(job["root"])
             for group in ("errors", "warnings", "info"):
                 result["report"][group] = [{k: v for k, v in g.items() if k != "items"} for g in report[group]]
         return result
@@ -172,17 +213,32 @@ def cancel(job_id):
         return {"ok": True}
 
 
-def page(job_id, code="", query="", severity="", page_number=1):
+def page(job_id, code="", query="", severity="", page_number=1, issues_only=False, sort="path"):
     with LOCK:
         if not JOB or JOB["id"] != job_id or not JOB.get("report"):
             raise ValueError("Inspection unavailable.")
         rows = JOB["report"]["records"]
-        matches = [r for r in rows if (not code or any(i["code"] == code for i in r["issues"])) and
+        matches = [r for r in rows if (not issues_only or r["issues"]) and (not code or any(i["code"] == code for i in r["issues"])) and
                    (not severity or any(i["severity"] == severity for i in r["issues"])) and
                    query.casefold() in r["path"].casefold()]
+        if sort == "size":
+            matches.sort(key=lambda r: (-r.get("stamp",[0])[0], r["path"].casefold()))
+        elif sort == "severity":
+            matches.sort(key=lambda r: (min(({"error":0,"warning":1,"info":2}.get(i["severity"],3) for i in r["issues"]),default=3),r["path"].casefold()))
+        else:
+            matches.sort(key=lambda r: r["path"].casefold())
         offset = max(0, page_number-1)*50
+        row_index = {r["path"]:r for r in rows}
         def compact(r):
-            return {k: v for k,v in r.items() if k not in {"tags","stamp","fingerprint"}}
+            result = {k: v for k,v in r.items() if k not in {"tags","stamp","fingerprint"}}
+            image = row_index.get(r.get("pair")) if r["kind"] == "caption" else r
+            if image:
+                for k in ("width","height","format","frames","alpha"):
+                    if k in image:
+                        result[k] = image[k]
+                result["preview_version"] = "-".join(str(x) for x in image.get("stamp",[]))
+            result["bytes"] = r.get("stamp",[0])[0]
+            return result
         return dict(ok=True, total=len(matches), rows=[compact(r) for r in matches[offset:offset+50]])
 
 
@@ -242,6 +298,16 @@ def _fix(raw, code, trigger):
 
 def _recovery_path():
     return user_path("data", "recovery", "dataset-health-last.json")
+
+
+def recovery_available(root):
+    try:
+        p = _recovery_path()
+        if not p.is_file() or p.stat().st_size > MAX_RECOVERY*2:
+            return False
+        return json.loads(p.read_text(encoding="utf-8")).get("root") == str(root)
+    except (OSError, ValueError, TypeError):
+        return False
 
 
 def preview(job_id, code, paths, all_affected=False):
@@ -306,6 +372,8 @@ def apply(plan_id):
         # the intended post-write digest, so failed/untouched entries are skipped.
         recovery = {"root": str(root), "entries": [{"path": c["path"], "before": base64.b64encode(c["before"]).decode("ascii"),
                                                      "after_hash": _hash(c["after"])} for c in plan["changes"]]}
+        if root in _recovery_path().resolve().parents:
+            raise ValueError("Recovery storage is inside the selected dataset. Choose the actual dataset folder.")
         engine.atomic_bytes(_recovery_path(), json.dumps(recovery).encode("utf-8"))
         results = []
         for c in plan["changes"]:
@@ -318,7 +386,7 @@ def apply(plan_id):
                 results.append(dict(path=c["path"], status="changed"))
             except (OSError, ValueError) as exc:
                 results.append(dict(path=c["path"], status="failed", error=str(exc)))
-        next_id = start(root, {**job["options"], "force": False})
+        next_id = start(root, {**job["options"], "force": False}, job["report"]["_cache_entries"])
         return dict(ok=True, results=results, job_id=next_id)
 
 
@@ -343,7 +411,7 @@ def recover(job_id):
                 results.append(dict(path=c["path"], status="restored"))
             except (OSError, ValueError) as exc:
                 results.append(dict(path=c["path"], status="failed", error=str(exc)))
-        return dict(ok=True, results=results, job_id=start(job["root"], {**job["options"], "force": False}))
+        return dict(ok=True, results=results, job_id=start(job["root"], {**job["options"], "force": False}, job["report"]["_cache_entries"]))
 
 
 def export_report(job_id, fmt):
@@ -352,12 +420,13 @@ def export_report(job_id, fmt):
             raise ValueError("No inspection report.")
         if JOB["state"] == "done":
             fresh(job_id)
-        report = {k:v for k,v in JOB["report"].items() if k not in {"snapshot","extra_snapshot","problem_snapshot","records"}}
+        report = {k:v for k,v in JOB["report"].items() if k not in {"snapshot","extra_snapshot","problem_snapshot","records","_cache_entries"}}
         report["dataset_root"] = str(JOB["root"])
+        report["status"] = "Inspection incomplete" if not report["complete"] or report["stale"] else "Needs attention" if report["errors"] else "Review recommended" if report["warnings"] else "Checks passed"
         if fmt == "json":
             return json.dumps(report, indent=2, ensure_ascii=False)
         lines = ["BATCHBENCH DATASET HEALTH REPORT", f"Dataset: {report['dataset_root']}", f"Profile: {report['profile']}",
-                 f"Scan: {report['depth']}", f"Inspected: {report['inspected_at']}", f"Complete: {report['complete']}", f"Stale: {report['stale']}",
+                 f"Scan: {report['depth']}", f"Inspected: {report['inspected_at']}", f"Status: {report['status']}", f"Complete: {report['complete']}", f"Stale: {report['stale']}",
                  f"Exact token counts: {report['exact_count']}; estimated: {report['estimated_count']}", "", "SUMMARY"]
         lines += [f"{k}: {v}" for k,v in report["summary"].items()]
         for severity in ("errors","warnings","info"):
@@ -374,3 +443,7 @@ def clear_cache(root):
         if JOB and JOB["state"] == "running":
             raise ValueError("Cancel or finish inspection first.")
         engine.cache_path(root.resolve()).unlink(missing_ok=True)
+    global THUMB_BYTES
+    with THUMB_LOCK:
+        THUMBS.clear()
+        THUMB_BYTES = 0

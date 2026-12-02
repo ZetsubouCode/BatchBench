@@ -3165,6 +3165,17 @@ def api_normalize_scan():
 
 # BB-01 interactive inspection endpoints. The synchronous scan route remains
 # available for existing clients and the Workflow audit contract.
+@app.post("/api/dataset-health/target")
+def api_health_target():
+    try:
+        raw = str((request.get_json(silent=True) or {}).get("dataset_path") or "").strip()
+        if not raw:
+            raise ValueError("Dataset folder is required.")
+        return jsonify(dataset_health.target_info(readable_path(raw)))
+    except (ValueError, OSError) as exc:
+        return _json_error(str(exc), 400)
+
+
 @app.route("/api/dataset-health/jobs", methods=["GET", "POST"])
 def api_health_jobs():
     try:
@@ -3188,7 +3199,8 @@ def api_health_job_action(job_id, action):
                 return jsonify(dataset_health.status(job_id))
             if action == "files":
                 return jsonify(dataset_health.page(job_id, request.args.get("code",""), request.args.get("q",""),
-                                                    request.args.get("severity",""), max(1, int(request.args.get("page",1)))))
+                                                    request.args.get("severity",""), max(1, int(request.args.get("page",1))),
+                                                    request.args.get("issues") == "1", request.args.get("sort","path")))
             if action in {"json", "txt"}:
                 content = dataset_health.export_report(job_id, action).encode("utf-8")
                 return send_file(BytesIO(content), as_attachment=True, download_name="dataset_health_report."+action,
@@ -3227,7 +3239,7 @@ def api_health_thumbnail():
         raw = str(request.args.get("dataset_path") or "").strip()
         if not raw:
             raise ValueError("Dataset folder is required.")
-        return send_file(dataset_health.thumbnail(readable_path(raw), request.args.get("relative_path","")), mimetype="image/png")
+        return send_file(dataset_health.thumbnail(readable_path(raw), request.args.get("relative_path","")), mimetype="image/png", max_age=60)
     except (ValueError, OSError, Image.DecompressionBombError, MemoryError) as exc:
         return _json_error(str(exc) or "Preview unavailable.", 400)
 
@@ -3372,8 +3384,8 @@ def api_dataset_health_caption_save():
     if not isinstance(payload.get("content"), str):
         return jsonify({"ok": False, "error": "Caption text is required."}), 400
     try:
-        result = dataset_health.save_caption(root, str(payload.get("relative_path") or ""),
-                                             payload["content"], payload.get("fingerprint"))
+        args = (root, str(payload.get("relative_path") or ""), payload["content"], payload.get("fingerprint"))
+        result = dataset_health.save_and_revalidate(*args, str(payload["job_id"])) if payload.get("job_id") else dataset_health.save_caption(*args)
     except (ValueError, OSError, UnicodeError) as exc:
         return jsonify({"ok": False, "error": str(exc)}), 409
     return jsonify(result)

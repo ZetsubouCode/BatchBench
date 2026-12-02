@@ -182,11 +182,8 @@ def inventory(root, recursive, exts=IMAGE_EXTS):
 
 
 def resolve_trigger(root, opt):
-    if opt["profile"] == "raw" or opt["trigger_mode"] == "off":
-        return ""
+    # Known literals remain protected even when validation is disabled.
     if opt["trigger_mode"] == "manual":
-        if not opt["trigger"]:
-            raise ValueError("Enter a manual trigger or disable trigger validation.")
         return opt["trigger"]
     project = root.parent if root.name.lower() == "dataset" else root
     prompt = project / "prompt.txt"
@@ -238,12 +235,13 @@ def caption_analysis(path, trigger, opt, tokenizer):
     if any(p != (p.strip() if i == 0 else " " + p.strip()) or
            (p.strip() != trigger and " ".join(p.split()) != p.strip()) for i, p in enumerate(parts) if p.strip()):
         findings.append(("malformed_tags", "Noncanonical whitespace"))
-    if trigger and tags:
+    check_trigger = bool(trigger and opt["profile"] != "raw" and opt["trigger_mode"] != "off")
+    if check_trigger and tags:
         if trigger not in tags:
             findings.append(("missing_trigger", trigger))
         elif opt["trigger_first"] and tags[0] != trigger:
             findings.append(("trigger_position", trigger))
-    elif trigger:
+    elif check_trigger:
         findings.append(("missing_trigger", trigger))
     if opt["profile"] != "raw" and opt["token_mode"] != "off":
         mode = "estimate"
@@ -342,7 +340,7 @@ def store_cache(root, entries):
         pass
 
 
-def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progress=None, cancelled=None):
+def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progress=None, cancelled=None, prior_cache=None):
     root = Path(root).resolve()
     if not root.is_dir():
         raise ValueError("Dataset folder not found.")
@@ -354,9 +352,12 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
     findings_by_path = defaultdict(list)
     skipped = []
     cache = load_cache(root, opt) if not legacy else {}
+    if prior_cache is not None and not opt["force"]:
+        cache = {**cache, **prior_cache}
     next_cache = {}
     stats = Counter()
     tag_counts, formats, orientations, sizes = Counter(), Counter(), Counter(), Counter()
+    tag_buckets, token_buckets, aspect_buckets = Counter(), Counter(), Counter()
     exact = estimate = hits = 0
     complete = True
     def add(code, path, detail=""):
@@ -446,7 +447,7 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
                 complete = False
                 found = [("unreadable", "File changed during inspection")]
                 data = {}
-            elif not any(code in {"failed_reads", "unreadable", "skipped_verification"} for code, _ in found):
+            elif not any(code in {"failed_reads", "unreadable", "skipped_verification"} for code, _ in found) and not (opt["token_mode"] == "exact" and data.get("token_mode") == "estimate" and tokenizer is not None):
                 next_cache[p] = {"key": key, "data": data, "findings": found}
         except (OSError, ValueError) as e:
             data, found = {}, [("unreadable", str(e))]
@@ -457,7 +458,12 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
                 if r.get("pair"):
                     stats["nonempty_pairs"] += 1
                 stats["tags"] += len(data["tags"])
-                tag_counts.update(set(tag_compare_key(t) if t != trigger else t for t in data["tags"]))
+                tag_counts.update(set(to_caption_tag(t).lower() if t != trigger else t for t in data["tags"]))
+                n = len(data["tags"])
+                tag_buckets["1–10" if n <= 10 else "11–25" if n <= 25 else "26–50" if n <= 50 else "51+"] += 1
+            if data.get("tokens") is not None:
+                n = data["tokens"]
+                token_buckets["0–38" if n <= 38 else "39–77" if n <= 77 else "78–154" if n <= 154 else "155+"] += 1
             if data.get("token_mode") == "exact":
                 exact += 1
             elif data.get("token_mode") == "estimate":
@@ -468,6 +474,8 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
             stats["pixels"] += w*h
             formats[data["format"]] += 1
             orientations["Square" if w == h else "Portrait" if h > w else "Landscape"] += 1
+            ratio = max(w,h) / max(1,min(w,h))
+            aspect_buckets["1:1" if ratio == 1 else "1–2:1" if ratio <= 2 else "2–3:1" if ratio <= 3 else ">3:1"] += 1
             short = min(w,h)
             sizes["<512" if short < 512 else "512–767" if short < 768 else "768–1023" if short < 1024 else "1024+"] += 1
         for code, detail in found:
@@ -478,7 +486,8 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
                 stats["empty_txt"] += 1
             if code == "token_limit":
                 stats["token_warnings"] += 1
-    if opt["cache"] and not legacy and not (cancelled and cancelled()):
+    cache_target = cache_path(root).resolve() if opt["cache"] and not legacy else None
+    if cache_target and root not in cache_target.parents and not (cancelled and cancelled()):
         store_cache(root, next_cache)
     if cancelled and cancelled():
         complete = False
@@ -501,10 +510,13 @@ def scan(root, opt, *, exts=IMAGE_EXTS, legacy=False, inspect_images=True, progr
         stats.setdefault(key, 0)
     if opt["depth"] == "quick":
         skipped.append("Full image decode and pixel checks not requested.")
+    if opt["token_mode"] == "exact" and estimate and tokenizer is not None:
+        skipped.append("Exact counting failed for some captions; estimates used.")
     summary = dict(stats)
     summary.update(unique_tags=len(tag_counts), errors=sum(g["count"] for g in errors), warnings=sum(g["count"] for g in warns), information=sum(g["count"] for g in info))
     return dict(ok=not errors and complete, summary=summary, errors=errors, warnings=warns, info=info, records=rows,
                 complete=complete, stale=stale, profile=opt["profile"], depth=opt["depth"], options=opt, trigger=trigger,
                 skipped=skipped, exact_count=exact, estimated_count=estimate, cache_hits=hits,
-                statistics=dict(tags=tag_counts.most_common(100), formats=dict(formats), orientations=dict(orientations), resolutions=dict(sizes)),
-                snapshot=snapshot, extra_snapshot=extras, problem_snapshot=problems)
+                statistics=dict(tags=tag_counts.most_common(100), formats=dict(formats), orientations=dict(orientations), resolutions=dict(sizes),
+                                aspect_ratios=dict(aspect_buckets), tag_counts=dict(tag_buckets), token_counts=dict(token_buckets)),
+                snapshot=snapshot, extra_snapshot=extras, problem_snapshot=problems, _cache_entries=next_cache if not legacy else {})

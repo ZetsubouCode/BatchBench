@@ -321,11 +321,11 @@ def _scan_dataset_quality(
     """Compatibility adapter: keep workflow policy independent from interactive profiles."""
     from services.dataset_inspection import options, scan
     opt = options({"profile": "final" if require_caption_pairs else "wip",
-                   "recursive": recursive, "token_mode": "estimate" if include_token_check else "off",
+                   "recursive": recursive, "token_mode": "estimate" if include_token_check and token_warning_limit > 0 else "off",
                    "token_limit": max(1, token_warning_limit), "cache": False, "trigger_mode": "off"})
-    report = scan(root, opt, exts={e.lower() for e in image_exts}, legacy=True, inspect_images=False)
+    report = scan(root, opt, exts={e.lower() if e.startswith(".") else "."+e.lower() for e in image_exts}, legacy=True, inspect_images=False)
     report["ok"] = not report["errors"] and report["complete"]
-    for key in ("records", "snapshot", "extra_snapshot", "problem_snapshot"):
+    for key in ("records", "snapshot", "extra_snapshot", "problem_snapshot", "_cache_entries"):
         report.pop(key, None)
     return report
 
