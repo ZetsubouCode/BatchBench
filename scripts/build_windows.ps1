@@ -85,7 +85,7 @@ try {
         "templates;templates",
         "static;static"
     )
-    foreach ($Optional in @("presets", "data\jio7")) {
+    foreach ($Optional in @("presets", "data\jio7", "docs")) {
         if (Test-Path (Join-Path $Root $Optional)) {
             $AddData += "$Optional;$Optional"
         }

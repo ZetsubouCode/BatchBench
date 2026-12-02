@@ -20,6 +20,7 @@ from utils.tool_result import unpack_tool_result
 from utils.tags import normalize_caption_tags, tag_compare_key, to_caption_tag
 
 from services.registry import TOOL_REGISTRY
+from services import knowledge_base
 from services import normalizer
 from services import offline_tagger
 from services import dataset_health
@@ -244,6 +245,7 @@ WORKFLOW_GUIDE_META = [
     {"readme_title": "Flatten & Renumber", "id": "rename", "icon": "sort-numeric-down", "title": "Flatten & Renumber"},
     {"readme_title": "Combine Dataset", "id": "combine", "icon": "collection", "title": "Combine Datasets"},
     {"readme_title": "Dataset Tag Editor", "id": "tags", "icon": "tags", "title": "Dataset Tag Editor"},
+    {"readme_title": "Dataset Health", "id": "health", "icon": "heart-pulse", "title": "Dataset Health"},
     {"readme_title": "Caption Normalizer", "id": "normalize", "icon": "funnel", "title": "Caption Normalizer"},
     {"readme_title": "Auto Tag Assist", "id": "offline", "icon": "cpu", "title": "Auto Tag Assist"},
     {"readme_title": "CLIP Token Check", "id": "clip-tokens", "icon": "body-text", "title": "CLIP Token Check"},
@@ -335,11 +337,10 @@ def _parse_readme_item_sections(raw_lines: List[str]) -> Dict[str, List[str]]:
             sections.setdefault(active_label, [])
             continue
         if line.startswith("- "):
-            label = active_label or "Notes"
+            label = active_label or "How to use"
             sections.setdefault(label, []).append(line[2:].strip())
             continue
-        if active_label:
-            sections.setdefault(active_label, []).append(line)
+        sections.setdefault(active_label or "Overview", []).append(line)
     return sections
 
 
@@ -3576,7 +3577,10 @@ def index():
         presets=PRESET_FILES,
         work_dir=str(WORK_DIR),
         tag_editor_project_base=TAG_EDITOR_PROJECT_BASE,
-        workflow_guide_items=_readme_workflow_guide_items(),
+        workflow_guide_items=knowledge_base.build_articles(
+            _readme_workflow_guide_items(), _read_packaged_text_file,
+            resource_path, README_PATH,
+        ),
     )
 
 

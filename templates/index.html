@@ -29,7 +29,7 @@
       ('Assembly', [('epub_extractor', 'EPUB Extractor', 'book', 'tab-epub-extractor'), ('webtoon', 'Webtoon Splitter', 'scissors', 'tab-webtoon'), ('merge', 'Image Stitcher', 'columns-gap', 'tab-merge'), ('rename', 'Flatten & Renumber', 'sort-numeric-down', 'tab-rename'), ('combine', 'Combine Datasets', 'collection', 'tab-combine')]),
       ('Tag tools', [('normalize', 'Caption Normalizer', 'funnel', 'tab-normalize'), ('offline_tagger', 'Auto Tag Assist', 'cpu', 'tab-offline-tagger'), ('clip_tokens', 'CLIP Token Check', 'body-text', 'tab-clip-tokens')]),
       ('Workflow', [('pipeline', 'Dataset Workflow', 'diagram-3', 'tab-pipeline')]),
-      ('Reference', [('tag_wiki', 'Tag Glossary Wiki', 'journal-richtext', 'tab-tag-wiki'), ('guide', 'Guide', 'signpost-split', 'tab-guide')]),
+      ('Reference', [('tag_wiki', 'Tag Glossary Wiki', 'journal-richtext', 'tab-tag-wiki'), ('guide', 'Knowledge Base', 'book', 'tab-guide')]),
       ('Utilities', [('settings', 'Settings', 'gear', 'tab-settings')])
     ] %}
     {% for heading, items in groups %}
@@ -40,7 +40,7 @@
         </button>
         <div id="bb-nav-{{ group_id }}" class="bb-nav-items" role="group" aria-label="{{ heading }}">
           {% for key, label, icon, target in items %}
-            <button id="bb-tool-{{ key }}" class="bb-menu-link {{ 'bb-nav-primary' if key in ['tags', 'health'] }} {{ 'active' if tab == key }}" data-bs-toggle="tab" data-bs-target="#{{ target }}" type="button" role="tab" aria-controls="{{ target }}" aria-selected="{{ 'true' if tab == key else 'false' }}" aria-label="{{ label }}" title="{{ label }}" data-search-alias="{{ {'merge':'Stitch Groups','rename':'Group Renamer','combine':'Combine Dataset'}.get(key, '') }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i><span class="bb-menu-label">{{ label }}{% if key in ["merge","rename","combine"] %}<small class="bb-menu-sublabel">{{ {"merge":"Join image fragments","rename":"Organize & rename files","combine":"Merge image-caption pairs"}[key] }}</small>{% endif %}</span></button>
+            <button id="bb-tool-{{ key }}" class="bb-menu-link {{ 'bb-nav-primary' if key in ['tags', 'health'] }} {{ 'active' if tab == key }}" data-bs-toggle="tab" data-bs-target="#{{ target }}" type="button" role="tab" aria-controls="{{ target }}" aria-selected="{{ 'true' if tab == key else 'false' }}" aria-label="{{ label }}" title="{{ label }}" data-search-alias="{{ {'merge':'Stitch Groups','rename':'Group Renamer','combine':'Combine Dataset','guide':'Guide Documentation Help Wiki'}.get(key, '') }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i><span class="bb-menu-label">{{ label }}{% if key in ["merge","rename","combine"] %}<small class="bb-menu-sublabel">{{ {"merge":"Join image fragments","rename":"Organize & rename files","combine":"Merge image-caption pairs"}[key] }}</small>{% endif %}</span></button>
           {% endfor %}
         </div>
       </div>
