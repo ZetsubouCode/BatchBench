@@ -287,23 +287,23 @@ Watch out:
 
 #### EPUB Image Extractor
 How to use:
-- Extract images from one EPUB or a folder of EPUB files into normal folders.
-- Choose an output folder, keep reading order enabled, run a dry run first, then extract.
+- Select an EPUB file or a folder containing EPUBs. The native file picker is available for local Windows sessions; otherwise paste the full path. Use the folder picker for batch input.
+- Choose an output folder and filename mode. The live example is illustrative; Preview extraction inspects the actual embedded files, output names and conflicts without writing.
+- Click Extract Images directly with the default Keep both files policy, or review the current preview and confirm before overwriting. Review result counts, per-book warnings, and detailed logs; open the output folder or JSON reports from the results.
 - Continue with PNG Converter, Flatten and Renumber, or Webtoon Panel Splitter if needed.
 Best for:
 - Preparing ebook or comic source images before renaming, converting, splitting, or tagging.
 Parameters:
-- EPUB file or folder: one `.epub` file or a folder containing multiple EPUBs.
-- Output folder: each EPUB gets a subfolder at `<output>/<epub_stem>/`.
-- Recursive: scans subfolders only when enabled.
-- Use reading order: follows the OPF spine when possible.
-- Extract cover image: places a clearly marked cover first.
-- Extract SVG: off by default because SVG pages are usually not useful for dataset preparation.
-- Rename mode: `sequential` writes names like `001.jpg`; `original` keeps internal file names.
-- Dry run, Overwrite, and Create report JSON preview work, control replacement, and write `extract_report.json`.
+- Source EPUB: a single .epub file or a folder. Include subfolders and the processing limit apply to batch folders.
+- Output folder: each EPUB gets a sanitized stem subfolder. Duplicate output folder names within a batch must be extracted separately or renamed.
+- Filename mode: Sequential numbers files starting at the chosen number and padding; Original filenames preserves embedded basenames subject to sanitization. Original image extensions are retained.
+- Preserve reading order: follows the OPF spine when possible; otherwise uses archive order with a warning.
+- Include cover image: places a detected cover first when reading-order metadata is available. Archive-order fallback may include the cover even if unchecked.
+- Advanced settings: include SVG (off), generate per-book JSON reports (on), all EPUBs or a custom limit, and file conflict policy.
+- Keep both files (default): existing images and reports are preserved; new conflicts receive numeric suffixes. Overwrite requires a fresh preview in the workspace and stages replacements before replacing existing files.
 Watch out:
-- DRM-protected EPUB files cannot usually be extracted.
-- Some EPUB files have messy internal order; reading-order mode is best effort.
+- Extraction copies embedded files, not rendered pages; DRM-protected EPUBs cannot usually be extracted.
+- A preview is a plan, not a guarantee that every member can be read or written successfully. Review partial failures before retrying.
 
 #### Webtoon Panel Splitter
 How to use:
