@@ -2,7 +2,7 @@
 from collections import OrderedDict
 from io import BytesIO
 from pathlib import Path
-from threading import RLock, Thread, Event
+from threading import RLock, Thread, Event, BoundedSemaphore
 from uuid import uuid4
 import json
 import os
@@ -11,7 +11,7 @@ import shutil
 import tempfile
 import time
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageCms
 from utils.image_ops import apply_preset, normalize_adjustments
 from utils.io import readable_path
 from services.paths import user_path
@@ -24,6 +24,7 @@ CACHE_BYTES = 96 * 1024 * 1024
 PLANS = OrderedDict()
 JOBS = OrderedDict()
 PRESET_LOCK = RLock()
+RENDER_SLOTS = BoundedSemaphore(2)
 
 
 def signature(path):
@@ -45,6 +46,7 @@ def scan(root, recursive=True, exclude=None):
     for directory, dirs, names in os.walk(root, followlinks=False):
         here = Path(directory)
         dirs[:] = sorted((d for d in dirs if not (here / d).is_symlink()
+                          and within((here / d).resolve(), root)
                           and not is_output(here / d)
                           and (exclude is None or (here / d).resolve() != exclude)),
                          key=str.casefold) if recursive else []
@@ -66,16 +68,33 @@ def load_image(path, size):
     with Image.open(path) as src:
         if getattr(src, "n_frames", 1) != 1:
             raise ValueError("Animated/multi-frame images are not supported.")
-        if src.width * src.height > 60_000_000:
-            raise ValueError("Image exceeds the 60 megapixel safety limit.")
+        if src.width * src.height > 32_000_000:
+            raise ValueError("Image exceeds the 32 megapixel safety limit.")
         if size and src.format == "JPEG":
             src.draft("RGB", (size, size))
-        img = ImageOps.exif_transpose(src)
-        img = img.convert("RGBA" if "A" in img.getbands() or "transparency" in img.info else "RGB")
+        source = ImageOps.exif_transpose(src)
+        has_alpha = "A" in source.getbands() or "transparency" in source.info
+        alpha = source.convert("RGBA").getchannel("A") if has_alpha else None
+        metadata = {k: source.info[k] for k in ("exif", "dpi") if k in source.info}
+        icc = source.info.get("icc_profile")
+        if icc:
+            input_mode = source.mode if source.mode in ("RGB", "CMYK", "L", "LAB") else "RGB"
+            profile = ImageCms.ImageCmsProfile(BytesIO(icc))
+            srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB"))
+            img = ImageCms.profileToProfile(source.convert(input_mode), profile, srgb, outputMode="RGB")
+            metadata["icc_profile"] = srgb.tobytes()
+        else:
+            img = source.convert("RGB")
+        if alpha is not None:
+            img.putalpha(alpha)
+        img.info.update(metadata)
         if size:
             img.thumbnail((size, size), Image.Resampling.LANCZOS)
     if size:
         with LOCK:
+            old = CACHE.pop(key, None)
+            if old is not None:
+                old.close()
             CACHE[key] = img.copy()
             CACHE.move_to_end(key)
             while sum(x.width*x.height*len(x.getbands()) for x in CACHE.values()) > CACHE_BYTES:
@@ -87,22 +106,24 @@ def adjusted(img, cfg):
     out = apply_preset(img, cfg)
     if "A" in img.getbands():
         out.putalpha(img.getchannel("A"))
+    out.info.update({k: img.info[k] for k in ("exif", "icc_profile", "dpi") if k in img.info})
     return out
 
 
 def preview(path, cfg, size, original=False):
-    img = load_image(path, size)
-    out = img if original else adjusted(img, cfg)
-    buf = BytesIO()
-    # PNG for transparent images and original-resolution inspection.
-    if "A" in out.getbands() or not size:
-        out.save(buf, "PNG", compress_level=1)
-        mime = "image/png"
-    else:
-        out.save(buf, "JPEG", quality=93, optimize=False)
-        mime = "image/jpeg"
-    buf.seek(0)
-    return buf, mime
+    with RENDER_SLOTS:
+        img = load_image(path, size)
+        out = img if original else adjusted(img, cfg)
+        buf = BytesIO()
+        # PNG for transparent images and original-resolution inspection.
+        if "A" in out.getbands() or not size:
+            out.save(buf, "PNG", compress_level=1)
+            mime = "image/png"
+        else:
+            out.save(buf, "JPEG", quality=93, optimize=False)
+            mime = "image/jpeg"
+        buf.seek(0)
+        return buf, mime
 
 
 def preset_path():
@@ -196,7 +217,7 @@ def plan_export(root, dst, payload):
     if not rels:
         raise ValueError("No images to export.")
     copy_txt = bool(payload.get("copy_captions", True))
-    rows, reserved = [], set()
+    rows, reserved, occupied_by_parent, captions_by_parent = [], set(), {}, {}
     for rel in rels:
         src = root / rel
         parent = dst / Path(rel).parent
@@ -204,8 +225,14 @@ def plan_export(root, dst, payload):
             raise ValueError("Output subfolder escapes destination.")
         caption = src.with_suffix(".txt")
         # Windows case variants are naturally handled; Linux needs explicit lookup.
-        if not caption.is_file() and copy_txt:
-            matches = [p for p in src.parent.iterdir() if p.is_file() and p.suffix.lower() == ".txt" and p.stem.casefold() == src.stem.casefold()]
+        if copy_txt:
+            if src.parent not in captions_by_parent:
+                by_stem = {}
+                for p in src.parent.iterdir():
+                    if p.is_file() and p.suffix.lower() == ".txt":
+                        by_stem.setdefault(p.stem.casefold(), []).append(p)
+                captions_by_parent[src.parent] = by_stem
+            matches = captions_by_parent[src.parent].get(src.stem.casefold(), [])
             if len(matches) > 1:
                 raise ValueError(f"Ambiguous caption: {rel}")
             if matches:
@@ -215,7 +242,9 @@ def plan_export(root, dst, payload):
             raise ValueError(f"Unsafe caption: {rel}")
         ext = src.suffix.lower() if fmt == "same" else "." + fmt
         stem = src.stem + suffix
-        occupied = {p.stem.casefold() for p in parent.iterdir()} if parent.is_dir() else set()
+        if parent not in occupied_by_parent:
+            occupied_by_parent[parent] = {p.stem.casefold() for p in parent.iterdir()} if parent.is_dir() else set()
+        occupied = occupied_by_parent[parent]
         bump = 0
         while True:
             candidate = stem if not bump else f"{stem}_{bump}"
@@ -231,8 +260,25 @@ def plan_export(root, dst, payload):
 
 
 def publish(temp, dest):
-    # Atomic, exclusive publication on the same volume; no silent overwrite.
-    os.link(temp, dest)
+    # Prefer atomic exclusive publication. Fall back to exclusive copy on
+    # filesystems without hardlinks, removing partial output on failure.
+    try:
+        os.link(temp, dest)
+        return
+    except FileExistsError:
+        raise
+    except OSError:
+        pass
+    created = False
+    try:
+        with dest.open("xb") as target:
+            created = True
+            with temp.open("rb") as source:
+                shutil.copyfileobj(source, target)
+    except Exception:
+        if created:
+            dest.unlink(missing_ok=True)
+        raise
 
 
 def export_one(row, cfg, root, dst):
@@ -244,8 +290,11 @@ def export_one(row, cfg, root, dst):
     out.parent.mkdir(parents=True, exist_ok=True)
     if not within(out.parent.resolve(), dst):
         raise ValueError("Output path changed.")
-    img = load_image(src, 0)
-    result = adjusted(img, cfg)
+    if any(p.stem.casefold() == out.stem.casefold() for p in out.parent.iterdir()):
+        raise FileExistsError("Output image or caption name is no longer available.")
+    with RENDER_SLOTS:
+        img = load_image(src, 0)
+        result = adjusted(img, cfg)
     fmt = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".webp": "WEBP", ".bmp": "BMP"}[out.suffix.lower()]
     if "A" in result.getbands() and fmt not in ("PNG", "WEBP"):
         if result.getchannel("A").getextrema()[0] != 255:
@@ -254,6 +303,12 @@ def export_one(row, cfg, root, dst):
     options = {"quality": 95} if fmt in ("JPEG", "WEBP") else {}
     if fmt == "WEBP":
         options["method"] = 4
+    if fmt in ("JPEG", "PNG", "WEBP"):
+        for key in ("icc_profile", "exif"):
+            if result.info.get(key):
+                options[key] = result.info[key]
+    if fmt in ("JPEG", "PNG") and result.info.get("dpi"):
+        options["dpi"] = result.info["dpi"]
     published = []
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".bb-adjust-") as stage:
         tmp = Path(stage) / out.name
@@ -284,7 +339,12 @@ def run_job(job, plan):
         if dst.resolve() != dst:
             raise ValueError("Output path changed.")
         if within(dst, plan["root"]):
-            (dst / MARKER).touch(exist_ok=True)
+            marker = dst / MARKER
+            if marker.is_symlink():
+                raise ValueError("Unsafe output marker.")
+            if not marker.exists():
+                with marker.open("x", encoding="utf-8") as f:
+                    f.write("BatchBench Photo Adjust output folder\n")
         for row in plan["rows"]:
             if job["stop"].is_set():
                 break
@@ -319,7 +379,10 @@ def register_photo_studio(app, allowed, work_dir, builtins):
         return root
 
     def target_of(root, rel):
-        path = (root / str(rel or "")).resolve()
+        relative = Path(str(rel or ""))
+        if relative.is_absolute() or relative.drive or ".." in relative.parts:
+            raise ValueError("Invalid image path.")
+        path = (root / relative).resolve()
         if not within(path, root) or not allowed(path) or not path.is_file() or path.suffix.lower() not in EXTS:
             raise ValueError("Invalid or missing image.")
         return path

@@ -180,7 +180,8 @@ def _apply_v2(img, cfg):
     if c["saturation"]:
         lum = a @ weights
         a = lum[..., None] + (a - lum[..., None]) * (1 + c["saturation"])
-    a = _apply_vignette(a, c["vignette"])
+    if max(a.shape[:2]) > 1:
+        a = _apply_vignette(a, c["vignette"])
     out = Image.fromarray((_clip01(a) * 255 + .5).astype("uint8"), "RGB")
     sharp = c["sharpness"]
     if sharp > 0:

@@ -71,7 +71,9 @@ function sync() {
   box.classList.toggle("changed",cfg[k]!==0);
   box.querySelector(".pa-reset-one").disabled=cfg[k]===0;
  }
- q("pa-engine").textContent=cfg.engine_version===1?"Engine v1 · legacy preset":"Engine v2 · improved";
+ const [type,name]=choice(), baseCfg=neutral(type?(presets[type]?.[name]?.engine_version||1):2);
+ if(type)for(const k of keys)baseCfg[k]=Number(presets[type]?.[name]?.[k]||0);
+ q("pa-engine").textContent=(cfg.engine_version===1?"Engine v1 · legacy":"Engine v2 · improved")+(!same(cfg,baseCfg)?" · modified":"");
  q("pa-upgrade").hidden=cfg.engine_version!==1;
  q("pa-undo").disabled=!undo.length; q("pa-redo").disabled=!redo.length;
 }
@@ -142,7 +144,7 @@ function updateFilm(force=false){
    const im=document.createElement("img");im.alt="";im.loading="lazy";im.src=originalPath(images[i],128);b.append(im);b.onclick=()=>select(i);strip.append(b);
   }
  }
- q("pa-film").querySelectorAll("button").forEach(b=>{const i=Number(b.dataset.i);b.classList.toggle("active",i===index);b.classList.toggle("marked",marked.has(images[i]));b.setAttribute("aria-pressed",String(i===index));if(i===index)b.scrollIntoView({block:"nearest",inline:"nearest"});});
+ q("pa-film").querySelectorAll("button").forEach(b=>{const i=Number(b.dataset.i);b.classList.toggle("active",i===index);b.classList.toggle("marked",marked.has(images[i]));b.setAttribute("aria-pressed",String(i===index));if(i===index){const strip=q("pa-film"),left=b.offsetLeft-strip.offsetLeft;if(left<strip.scrollLeft||left+b.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=Math.max(0,left-strip.clientWidth/2);}});
  q("pa-index").textContent=(index<0?0:index+1)+" / "+images.length;
  q("pa-prev").disabled=index<=0;q("pa-next").disabled=index<0||index>=images.length-1;
  q("pa-mark").disabled=index<0;q("pa-mark").classList.toggle("active",marked.has(current()));
@@ -201,7 +203,7 @@ async function editPreset(action) {
  if(action==="delete"&&!confirm("Delete custom preset "+old+"?"))return;
  try{
   presets=await json("presets",{action,name:action==="save"?name:old,new_name:name,cfg:clone(cfg)});
-  rebuildPresets(action==="delete"?"neutral":"custom:"+(action==="rename"||action==="save"?name:old));
+  rebuildPresets(action==="delete"?"neutral":"custom:"+(action==="rename"||action==="save"?name:old));sync();
   presetStatus("Preset "+(action==="delete"?"deleted":"saved")+".");
  }catch(e){presetStatus(e.message);}
 }
@@ -289,7 +291,7 @@ q("pa-import-file").onchange=async e=>{
 q("pa-download-preset").onclick=()=>{
  const u=URL.createObjectURL(new Blob([JSON.stringify(cfg,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download="photo-adjust-preset.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 };
-q("pa-project").onclick=useProject;q("pa-load").onclick=load;q("src_batch").addEventListener("change",load);q("recursive_batch").onchange=load;
+q("pa-project").onclick=useProject;q("pa-load").onclick=load;q("src_batch").addEventListener("input",()=>{sourceSeq++;pending=null;q("pa-export").disabled=true;q("pa-proof").disabled=true;invalidatePlan();});q("src_batch").addEventListener("change",load);q("recursive_batch").onchange=load;
 q("pa-prev").onclick=()=>select(index-1);q("pa-next").onclick=()=>select(index+1);
 q("pa-mark").onclick=()=>{if(!current())return;marked.has(current())?marked.delete(current()):marked.add(current());updateFilm();changed();};
 root.querySelectorAll("[data-pa-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.paMode));
@@ -322,7 +324,7 @@ let initialized=false;
 function activate(){
  if(!active())return;
  if(!initialized){initialized=true;void refreshPresets();useProject();try{jobId=sessionStorage.getItem("bb-photo-studio-job");if(jobId)void poll();}catch(_){}}
- else if(current())schedule(true);
+ else if(current())schedule(true);else if(q("src_batch").value.trim())void load();
 }
 document.addEventListener("shown.bs.tab",()=>{if(active())activate();else{sourceSeq++;pending=null;clearTimeout(frameTimer);frameTimer=null;}});
 window.addEventListener("beforeunload",()=>{clearPreview();clearProof();clearTimeout(jobTimer);});
