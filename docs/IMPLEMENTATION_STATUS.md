@@ -1,5 +1,12 @@
 # BatchBench Implementation Status
 
+## 2026-12-02 EPUB extraction workspace
+
+- Replaced the flat form with a two-column Assembly workspace, separate file/folder selection, conditional numbering, illustrative/live filename and output-tree previews, and collapsed advanced options. The native file picker reuses the local Windows picker; manual paths remain supported.
+- Dedicated Preview and Extract actions use the shared registered tool endpoint. Preview plans actual filenames without writing. Keep both preserves existing image and report files; workspace overwrite requires a matching reviewed plan and confirmation. Replacements are staged; duplicate sanitized book folders are rejected to prevent ambiguous output.
+- Structured results distinguish reading-order fallback warnings, per-book errors, partial completion, image counts and report paths. Raw logs and open-output/report actions remain accessible. Existing archive extraction and reading-order discovery are retained.
+
+
 ## 2026-12-02 Knowledge Base
 
 - Replaced the Guide accordion with goal-based discovery, local full-content search, article navigation, visual examples, steps, parameter reference and limitations. Home and Dataset Health are covered alongside other tools; the existing Guide tab ID remains stable.
