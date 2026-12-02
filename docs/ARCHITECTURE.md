@@ -277,3 +277,7 @@ Curated model files live in writable user data under `models/taggers/<profile>/`
 ## Image Culling (BB-03)
 
 `services/image_culling.py` owns local review sessions, guarded decisions/undo, bounded previews and review reports. `services/culling_quality.py` provides non-authoritative quality hints from small samples. Quarantine accepts a validated category (`duplicates` remains the default) to isolate recovery history. The working dataset and sidecars are not modified by review decisions; only explicit guarded plans move rejected pairs. Culling sessions persist in user data; `crop_candidates(root)` exposes kept, marked and unchanged paths for BB-04. Assisted analysis yields to foreground previews and other inspection jobs; runtime and visual acceptance remain pending.
+
+## Crop Workspace (BB-04)
+
+`crop_geometry.py` owns oriented integer pixel geometry, image encoding and conservative border hints. `crop_workspace.py` owns persistent queues/drafts, pair-safe outputs and culling integration; `crop_recovery.py` journals validated publication and guarded restoration. Native `crop_canvas.js` implements browser-only selection, rotation and preview. Replacement preserves original bytes outside the active dataset; separate output uses exclusive publication. No new dependencies. Runtime acceptance pending.

@@ -25,6 +25,22 @@ def dimensions(width,height,rotation):
     return (height,width) if rotation in (90,270) else (width,height)
 
 
+def header(path):
+    with fs.DECODE_LOCK,warnings.catch_warnings():
+        warnings.simplefilter("error",Image.DecompressionBombWarning)
+        with Image.open(path) as source:
+            if source.width*source.height>fs.MAX_PIXELS:
+                raise ValueError("Image exceeds 16 MP decode safety limit")
+            if getattr(source,"n_frames",1)!=1:
+                raise ValueError("Animated image: keep original or defer")
+            if source.format not in FORMATS:
+                raise ValueError("Unsupported crop format: "+str(source.format))
+            w,h=source.size
+            if source.getexif().get(274,1) in (5,6,7,8):
+                w,h=h,w
+            return w,h,source.format
+
+
 @contextmanager
 def opened(path):
     with fs.DECODE_LOCK,warnings.catch_warnings():
@@ -66,6 +82,8 @@ def encode(image,path,fmt):
     # Preserve compatible palette and transparency; explicitly reject unsupported modes.
     if fmt=="BMP" and ("A" in image.getbands() or "transparency" in image.info):
         raise ValueError("BMP output cannot safely preserve alpha; choose PNG")
+    image.info.pop("exif",None)
+    image.info.pop("Raw profile type exif",None)
     image.save(path,format=fmt,**options)
 
 

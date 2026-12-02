@@ -132,8 +132,12 @@ def history(root):
 def restore(root,op):
     folder=operation_folder(root,op)
     data=q.read_json(fs.safe_path(folder,"manifest.json"))
-    if data.get("root")!=str(root) or data.get("id")!=op or data.get("mode")!="replace":
-        raise ValueError("Not a replacement operation for this dataset")
+    if data.get("root")!=str(root) or data.get("id")!=op:
+        raise ValueError("Operation does not belong to this dataset")
+    if data.get("mode")=="separate":
+        return withdraw_outputs(root,folder,data)
+    if data.get("mode")!="replace":
+        raise ValueError("Unsupported recovery mode")
     if data.get("state") not in {"complete","partial","publishing"} or len(data.get("files",[]))!=1:
         raise ValueError("No recoverable replacement recorded")
     dest=fs.safe_path(root,data["source"])
@@ -154,4 +158,33 @@ def restore(root,op):
         write(folder,data)
     finally:
         tmp.unlink(missing_ok=True)
+    return data
+
+
+def withdraw_outputs(root,folder,data):
+    """Explicitly withdraw unchanged outputs into recovery, never delete them."""
+    from services.crop_workspace import output_path
+    output=output_path(root,data["output"])
+    if data.get("state") not in {"partial","publishing","complete"}:
+        raise ValueError("No published outputs to recover")
+    pending=[]
+    for item in data["files"]:
+        rel=Path(item["path"]).relative_to(output).as_posix()
+        src=fs.safe_path(output,rel)
+        dest=fs.safe_path(folder,"withdrawn/"+rel)
+        if not src.exists():
+            if dest.is_file() and sha256_file(dest)==item["sha"]:
+                continue
+            if item["state"]=="pending":
+                continue
+            raise ValueError("Previously published file missing: "+rel)
+        if sha256_file(src)!=item["sha"] or dest.exists():
+            raise ValueError("Output changed or recovery destination occupied: "+rel)
+        pending.append((src,dest,item))
+    for src,dest,item in pending:
+        q._move_no_replace(src,dest,item["sha"])
+        item["state"]="withdrawn"
+        write(folder,data)
+    data["state"]="restored"
+    write(folder,data)
     return data

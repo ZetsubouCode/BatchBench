@@ -49,7 +49,7 @@ def root_path(root, writable=True):
     root=Path(root).resolve()
     if not root.is_dir() or root.parent==root:
         raise ValueError("Choose an existing dataset folder, not a drive root")
-    if any(p.casefold() in {"_temp","_quarantine"} or p.casefold().endswith("_quarantine") for p in root.parts):
+    if any(p.casefold() in {"_temp","_quarantine","_recovery"} or p.casefold().endswith(("_quarantine","_recovery")) for p in root.parts):
         raise ValueError("Staging and quarantine folders are excluded")
     if writable and any(p.casefold()=="database" for p in root.parts):
         raise ValueError("Reference database cannot be the working folder")
@@ -87,7 +87,7 @@ def store(path,data):
 
 def inventory(root, recursive):
     rows,_,problems=fs.inventory(root,recursive)
-    return [r for r in rows if not any(p.casefold() in {"database","_quarantine","_temp"} or p.casefold().endswith("_quarantine") for p in Path(r["path"]).parts)],problems
+    return [r for r in rows if not any(p.casefold() in {"database","_quarantine","_temp","_recovery"} or p.casefold().endswith(("_quarantine","_recovery")) for p in Path(r["path"]).parts)],problems
 
 def describe_caption(root, image, bucket):
     captions=[r for r in bucket if r["kind"]=="caption"]

@@ -448,6 +448,14 @@ How to use:
 - Review rejects previews the selected image and sidecar moves into a separate culling quarantine. Keep at least one image; Maybe and Unreviewed remain unchanged. Recovery supports individual pairs or operations and never silently overwrites. Refresh inventory after external edits and download JSON/TXT reports.
 - Review state is local, bounded to 20,000 images per session; no new models, GPU, or network access required.
 
+#### Crop Workspace
+How to use:
+- Select an editable dataset, All Images or Needs Crop, and Separate Output (default) or explicit Replace Working Images. Separate output mirrors relative paths; replace preserves format and journals original image bytes.
+- Drag or resize a crop, use ratio presets, rotate by 90°, or suggest border trim. Enter saves and advances; Shift+Enter keeps the original; S defers. Draft undo/redo is separate from saved-file recovery.
+- Multiple regions require separate output and a deliberate caption policy. Single crops preserve existing caption contents and flag caption review. No resizing, model inference, or automatic tag rewriting.
+- Save validates source-pixel bounds, staged output and source/caption integrity. Recovery can restore unchanged replacement images or withdraw unchanged separate outputs without deletion. Interrupted/partial results are listed in history.
+- Sessions and drafts persist locally. Include remaining images expands a marked-only separate output queue. JPEG is re-encoded at quality 95, WebP losslessly; ICC/DPI preserved where supported, EXIF metadata not guaranteed. Animated and oversized images can be kept unchanged or deferred. Export JSON/TXT and review affected captions.
+
 #### Caption Normalizer
 How to use:
 - Fill Dataset folder, choose preset type and preset file, then click **Preview changes**.

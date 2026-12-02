@@ -24,7 +24,9 @@ DONE={"cropped","unchanged"}
 
 
 def output_path(root,raw):
-    p=Path(raw).expanduser().absolute()
+    p=Path(raw).expanduser()
+    if not p.is_absolute():
+        raise ValueError("Use an absolute destination folder")
     # Validate even if the destination does not yet exist.
     for ancestor in (p,*p.parents):
         if ancestor.exists() or ancestor.is_symlink():
@@ -133,7 +135,7 @@ def start(root,opt,reset=False):
         eligible=set(all_records) if opt["scope"]=="all" else set(candidates(root))
         previous=old["records"] if old else {}
         # Completed replacement candidates remain in the session after their marker clears.
-        eligible.update(p for p,r in previous.items() if r.get("state") in DONE)
+        eligible.update(previous)
         records={}
         notes=[f"{path}: {reason}" for _,path,reason in problems][:50]
         journals={x["id"]:x for x in recovery.history(root)} if old else {}
@@ -148,7 +150,7 @@ def start(root,opt,reset=False):
                     # A crash may have published files. Never retry blindly.
                     row.update(prior)
                     row.update(state="failed",error="Interrupted save; inspect Recovery before retrying")
-                    if journal and journal.get("state")=="complete":
+                    if journal and journal.get("state")=="complete" and all(Path(x["path"]).is_file() and sha256_file(Path(x["path"]))==x["sha"] for x in journal["files"]):
                         row.update(state="unchanged" if journal["action"]=="keep" else "cropped",stamp=r["stamp"],outputs=[x["path"] for x in journal["files"] if Path(x["path"]).suffix.lower() in fs.IMAGE_EXTS],caption_review=journal.get("caption_review",[]),error="")
                 elif prior.get("stamp")==r["stamp"]:
                     row.update(prior)
@@ -158,6 +160,8 @@ def start(root,opt,reset=False):
                 else:
                     row.update(state="changed",error="Source changed; previous draft invalidated")
             records[path]=row
+        if set(previous)-set(records):
+            notes.append(f"{len(set(previous)-set(records))} previous images no longer in inventory")
         cursor=old.get("cursor") if old else None
         if cursor not in records:
             cursor=next((p for p,r in records.items() if r["state"] not in DONE),next(iter(records),None))
@@ -187,8 +191,8 @@ def meta(job_id,path):
         job=get(job_id)
         r,src=valid(job,path)
         try:
-            with geo.opened(src) as (im,fmt):
-                return dict(ok=True,width=im.width,height=im.height,format=fmt,caption_state=r["caption_state"],editable=True)
+            w,h,fmt=geo.header(src)
+            return dict(ok=True,width=w,height=h,format=fmt,caption_state=r["caption_state"],editable=True)
         except (OSError,ValueError,MemoryError,Image.DecompressionBombWarning,Image.DecompressionBombError) as exc:
             return dict(ok=True,editable=False,error=str(exc),caption_state=r["caption_state"])
 
@@ -215,7 +219,7 @@ def preview(job_id,path,size):
         return BytesIO(data)
 
 
-def validate_draft(d,width,height,mode):
+def validate_draft(d,width,height,mode,final=True):
     if not isinstance(d,dict) or not isinstance(d.get("regions"),list) or not 1<=len(d["regions"])<=MAX_REGIONS:
         raise ValueError("Invalid crop regions")
     rotation=d.get("rotation",0)
@@ -223,9 +227,9 @@ def validate_draft(d,width,height,mode):
     if mode=="replace" and len(d["regions"])!=1:
         raise ValueError("Multiple regions require Separate Output")
     policy=d.get("caption_policy","copy")
-    if policy not in {"copy","empty","none"}:
+    if policy not in ({"copy","empty","none"} if final else {"copy","empty","none",""}):
         raise ValueError("Invalid caption policy")
-    if len(d["regions"])>1 and "caption_policy" not in d:
+    if final and len(d["regions"])>1 and ("caption_policy" not in d or not policy):
         raise ValueError("Choose a multiple-crop caption policy explicitly")
     return dict(rotation=rotation,regions=[list(geo.geometry(b,w,h)) for b in d["regions"]],caption_policy=policy)
 
@@ -237,11 +241,18 @@ def draft(job_id,path,d):
         if r["state"] in DONE or r.get("operation"):
             raise ValueError("Saved or interrupted image is locked")
         # Validate against dimensions, never trust preview coordinates.
-        with geo.opened(src) as (im,_):
-            value=validate_draft(d,im.width,im.height,job["options"]["mode"])
+        w,h,_=geo.header(src)
+        value=validate_draft(d,w,h,job["options"]["mode"],final=False)
+        before=r.copy()
+        cursor=job["cursor"]
         r.update(draft=value,state="draft",error="")
         job["cursor"]=path
-        persist(job)
+        try:
+            persist(job)
+        except Exception:
+            r.update(before)
+            job["cursor"]=cursor
+            raise
         return dict(ok=True,state="draft")
 
 
@@ -411,7 +422,6 @@ def include_remaining(job_id):
         if job["options"]["mode"]!="separate":
             raise ValueError("Include remaining is for separate output")
         root=Path(job["root"])
-        inventory,_=ic.inventory(root,job["options"]["recursive"])
         job["options"]["scope"]="all"
         persist(job)
         return start(root,job["options"])
@@ -430,10 +440,13 @@ def restore(root,op):
         d=recovery.restore(root,op)
         src=fs.safe_path(root,d["source"])
         ic.invalidate_related(root)
+        if d["mode"]=="separate":
+            ic.invalidate_related(Path(d["output"]))
         if JOB and JOB["root"]==str(root) and d["source"] in JOB["records"]:
             r=JOB["records"][d["source"]]
             try:
-                mark_culling(root,d["source"],r["stamp"],fs.file_stamp(src),False)
+                if d["mode"]=="replace":
+                    mark_culling(root,d["source"],r["stamp"],fs.file_stamp(src),False)
             except (OSError,ValueError):
                 pass
             r.update(stamp=fs.file_stamp(src),state="pending",draft=None,outputs=[],caption_review=[],operation=None,error="")

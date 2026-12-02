@@ -375,3 +375,7 @@ Photo Adjust uses a viewport-first local workspace with a shared versioned adjus
 ## 2026-12-02 BB-03 Image Culling
 
 - Added keyboard-first Focus Review, lazy Contact Sheet, persistent decisions and undo, optional quality flags, target count, crop markers, guarded quarantine and recovery with a separate category, report export, and regression fixtures. BB-02 accepted from user feedback; BB-03 requires runtime testing and visual acceptance.
+
+## 2026-12-02 BB-04 Crop Workspace
+
+- Added sequential crop canvas, marked queue, ratio locks, multi-region outputs, draft persistence, separate output and guarded replacement recovery, caption review, reports and fixture tests. BB-03 accepted from user feedback. BB-04 awaits local runtime and visual acceptance.
