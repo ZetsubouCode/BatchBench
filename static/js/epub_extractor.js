@@ -59,7 +59,8 @@
     treeRow(first ? first.folder : isFile() ? stem : 'volume_01', 'folder2', 1);
     for (const name of (first ? first.examples : names)) treeRow(name, 'file-earmark-image', 2);
     if (!first || first.found > first.examples.length) treeRow('…', 'three-dots', 2);
-    if (!first && field('create_report').checked) treeRow('extract_report.json', 'file-earmark-code', 2);
+    if (first?.report_name) treeRow(first.report_name, 'file-earmark-code', 2);
+    else if (!first && field('create_report').checked) treeRow('extract_report.json', 'file-earmark-code', 2);
     if (plan && plan.book_count > 1) treeRow('+' + fmt(plan.book_count - 1) + ' more EPUB folders', 'folders', 1);
     text('epub-tree-caption', first ? 'Previewed filenames from the first EPUB' : 'Illustrative structure · extensions follow the source');
   }
@@ -173,7 +174,7 @@
     const meta = data.result || {}, details = meta.artifacts?.epub, counts = meta.counts || {};
     if (!details) throw Error(data.error || 'Preview failed.');
     plan = details; field('epub_plan_token').value = details.token || '';
-    metrics('epub-plan-metrics', [['EPUB files',details.book_count],['Images planned',details.found],['Collision renames',counts.conflicts || 0],['Existing replacements',details.replacements || 0]]);
+    metrics('epub-plan-metrics', [['EPUB files',details.book_count],['Images planned',details.found],['Collision renames',counts.conflicts || 0],['Files to replace',details.replacements || 0]]);
     books('epub-plan-books', details, true);
     const warning = [...(meta.issues || [])].slice(0, 4).join(' · ');
     text('epub-plan-notice', [warning, details.found ? '' : 'No eligible images found.'].filter(Boolean).join(' · '));
@@ -190,10 +191,10 @@
     const tone = partial || warnings && !failed ? 'warning' : failed ? 'danger' : 'success';
     text('epub-result-title', title);
     q('epub-result-icon').className = 'bi fs-4 text-' + tone + ' bi-' + (tone === 'success' ? 'check-circle' : tone === 'danger' ? 'x-circle' : 'exclamation-triangle');
-    metrics('epub-result-metrics', [['EPUB files', details.book_count || 0],['Extracted',counts.created || 0],['Skipped',counts.skipped || 0],['Failed images',details.failed_images || 0],['Warnings',counts.warnings || 0],['Errors',counts.errors || 0]]);
+    metrics('epub-result-metrics', meta.artifacts?.epub ? [['EPUB files', details.book_count],['Extracted',counts.created || 0],['Skipped',counts.skipped || 0],['Failed images',details.failed_images || 0],['Warnings',counts.warnings || 0],['Errors',counts.errors || 0]] : (counts.errors != null ? [['Errors',counts.errors]] : []));
     resultPath = meta.output_path || '';
     reportPath = (details.books || []).find(b => b.report)?.report || '';
-    text('epub-result-message', [data.error || meta.error, resultPath, counts.conflicts ? fmt(counts.conflicts) + ' collision renames' : '', ...(meta.issues || []).slice(0,4)].filter(Boolean).join(' · '));
+    text('epub-result-message', [data.error || meta.error, resultPath, counts.conflicts ? fmt(counts.conflicts) + ' planned collision renames' : '', ...(meta.issues || []).slice(0,4)].filter(Boolean).join(' · '));
     books('epub-result-books', details, false);
     text('epub-result-log', data.log || '');
     show('epub-open', !!resultPath && ((counts.created || 0) > 0 || !!reportPath));
