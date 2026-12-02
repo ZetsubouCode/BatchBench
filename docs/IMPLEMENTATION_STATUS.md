@@ -7,6 +7,10 @@
 - Structured results distinguish reading-order fallback warnings, per-book errors, partial completion, image counts and report paths. Raw logs and open-output/report actions remain accessible. Existing archive extraction and reading-order discovery are retained.
 
 
+## 2026-12-02 BB-01 loading and validation fixes
+
+- Dataset Health forms opt out of the legacy page-navigation busy overlay; the scan owns its inline busy state. Corrected native numeric validation for the default 16 MP rule. Default list results use file icons and request only the inspected image; optional visible-row thumbnails load serially. Selection changes no longer recreate thumbnail elements. Browser regression cases cover the default rule and asynchronous scan/rules/caption-save flows; local runtime testing remains pending.
+
 ## 2026-12-02 BB-01 Dataset Health
 
 - Upgraded the existing Health tab with Raw/WIP/Final policy, Quick/Deep local inspection, issue/file/statistics workspace, cancellable scan jobs, bounded metadata and thumbnail cache, guarded caption repair and Quick Fix previews/recovery.
