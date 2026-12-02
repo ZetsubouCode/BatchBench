@@ -95,10 +95,12 @@
       sortGroup.classList.add('te-sort-control');
       sortGroup.querySelector('.input-group-text').innerHTML='<i class="bi bi-sort-down" aria-hidden="true"></i>';
       primary.append(get('gallery-filename-search'),get('gallery-caption-filter'),sortGroup,get('gallery-clear-filters'));
-      secondary.append(...toolbar.children);
-      const count=get('gallery-count');
-      sourceHead.firstElementChild.append(count);
+      // getElementById only finds connected nodes. Move the counter while it is
+      // still attached, before transferring the other controls to the new toolbar.
+      const count = toolbar.querySelector('#gallery-count');
       count.classList.add('te-pane-count');
+      sourceHead.firstElementChild.append(count);
+      secondary.append(...toolbar.children);
       const settings=document.createElement('details');settings.className='te-view-settings';
       settings.innerHTML='<summary class="te-pane-icon" aria-label="View settings" title="View settings"><i class="bi bi-sliders" aria-hidden="true"></i><span class="visually-hidden">View settings</span></summary>';
       settings.append(secondary); primary.append(settings);toolbar.append(primary);
@@ -383,6 +385,8 @@
       new MutationObserver(statusUpdate).observe(get('tagging-quiz-autosave'),{childList:true,subtree:true,characterData:true});
       new MutationObserver(statusUpdate).observe(get('tagging-caption-status'),{childList:true,subtree:true,characterData:true});
       this.updateContext();
+      this.installed = true;
+      this.refreshBatch?.();
     },
 
     project({root, dataset, ready, matches}) {
@@ -560,6 +564,16 @@
     },
 
     batchState({state, captions=0, images=0, valid=false, mode=''}) {
+      // Form persistence and project checks can emit changes before install
+      // has created the composer controls. Keep writes disabled until then.
+      const controls = ['te-batch-operations','te-batch-count','te-batch-scope','te-batch-reason','te-preview-batch','btn-run'];
+      if (!this.installed || controls.some(id=>!get(id))) {
+        for (const id of ['btn-run','te-preview-batch']) {
+          const button = get(id);
+          if (button) button.disabled = true;
+        }
+        return;
+      }
       const known=state==='ready';
       get('te-batch-operations').classList.toggle('te-batch-empty',known && !images);
       const creates=known && !captions && images>0 && mode==='insert';
