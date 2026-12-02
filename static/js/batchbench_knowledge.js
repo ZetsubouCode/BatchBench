@@ -89,7 +89,7 @@
       } else resultList.append(btn);
     }
     if (!matches.length) {
-      const empty = make("div","kb-empty"); empty.append(icon("search"),make("strong","","No matching articles"),make("p","","Try a tool name, caption, folder or image.")); resultList.append(empty);
+      const empty = make("div","kb-empty"); const isSaved=title==="Saved articles"; empty.append(icon(isSaved?"bookmark":"search"),make("strong","",isSaved?"No saved articles yet":"No matching articles"),make("p","",isSaved?"Use the bookmark icon in an article to save it here.":"Try a tool name, caption, folder or image.")); resultList.append(empty);
     }
     updateURL(null);
   }
@@ -211,7 +211,7 @@
   });
   document.addEventListener("keydown",ev=>{
     if(ev.key==="Escape"&&!help.hidden){ev.preventDefault();closeHelp(true);return;}
-    if(ev.key==="/"&&isGuide()&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!ev.target.closest("input,textarea,select,[contenteditable=true]")){ev.preventDefault();if(current){navHidden=false;setNav();readerSearch.focus();}else homeSearch.focus();}
+    if(ev.key==="/"&&isGuide()&&!document.querySelector(".modal.show")&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!ev.target.closest("input,textarea,select,[contenteditable=true]")){ev.preventDefault();if(current){navHidden=false;setNav();readerSearch.focus();}else homeSearch.focus();}
   });
   document.querySelector(".bb-tool-menu")?.addEventListener("shown.bs.tab",()=>{
     syncHelp();if(isGuide()){resetTreeFilter();if(current)updateURL(current.id,section);}

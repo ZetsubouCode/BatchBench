@@ -3,6 +3,7 @@ import os, json, re, sys, shutil, threading
 import time
 import webbrowser
 from datetime import datetime
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from typing import List, Tuple, Optional, Dict, Any
@@ -260,6 +261,12 @@ WORKFLOW_GUIDE_USE_LABELS = {"How to use"}
 WORKFLOW_GUIDE_WATCH_LABELS = {"Watch out"}
 
 
+@lru_cache(maxsize=32)
+def _read_guide_resource_cached(path: Path, encoding: str, mtime_ns: int, size: int) -> str:
+    # The stat signature invalidates the cache after a documentation edit.
+    return path.read_text(encoding=encoding)
+
+
 def _read_packaged_text_file(path: Path, *, encoding: str = "utf-8") -> str:
     candidates = [path]
     if path.suffix:
@@ -267,7 +274,8 @@ def _read_packaged_text_file(path: Path, *, encoding: str = "utf-8") -> str:
     for candidate in candidates:
         try:
             if candidate.is_file():
-                return candidate.read_text(encoding=encoding)
+                stat = candidate.stat()
+                return _read_guide_resource_cached(candidate, encoding, stat.st_mtime_ns, stat.st_size)
         except Exception:
             continue
     return ""

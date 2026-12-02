@@ -9,7 +9,7 @@ from app import app
 WORKFLOW_MENU_TABS = {
     "home": ("#tab-home", "Home", None),
     "health": ("#tab-health", "Dataset Health", None),
-    "guide": ("#tab-guide", "Guide", None),
+    "guide": ("#tab-guide", "Knowledge Base", None),
     "webp": ("#tab-webp", "Image → PNG", None),
     "batch": ("#tab-batch", "Photo Adjust", None),
     "blur_brush": ("#tab-blur-brush", "Brush Blur", None),

@@ -111,7 +111,7 @@
                   {% else %}<div class="kb-files">{% for name in example.after %}<div><i class="bi bi-file-earmark-check"></i><code>{{ name }}</code></div>{% endfor %}</div>{% endif %}
                 </div>
               </div>
-              <p class="kb-caption">Illustrative example{% if item.id == 'normalize' %} — assumes a preset configured to remove watermark and duplicates{% elif item.id == 'combine' %} — assumes Dataset A is the base and the default suffix is used{% elif item.id == 'offline' %} — proposals are illustrative, not guaranteed predictions{% endif %}.</p>
+              <p class="kb-caption">Illustrative example{% if item.id == 'normalize' %} — assumes a preset configured to remove watermark and duplicates{% elif item.id == 'combine' %} — assumes Dataset A is the base and the default suffix is used{% elif item.id == 'offline' %} — proposals are illustrative, not guaranteed predictions{% elif item.id == 'webp' %} — illustrates collision-safe distinct output names{% elif item.id in ['health','clip-tokens'] %} — example report; the scan does not automatically change captions{% endif %}.</p>
             {% else %}
               <div class="kb-example kb-input-output"><div><i class="bi bi-box-arrow-in-down"></i><span class="kb-example-label">Input</span><strong>{{ item.input }}</strong></div><i class="bi bi-arrow-right kb-example-arrow"></i><div><i class="bi bi-box-arrow-up"></i><span class="kb-example-label">Output</span><strong>{{ item.output }}</strong></div></div>
             {% endif %}

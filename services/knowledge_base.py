@@ -30,6 +30,9 @@ TOOL_INFO = {
 }
 
 EXAMPLES = {
+    "webp": {"kind": "files", "before": ["image.jpg", "image.webp"], "after": ["image.png", "image_1.png"]},
+    "health": {"kind": "files", "before": ["001.png + 001.txt", "002.png"], "after": ["001: matched pair", "002: missing caption"]},
+    "clip-tokens": {"kind": "files", "before": ["001.txt", "002.txt"], "after": ["001: within threshold", "002: review token warning"]},
     "merge": {"kind": "stitch", "before": ["001_1.png", "001_2.png", "001_3.png"], "after": ["001.png"]},
     "rename": {"kind": "files", "before": ["cover.png", "Chapter A/page1.png", "Chapter A/page2.png"], "after": ["001.png", "002_1.png", "002_2.png"]},
     "combine": {"kind": "files", "before": ["A/001.png + 001.txt", "B/001.png + 001.txt"], "after": ["001.png + 001.txt", "001_B.png + 001_B.txt"]},
