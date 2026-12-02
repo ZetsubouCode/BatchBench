@@ -222,7 +222,7 @@
 </div></details></div></details>
 <div class="ct-actions"><span class="ct-note"><i class="bi bi-shield-check me-1"></i>No captions written during generation</span><button class="btn btn-primary" type="submit" id="offline-generate" disabled><i class="bi bi-stars me-1"></i>Generate captions</button></div><div class="ct-note" id="offline-proposal-status" role="status"></div></form>
 <div class="ct-empty" id="offline-empty"><i class="bi bi-images"></i><strong>Ready to generate caption proposals</strong>Review image tags before writing any captions.</div>
-<section id="offline-review" class="ct-section d-none" aria-label="Review auto tag proposals"><div class="ct-heading">Review generated captions</div><div class="ct-metrics" id="offline-review-metrics"></div><div class="ct-fields mb-2"><input class="form-control" id="offline-review-search" placeholder="Search filenames or tags" aria-label="Search proposals"><select class="form-select" id="offline-review-filter" aria-label="Filter proposals"><option value="all">All proposals</option><option value="changed">Changed only</option><option value="warnings">Warnings / exclusions</option></select></div><div class="d-flex flex-wrap gap-2 mb-2"><button type="button" class="btn btn-sm btn-outline-light" id="offline-select-visible">Select filtered changes</button><button type="button" class="btn btn-sm btn-outline-light" id="offline-clear-visible">Clear filtered selection</button></div><div id="offline-review-list"></div><div class="ct-actions my-2"><button class="btn btn-outline-light btn-sm" id="offline-page-prev" type="button">Previous</button><span id="offline-page-info" class="ct-note"></span><button class="btn btn-outline-light btn-sm" id="offline-page-next" type="button">Next</button></div><div class="ct-review-bar ct-actions"><div class="ct-note" id="offline-review-summary"></div><button type="button" class="btn btn-primary" id="offline-apply" disabled>Apply selected captions</button></div><details><summary>Activity log</summary><pre id="offline-technical-log"></pre></details></section></div>
+<section id="offline-review" class="ct-section d-none" aria-label="Review auto tag proposals"><div class="ct-heading">Review generated captions</div><div id="offline-review-result" role="status" class="ct-note mb-2"></div><div class="ct-metrics" id="offline-review-metrics"></div><div class="ct-fields mb-2"><input class="form-control" id="offline-review-search" placeholder="Search filenames or tags" aria-label="Search proposals"><select class="form-select" id="offline-review-filter" aria-label="Filter proposals"><option value="all">All proposals</option><option value="changed">Changed only</option><option value="warnings">Warnings / exclusions</option></select></div><div class="d-flex flex-wrap gap-2 mb-2"><button type="button" class="btn btn-sm btn-outline-light" id="offline-select-visible">Select filtered changes</button><button type="button" class="btn btn-sm btn-outline-light" id="offline-clear-visible">Clear filtered selection</button></div><div id="offline-review-list"></div><div class="ct-actions my-2"><button class="btn btn-outline-light btn-sm" id="offline-page-prev" type="button">Previous</button><span id="offline-page-info" class="ct-note"></span><button class="btn btn-outline-light btn-sm" id="offline-page-next" type="button">Next</button></div><div class="ct-review-bar ct-actions"><div class="ct-note" id="offline-review-summary"></div><button type="button" class="btn btn-primary" id="offline-apply" disabled>Apply selected captions</button></div><details><summary>Activity log</summary><pre id="offline-technical-log"></pre></details></section></div>
 <script>
 (() => {
   const profile = document.getElementById('offline_model_profile');
@@ -248,8 +248,10 @@
   const current = () => models.find(item => item.key === profile.value);
   const render = () => {
     const item = current();
-    status.textContent = item ? `${item.ready ? 'Ready' : `Not installed · missing ${item.missing.join(', ')}`} · ${item.runtime}` : 'Status unavailable';
-    download.disabled = !!item?.ready || modelBusy;
+    status.textContent = item ? `${item.ready ? 'Ready' : `Not installed · missing ${(item.missing || []).join(', ')}`} · ${item.runtime}` : 'Status unavailable';
+    download.disabled = !!item?.ready || modelBusy || generating || applying;
+    install.disabled = modelBusy || generating || applying;
+    profile.disabled = modelBusy || generating || applying;
     generate.disabled = !item?.ready || generating || applying || modelBusy;
     status.classList.toggle('text-success',!!item?.ready&&!modelBusy);
     status.classList.toggle('text-warning',!item?.ready);
@@ -267,7 +269,8 @@
       const response = await fetch('/api/tagger-models');
       const data = await response.json();
       models = data.models || [];
-      const previous = profile.value;
+      let previous = profile.value;
+      if(!previous){try{previous=JSON.parse(localStorage.getItem('bb-form-offline_tagger')||'{}').model_profile||'';}catch(_){}}
       profile.innerHTML = '';
       models.forEach(item => {
         const option = document.createElement('option');
@@ -282,13 +285,15 @@
     } catch (error) { status.textContent = `Model status unavailable: ${error.message}`; }
   }
   async function poll(jobId){
+    try {
     const response = await fetch(`/api/tagger-models/download/${jobId}`);
     const data = await response.json();
     const job = data.job;
-    if (!job) return;
+    if (!response.ok || !job) throw new Error(data.error || 'Download status unavailable.');
     status.textContent = job.error || `${job.status}: ${job.completed_files}/${job.total_files} ${job.current_file || ''}`;
     if (['queued', 'running'].includes(job.status)) setTimeout(() => poll(jobId), 1000);
     else {modelBusy=false;refresh();}
+    } catch(error){modelBusy=false;render();status.textContent=error.message;}
   }
   profile.addEventListener('change', render);
   function invalidate(){revision++;if(proposalToken)proposalStatus.textContent='Settings changed. Generate new captions before applying.';proposalToken='';review.classList.add('d-none');document.getElementById('offline-empty').hidden=false;step(0);render();}
@@ -319,14 +324,17 @@
     proposalToken = '';
     review.classList.add('d-none');
     const runRevision=revision;generating=true;generate.disabled=true;
+    // Capture the selected model before temporarily disabling its control.
+    const payload=new FormData(form);render();
     generate.textContent = 'Generating captions…';
     proposalStatus.textContent = 'Generating proposals; captions are unchanged.';
     try {
-      const response = await fetch('/', {method:'POST', headers:{'X-Requested-With':'fetch'}, body:new FormData(form)});
+      const response = await fetch('/', {method:'POST', headers:{'X-Requested-With':'fetch'}, body:payload});
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || 'Proposal generation failed.');
       const artifacts = data.result?.artifacts || {};
       if(runRevision!==revision){proposalStatus.textContent='Settings changed while generating. Run again to review current settings.';return;}
+      q('offline-review-result').textContent='';
       reviewCounts = artifacts;
       proposals = artifacts.proposals || [];
       proposalToken = artifacts.proposal_token || '';
@@ -365,25 +373,31 @@
       }
       document.getElementById('offline-technical-log').textContent += '\n' + JSON.stringify(data, null, 2);
     } catch (error) { proposalStatus.textContent = error.message; }
-    finally { proposalToken='';applying=false;step(2);renderPage();render(); }
+    finally { q('offline-review-result').textContent=proposalStatus.textContent;proposalToken='';applying=false;step(2);renderPage();render(); }
   });
   document.querySelectorAll('.offline-jio7-category').forEach(box => box.addEventListener('change', () => {
     semanticValue.value = Array.from(document.querySelectorAll('.offline-jio7-category:checked')).map(item => item.value).join(',');
   }));
   toggle?.addEventListener('click', () => localRow?.classList.toggle('d-none'));
   download?.addEventListener('click', async () => {
+    if(modelBusy||generating||applying)return;
     modelBusy=true;render();status.textContent = 'Starting download…';
+    try {
     const response = await fetch('/api/tagger-models/download', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({model_profile:profile.value})});
     const data = await response.json();
     if (!data.ok) { modelBusy=false;render();status.textContent = data.error || 'Download could not start.'; return; }
     if (data.job) poll(data.job.job_id); else {modelBusy=false;refresh();}
+    } catch(error){modelBusy=false;render();status.textContent=error.message;}
   });
   install?.addEventListener('click', async () => {
+    if(modelBusy||generating||applying)return;
     modelBusy=true;render();status.textContent = 'Installing local model…';
+    try {
     const response = await fetch('/api/tagger-models/install-local', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({model_profile:profile.value, source_folder:localFolder.value})});
     const data = await response.json();
     status.textContent = data.ok ? 'Model ready.' : (data.error || 'Install failed.');
-    modelBusy=false;if(data.ok)refresh();else render();
+    modelBusy=false;if(data.ok)refresh();else {render();status.textContent=data.error||'Install failed.';}
+    } catch(error){modelBusy=false;render();status.textContent=error.message;}
   });
   refresh();
 })();
