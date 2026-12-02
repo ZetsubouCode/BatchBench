@@ -80,110 +80,154 @@
     .gw-article-head { flex-direction:column; }
     .gw-actions { justify-content:flex-start; }
   }
+  .gw-hero{border:0;background:none;padding:0}
+  .gw-toolbar,.gw-reader-nav,.gw-tree-head,.gw-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .gw-toolbar h3{font-size:24px;font-weight:600}
+  .gw-layout{grid-template-columns:minmax(230px,300px) minmax(0,1fr);height:max(410px,calc(100dvh - 220px));align-items:stretch}
+  .gw-layout.is-collapsed{grid-template-columns:minmax(0,1fr)}
+  .gw-layout.is-collapsed .gw-sidebar{display:none}
+  .gw-sidebar,.gw-article{display:flex;flex-direction:column;min-height:0;min-width:0;position:static;max-height:none;padding:0;overflow:visible}
+  .gw-sidebar-tools{padding:14px;margin:0}
+  #gw-collection,.gw-article-body{overflow:auto;min-height:0;flex:1;scrollbar-gutter:stable;overscroll-behavior:contain}
+  #gw-collection{padding:0 10px 10px}
+  .gw-stats{padding:10px 14px;color:var(--bb-muted);font-size:12px}
+  .gw-category{border:0;background:transparent;margin:0;overflow:visible}
+  .gw-category-head{border:0;padding:0;gap:2px}
+  .gw-category-title{font-size:14px;letter-spacing:0;text-transform:none;color:var(--bb-text);flex:1;text-align:left}
+  .gw-tree-toggle,.gw-quick,.gw-tag-btn,.gw-icon{border:0;background:transparent;color:var(--bb-text);border-radius:6px;transition:background .15s,color .15s}
+  .gw-tree-toggle,.gw-quick,.gw-tag-btn{display:flex;align-items:center;gap:8px;min-height:34px;padding:6px 8px;text-align:left;font-size:14px;min-width:0}
+  .gw-tree-toggle{flex:1}
+  .gw-tree-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gw-count{margin-left:auto;color:var(--bb-muted);font-size:12px}
+  .gw-tag-list{display:flex;flex-direction:column;gap:2px;padding:2px 0 6px 23px}
+  .gw-tag-btn,.gw-quick{width:100%;overflow-wrap:anywhere;line-height:1.35}
+  .gw-icon{height:34px;width:34px;display:inline-grid;place-items:center;flex:none;color:var(--bb-muted)}
+  .gw-icon:disabled{opacity:.4}
+  .gw-tree-toggle:hover,.gw-quick:hover,.gw-tag-btn:hover,.gw-icon:hover{background:rgba(121,192,255,.09);color:var(--bb-link)}
+  .gw-tag-btn.is-active,.gw-quick.is-active{background:rgba(59,130,246,.22);color:#dbeafe;border:0}
+  .gw-category-actions,.gw-more{position:relative;display:block}
+  .gw-category-actions summary,.gw-more summary{list-style:none;cursor:pointer}
+  .gw-category-actions summary::-webkit-details-marker,.gw-more summary::-webkit-details-marker{display:none}
+  .gw-menu{display:flex;flex-direction:column;gap:6px;background:var(--bb-card);border:1px solid var(--bb-border);padding:8px;border-radius:8px}
+  .gw-category-actions .gw-menu,.gw-more .gw-menu{position:absolute;right:0;top:100%;z-index:20;min-width:185px;box-shadow:0 8px 24px #0004}
+  .gw-article-head{display:block;padding:16px 20px 0;border:0;flex:none}
+  .gw-reader-nav{justify-content:flex-start;margin-bottom:10px;color:var(--bb-muted);font-size:13px}
+  .gw-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .gw-title{font-size:28px;font-weight:600;overflow-wrap:anywhere}
+  .gw-meta{gap:8px;font-size:13px;margin:8px 0}
+  .gw-badge{border:0;border-radius:0;background:none;padding:0;font-size:13px}
+  .gw-meta .gw-badge+.gw-badge:before{content:"·";margin-right:8px}
+  .gw-tabs{display:flex;gap:16px;border-bottom:1px solid var(--bb-border);margin-top:10px}
+  .gw-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 2px;color:var(--bb-muted);font-size:14px}
+  .gw-tabs button[aria-selected="true"]{color:var(--bb-link);border-bottom-color:var(--bb-link)}
+  .gw-article-body{padding:20px;gap:18px;font-size:14px;line-height:1.6}
+  .gw-section{border:0;background:none;padding:0}
+  .gw-section-title{font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--bb-text)}
+  .gw-guidance-grid{grid-template-columns:1fr}
+  .gw-guidance{border:0;padding:12px 14px;border-radius:8px}
+  .gw-guidance h6,.gw-guidance li{font-size:14px}
+  .gw-guidance.is-avoid{background:rgba(245,184,76,.07)}
+  .gw-guidance.is-avoid h6{color:#ffd28a}
+  .gw-preview-btn{aspect-ratio:1;border:0;border-radius:8px}
+  .gw-preview-btn img{height:100%;object-fit:contain}
+  .gw-preview-btn:hover{outline:2px solid var(--bb-link)}
+  .gw-wiki-body{max-height:none;overflow:visible;font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+  .gw-chip{border-radius:6px;font-size:13px;color:var(--bb-link);background:transparent}
+  .gw-rel-grid{display:flex;flex-direction:column;gap:18px}
+  .gw-related-row{width:100%;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) 45px;gap:10px;align-items:center;text-align:left;border:0;background:none;color:var(--bb-text);padding:7px 0}
+  .gw-related-row:hover{color:var(--bb-link)}
+  .gw-meter{height:5px;background:var(--bb-border);border-radius:5px;overflow:hidden}
+  .gw-meter span{display:block;height:100%;background:#6099da}
+  .gw-welcome{text-align:center;padding:24px 8px}
+  .gw-welcome .bi{font-size:36px;color:var(--bb-link)}
+  .gw-welcome-stats{display:flex;justify-content:center;gap:24px;flex-wrap:wrap}
+  .gw-welcome-stats strong{display:block;font-size:23px}
+  .gw-welcome-stats span{color:var(--bb-muted);font-size:12px}
+  .gw-sync{text-align:left}
+  @media(max-width:1199.98px){.gw-layout{grid-template-columns:minmax(210px,250px) minmax(0,1fr)}}
+  @media(max-width:767.98px){.gw-layout,.gw-layout.is-collapsed{display:block;height:auto}.gw-sidebar{max-height:65dvh}.gw-shell:not(.is-detail) .gw-article{display:none}.gw-shell.is-detail .gw-sidebar{display:none}.gw-shell:not(.is-detail) .gw-layout.is-collapsed .gw-sidebar{display:flex}.gw-article-body{overflow:visible;padding:14px}.gw-article-head{padding:14px 14px 0}.gw-preview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gw-toolbar{flex-wrap:wrap}.gw-title{font-size:24px}.gw-tag-btn,.gw-tree-toggle,.gw-quick,.gw-icon{min-height:44px}.gw-tabs{gap:12px}}
+  @media(prefers-reduced-motion:reduce){.gw-shell *{transition:none!important}}
 </style>
 
 <div class="gw-shell" id="gw-shell">
-  <section class="gw-hero">
-    <h3>Tag Glossary Wiki</h3>
-    <p>Browse your reusable tag collection as a local reference wiki. Articles are loaded from Danbooru only when selected and kept inside BatchBench.</p>
+  <section class="gw-hero gw-toolbar">
+    <div><h3><i class="bi bi-journal-richtext me-2" aria-hidden="true"></i>Tag Glossary Wiki</h3><p>Your reusable tag reference library.</p></div>
+    <div class="d-flex align-items-center gap-2"><button type="button" class="gw-icon d-none d-md-inline-grid" id="gw-toggle-sidebar" title="Toggle collection" aria-label="Toggle collection" aria-expanded="true"><i class="bi bi-layout-sidebar"></i></button><button type="button" class="btn btn-primary btn-sm" id="gw-open-add" disabled><i class="bi bi-plus-lg me-1"></i>Add tags</button></div>
   </section>
-
-  <section class="gw-manager">
-    <div class="gw-manager-block">
-      <label class="gw-manager-label" for="gw-add-tags">Add tags to collection</label>
-      <div class="gw-manager-row">
-        <input class="form-control form-control-sm" id="gw-add-tags" placeholder="tag one, tag two">
-        <select class="form-select form-select-sm" id="gw-add-tag-category"></select>
-        <button type="button" class="btn btn-sm btn-outline-info" id="gw-add-tags-btn">Add</button>
-      </div>
-      <div class="gw-add-feedback" id="gw-add-feedback" aria-live="polite"></div>
-    </div>
-    <div class="gw-manager-block">
-      <label class="gw-manager-label" for="gw-add-category">Create category</label>
-      <div class="gw-manager-row">
-        <input class="form-control form-control-sm" id="gw-add-category" placeholder="Category name">
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="gw-add-category-btn">Create</button>
-      </div>
-    </div>
-    <div class="gw-sync" id="gw-sync">Loading collection...</div>
-  </section>
-
-  <div class="gw-layout">
+  <div class="gw-layout" id="gw-layout">
     <aside class="gw-sidebar">
       <div class="gw-sidebar-tools">
-        <input class="form-control form-control-sm" id="gw-search" placeholder="Search collection tags">
-        <select class="form-select form-select-sm" id="gw-category-filter"></select>
-        <div class="gw-stats" id="gw-stats"></div>
+        <div class="gw-tree-head"><strong>Collection</strong><button type="button" class="gw-icon" id="gw-open-category" title="Create category" aria-label="Create category" disabled><i class="bi bi-folder-plus"></i></button></div>
+        <input class="form-control form-control-sm" id="gw-search" placeholder="Find a tag..." aria-label="Search collection tags">
+        <button type="button" class="gw-quick is-active" data-gw-filter="__all__"><i class="bi bi-collection"></i>All tags <span class="gw-count" id="gw-all-count"></span></button>
+        <button type="button" class="gw-quick" data-gw-filter="__recent__"><i class="bi bi-clock-history"></i>Recently viewed</button>
+        <button type="button" class="gw-quick" data-gw-filter="__favorites__"><i class="bi bi-star"></i>Favorites</button>
+        <div class="small text-muted mt-2">Categories</div>
       </div>
-      <div id="gw-collection"></div>
+      <div id="gw-collection"></div><div class="gw-stats" id="gw-stats"></div>
     </aside>
-
     <article class="gw-article" id="gw-article">
       <header class="gw-article-head">
-        <div>
-          <button type="button" class="btn btn-sm btn-outline-light d-sm-none mb-2" id="gw-back-results">← Back to search results</button>
-          <h4 class="gw-title" id="gw-title">Choose a glossary tag</h4>
-          <div class="gw-meta" id="gw-meta"></div>
+        <div class="gw-reader-nav">
+          <button type="button" class="gw-icon d-md-none" id="gw-back-results" title="Back to collection" aria-label="Back to collection"><i class="bi bi-list"></i></button>
+          <button type="button" class="gw-icon" id="gw-history-back" title="Previous article" aria-label="Previous article" disabled><i class="bi bi-arrow-left"></i></button>
+          <button type="button" class="gw-icon" id="gw-history-next" title="Next article" aria-label="Next article" disabled><i class="bi bi-arrow-right"></i></button>
+          <span id="gw-breadcrumb">Collection</span>
         </div>
-        <div class="gw-actions">
-          <select class="form-select form-select-sm d-none" id="gw-active-category" aria-label="Move tag to category"></select>
-          <button type="button" class="btn btn-sm btn-outline-info d-none" id="gw-add-active">Add to collection</button>
-          <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="gw-rename-active">Rename</button>
-          <button type="button" class="btn btn-sm btn-outline-danger d-none" id="gw-delete-active">Delete</button>
+        <div class="gw-heading">
+          <div><h4 class="gw-title" id="gw-title">Explore your tag library</h4><div class="gw-meta" id="gw-meta"></div></div>
+          <div class="gw-actions d-none" id="gw-article-actions">
+            <button type="button" class="btn btn-sm btn-outline-light" id="gw-copy"><i class="bi bi-copy me-1"></i>Copy tag</button>
+            <button type="button" class="gw-icon" id="gw-favorite" aria-label="Toggle favorite" aria-pressed="false" title="Favorite"><i class="bi bi-star"></i></button>
+            <button type="button" class="gw-icon" id="gw-retry" aria-label="Reload article" title="Reload article"><i class="bi bi-arrow-clockwise"></i></button>
+            <a class="gw-icon" id="gw-source" target="_blank" rel="noopener noreferrer" title="Open Danbooru wiki" aria-label="Open Danbooru wiki"><i class="bi bi-box-arrow-up-right"></i></a>
+            <button type="button" class="btn btn-sm btn-primary d-none" id="gw-add-active">Add to collection</button>
+            <details class="gw-more" id="gw-more"><summary class="gw-icon" title="Manage tag" aria-label="Manage tag"><i class="bi bi-three-dots"></i></summary><div class="gw-menu">
+              <label class="small text-muted" for="gw-active-category">Move to category</label><select class="form-select form-select-sm" id="gw-active-category"></select>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="gw-rename-active">Rename tag</button><button type="button" class="btn btn-sm btn-outline-danger" id="gw-delete-active">Remove from collection</button>
+            </div></details>
+          </div>
+        </div>
+        <div class="gw-tabs d-none" id="gw-tabs" role="tablist" aria-label="Article sections">
+          <button role="tab" type="button" id="gw-tab-overview" data-gw-tab="overview" aria-controls="gw-overview" aria-selected="true">Overview</button>
+          <button role="tab" type="button" id="gw-tab-related" data-gw-tab="related" aria-controls="gw-related-panel" aria-selected="false">Related tags</button>
+          <button role="tab" type="button" id="gw-tab-wiki" data-gw-tab="wiki" aria-controls="gw-wiki-panel" aria-selected="false">Full wiki</button>
         </div>
       </header>
-      <div class="gw-article-body">
-        <div class="gw-status" id="gw-status">Select a tag from your collection to load its wiki article.</div>
-
-        <section class="gw-section d-none" id="gw-previews-section">
-          <div class="gw-section-title">Reference Images</div>
-          <div class="gw-preview-grid" id="gw-previews"></div>
-        </section>
-
-        <section class="gw-section d-none" id="gw-guidance-section">
-          <div class="gw-section-title">Tagging Guidance</div>
-          <div class="gw-guidance-grid">
-            <div class="gw-guidance">
-              <h6>Use when</h6>
-              <ul id="gw-use-when"></ul>
-            </div>
-            <div class="gw-guidance is-avoid">
-              <h6>Avoid or check alternatives when</h6>
-              <ul id="gw-avoid-when"></ul>
-            </div>
-          </div>
-          <div class="small text-muted mt-2">Quick guidance is extracted from the Danbooru wiki text. Read the full explanation for edge cases.</div>
-        </section>
-
-        <section class="gw-section d-none" id="gw-wiki-section">
-          <div class="gw-section-title">Explanation</div>
-          <div class="gw-wiki-body" id="gw-wiki-body"></div>
-        </section>
-
-        <div class="gw-rel-grid">
-          <section class="gw-section d-none" id="gw-relationships-section">
-            <div class="gw-section-title">Tag Relationships</div>
-            <div id="gw-relationships"></div>
-          </section>
-          <section class="gw-section d-none" id="gw-groups-section">
-            <div class="gw-section-title">Related Tag Groups</div>
-            <div class="gw-chip-wrap" id="gw-groups"></div>
-          </section>
+      <div class="gw-article-body" id="gw-reader">
+        <div class="gw-status" id="gw-status" role="status">Select a tag from your collection.</div>
+        <div class="gw-welcome" id="gw-welcome"><i class="bi bi-book"></i><h5 class="mt-3">Explore your collection</h5><p class="text-muted">Find a tag to view its definition, guidance and examples.</p><div class="gw-welcome-stats" id="gw-welcome-stats"></div><div class="gw-chip-wrap justify-content-center mt-3" id="gw-welcome-recent"></div></div>
+        <div id="gw-overview" role="tabpanel" aria-labelledby="gw-tab-overview" class="d-none">
+          <section class="gw-section mb-4 d-none" id="gw-definition-section"><h5 class="gw-section-title">Definition</h5><div id="gw-definition"></div></section>
+          <section class="gw-section mb-4 d-none" id="gw-guidance-section"><h5 class="gw-section-title">Tagging guidance <i class="bi bi-info-circle small text-muted" title="Extracted from the original wiki; consult Full wiki for context."></i></h5><div class="gw-guidance-grid"><div class="gw-guidance" id="gw-use-panel"><h6><i class="bi bi-check-circle text-success me-2"></i>Use when</h6><ul id="gw-use-when"></ul></div><div class="gw-guidance is-avoid" id="gw-avoid-panel"><h6><i class="bi bi-exclamation-triangle me-2"></i>Avoid or check alternatives when</h6><ul id="gw-avoid-when"></ul></div></div></section>
+          <section class="gw-section mb-4 d-none" id="gw-previews-section"><div class="gw-section-head"><h5 class="gw-section-title mb-0">Visual references</h5><button type="button" class="btn btn-sm btn-outline-light" id="gw-view-all"></button></div><div class="gw-preview-grid mt-2" id="gw-previews"></div></section>
+          <section class="gw-section d-none" id="gw-similar-section"><h5 class="gw-section-title">Wiki-linked tags</h5><div class="gw-chip-wrap" id="gw-similar"></div></section>
         </div>
-
-        <section class="gw-section d-none" id="gw-wiki-linked-section">
-          <div class="gw-section-title">Wiki-Linked Tags</div>
-          <div class="gw-chip-wrap" id="gw-wiki-linked"></div>
-        </section>
-
-        <section class="gw-section d-none" id="gw-related-section">
-          <div class="gw-section-title">Common Related Tags</div>
-          <div class="gw-chip-wrap" id="gw-related"></div>
-        </section>
+        <div id="gw-related-panel" role="tabpanel" aria-labelledby="gw-tab-related" class="d-none">
+          <div class="gw-rel-grid">
+            <section class="gw-section d-none" id="gw-relationships-section"><h5 class="gw-section-title">Tag relationships</h5><div id="gw-relationships"></div></section>
+            <section class="gw-section d-none" id="gw-groups-section"><h5 class="gw-section-title">Related tag groups</h5><div id="gw-groups"></div></section>
+            <section class="gw-section d-none" id="gw-wiki-linked-section"><h5 class="gw-section-title">Wiki-linked tags</h5><div class="gw-chip-wrap" id="gw-wiki-linked"></div></section>
+            <section class="gw-section d-none" id="gw-related-section"><h5 class="gw-section-title">Common related tags</h5><p class="small text-muted">Frequently co-occurring tags, not necessarily synonyms.</p><div id="gw-related"></div><button type="button" class="btn btn-sm btn-outline-light mt-2" id="gw-more-related">Show more</button></section>
+            <div class="gw-empty d-none" id="gw-no-related">No relationship data available.</div>
+          </div>
+        </div>
+        <div id="gw-wiki-panel" role="tabpanel" aria-labelledby="gw-tab-wiki" class="d-none"><section class="gw-section" id="gw-wiki-section"><h5 class="gw-section-title">Original wiki article</h5><div class="gw-wiki-body" id="gw-wiki-body"></div></section></div>
       </div>
     </article>
   </div>
+  <div class="gw-sync" id="gw-sync" role="status">Loading collection...</div>
 </div>
+<div class="modal fade" id="gwAddModal" tabindex="-1" aria-labelledby="gw-add-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="background:var(--bb-card);color:var(--bb-text)">
+  <div class="modal-header"><h5 id="gw-add-title" class="modal-title">Add tags to collection</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><label class="form-label" for="gw-add-tags">Tags <i class="bi bi-info-circle" title="Separate tags using commas, semicolons or new lines."></i></label><textarea class="form-control" rows="3" id="gw-add-tags" placeholder="wispy bangs, choppy bangs"></textarea><div class="gw-chip-wrap mt-2" id="gw-add-preview"></div><div class="small text-muted mt-1" id="gw-add-count"></div><label class="form-label mt-3" for="gw-add-tag-category">Category</label><select class="form-select" id="gw-add-tag-category"></select><div class="d-none mt-2" id="gw-new-inline"><label for="gw-inline-category" class="form-label">New category name</label><input class="form-control" id="gw-inline-category" maxlength="40"></div><div class="gw-add-feedback mt-2" id="gw-add-feedback" aria-live="polite"></div></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Close</button><button type="button" class="btn btn-primary" id="gw-add-tags-btn">Add tags</button></div>
+</div></div></div>
+<div class="modal fade" id="gwCategoryModal" tabindex="-1" aria-labelledby="gw-category-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="background:var(--bb-card);color:var(--bb-text)">
+  <div class="modal-header"><h5 id="gw-category-title" class="modal-title">Create category</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><label for="gw-add-category" class="form-label">Category name</label><input class="form-control" id="gw-add-category" maxlength="40"></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="gw-add-category-btn">Create</button></div>
+</div></div></div>
 
 <div class="modal fade" id="gwPreviewModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered">
@@ -215,9 +259,21 @@
     activeData: null,
     reqSeq: 0,
     previews: [],
-    previewIndex: 0
+    previewIndex: 0, loaded:false, saving:false, expanded:new Set(), history:[], historyIndex:-1, tab:'overview', galleryExpanded:false, relatedLimit:12, favorites:[], recent:[]
   };
 
+  const prefKey='bb.glossary.workspace.v1';
+  let prefs={};try{prefs=JSON.parse(localStorage.getItem(prefKey)||'{}')||{};}catch(_){}
+  state.expanded=new Set(Array.isArray(prefs.expanded)?prefs.expanded:[]);
+  state.favorites=Array.isArray(prefs.favorites)?prefs.favorites.filter(t=>typeof t==='string'):[];
+  state.recent=Array.isArray(prefs.recent)?prefs.recent.filter(t=>typeof t==='string').slice(0,30):[];
+  function persistUI(){try{localStorage.setItem(prefKey,JSON.stringify({expanded:[...state.expanded],favorites:state.favorites,recent:state.recent,collapsed:get('gw-layout').classList.contains('is-collapsed')}));}catch(_){}}
+  function node(tag,cls,content){const el=document.createElement(tag);if(cls)el.className=cls;if(content!==undefined)el.textContent=content;return el;}
+  function icon(name){const el=node('i','bi bi-'+name);el.setAttribute('aria-hidden','true');return el;}
+  function button(label,cls,fn){const el=node('button',cls,label);el.type='button';el.addEventListener('click',fn);return el;}
+  function switchTab(tab,reset=true){state.tab=tab;Object.entries({overview:'gw-overview',related:'gw-related-panel',wiki:'gw-wiki-panel'}).forEach(([key,id])=>get(id).classList.toggle('d-none',!state.activeData||key!==tab));document.querySelectorAll('#gw-tabs [data-gw-tab]').forEach(el=>{const selected=el.dataset.gwTab===tab;el.setAttribute('aria-selected',String(selected));el.tabIndex=selected?0:-1;});if(reset)get('gw-reader').scrollTop=0;}
+  function setBusy(){for(const id of ['gw-open-add','gw-open-category','gw-add-tags-btn','gw-add-category-btn','gw-active-category','gw-rename-active','gw-delete-active','gw-add-active'])get(id).disabled=!state.loaded||state.saving;document.querySelectorAll('#gw-collection [data-gw-mutation]').forEach(el=>el.disabled=!state.loaded||state.saving);}
+  async function copyText(value,control){try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);else{const t=node('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.append(t);try{t.select();if(!document.execCommand('copy'))throw Error('Clipboard unavailable');}finally{t.remove();}}if(control){const old=control.innerHTML;control.textContent='Copied';control.disabled=true;setTimeout(()=>{control.innerHTML=old;control.disabled=false;},900);}}catch(err){setSync('Copy failed: '+err.message,true);}}
   function normalizeTag(raw){
     return String(raw || '').trim().toLowerCase().replace(/_+/g, ' ').replace(/\s+/g, ' ');
   }
@@ -317,43 +373,29 @@
       renderCollection();
       broadcastGlossary();
       setSync('Collection synced.');
-      const firstTag = categories().flatMap(category => state.glossary.categories[category] || [])[0];
-      if (!state.activeTag && firstTag){
-        state.activeTag = firstTag;
-        renderCollection();
-        if (isWikiVisible()) selectTag(firstTag, {focusDetail:false});
-      }
+      state.loaded = true;setBusy();
     }catch(err){
       setSync(`Collection load failed: ${err.message || err}`, true);
     }
   }
 
   async function saveGlossary(){
-    state.glossary.updated_at = Date.now();
-    state.glossary = normalizeGlossary(state.glossary);
-    renderCollection();
-    broadcastGlossary();
-    setSync('Saving collection...');
+    if(!state.loaded||state.saving)return false;
+    state.saving=true;state.glossary.updated_at=Date.now();state.glossary=normalizeGlossary(state.glossary);renderCollection();setSync('Saving collection...');
     try{
-      const res = await fetch('/api/tags/glossary', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ glossary: state.glossary })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      state.glossary = normalizeGlossary(data.glossary);
-      renderCollection();
-      broadcastGlossary();
-      setSync('Collection saved.');
+      const res=await fetch('/api/tags/glossary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({glossary:state.glossary})});
+      const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||'HTTP '+res.status);
+      state.glossary=normalizeGlossary(data.glossary);broadcastGlossary();setSync('Collection saved.');return true;
     }catch(err){
-      setSync(`Collection save failed: ${err.message || err}`, true);
-    }
+      state.loaded=false;setSync('Collection save failed: '+(err.message||err)+'. Reloading saved collection.',true);
+      try{const res=await fetch('/api/tags/glossary');const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||'HTTP '+res.status);state.glossary=normalizeGlossary(data.glossary);state.loaded=true;broadcastGlossary();}catch(reload){setSync('Collection could not be reloaded. Reopen BatchBench before editing: '+reload.message,true);}
+      return false;
+    }finally{state.saving=false;renderCollection();setBusy();}
   }
 
   function saveTagMetaFromInfo(rawTag, info){
     const tag = normalizeTag(rawTag);
-    if (!tag || !categoryFor(tag) || !info || typeof info !== 'object') return;
+    if (!state.loaded || state.saving || !tag || !categoryFor(tag) || !info || typeof info !== 'object') return;
     const parsedPostCount = Number.parseInt(info.post_count, 10);
     const parsedCategory = Number.parseInt(info.category, 10);
     const next = {
@@ -412,9 +454,9 @@
     return parts.join(' ');
   }
 
-  function addTags(raw, category){
+  async function addTags(raw, category){
+    if(!state.loaded||state.saving)return null;
     const target = normalizeCategory(category);
-    if (!state.glossary.categories[target]) state.glossary.categories[target] = [];
     const result = { added: [], existing: [], repeated: [] };
     const seenInput = new Set();
     const tags = String(raw || '').split(/[,;\n]+/).map(normalizeTag).filter(Boolean);
@@ -429,16 +471,17 @@
         result.existing.push({ tag, category: existingCategory });
         return;
       }
+      if(!state.glossary.categories[target])state.glossary.categories[target]=[];
       state.glossary.categories[target].push(tag);
       result.added.push(tag);
     });
-    state.glossary.categories[target] = Array.from(new Set(state.glossary.categories[target])).sort((a,b)=> a.localeCompare(b));
-    if (result.added.length) void saveGlossary();
+    if(result.added.length){state.glossary.categories[target]=Array.from(new Set(state.glossary.categories[target])).sort((a,b)=>a.localeCompare(b));if(!(await saveGlossary())){setAddFeedback('Could not save tags. Input preserved; try again.','warning');return null;}}
     setAddFeedback(summarizeAddResult(result, target), result.existing.length || result.repeated.length ? 'warning' : (result.added.length ? 'success' : ''));
     return result;
   }
 
   function moveTag(tag, category){
+    if(!state.loaded||state.saving)return;
     const cleanTag = normalizeTag(tag);
     if (!cleanTag) return;
     const target = normalizeCategory(category);
@@ -446,33 +489,34 @@
     removeFromBuckets(cleanTag);
     state.glossary.categories[target].push(cleanTag);
     state.glossary.categories[target] = Array.from(new Set(state.glossary.categories[target])).sort((a,b)=> a.localeCompare(b));
-    setAddFeedback(`Moved ${cleanTag} to ${target}.`, 'success');
+    state.expanded.add(target);persistUI();
     void saveGlossary();
   }
 
   function deleteTag(tag){
+    if(!state.loaded||state.saving)return;
     const cleanTag = normalizeTag(tag);
     if (!cleanTag) return;
     removeFromBuckets(cleanTag);
     void saveGlossary();
   }
 
-  function renameTag(tag){
+  async function renameTag(tag){
+    if(!state.loaded||state.saving)return;
     const cleanTag = normalizeTag(tag);
     const currentCategory = categoryFor(cleanTag) || 'Unsorted';
     const raw = prompt('Rename glossary tag', cleanTag);
     const nextTag = normalizeTag(raw);
     if (!raw || !nextTag || nextTag === cleanTag) return;
+    if(categoryFor(nextTag)){setSync('A tag with that name already exists. Nothing changed.',true);return;}
     removeFromBuckets(cleanTag);
-    removeFromBuckets(nextTag);
     state.glossary.categories[currentCategory].push(nextTag);
     state.glossary.categories[currentCategory] = Array.from(new Set(state.glossary.categories[currentCategory])).sort((a,b)=> a.localeCompare(b));
-    state.activeTag = nextTag;
-    void saveGlossary();
-    selectTag(nextTag);
+    if(await saveGlossary()){state.favorites=state.favorites.map(t=>t===cleanTag?nextTag:t);persistUI();selectTag(nextTag);}
   }
 
-  function createCategory(){
+  async function createCategory(){
+    if(!state.loaded||state.saving)return;
     const input = get('gw-add-category');
     const category = normalizeCategory(input?.value || '');
     if (!input?.value.trim()){
@@ -481,18 +525,17 @@
     }
     if (!state.glossary.categories[category]){
       state.glossary.categories[category] = [];
-      void saveGlossary();
+      if(!(await saveGlossary()))return;
     }
-    input.value = '';
-    renderCollection();
-    get('gw-add-tag-category').value = category;
+    state.expanded.add(category);persistUI();input.value='';renderCollection();bootstrap.Modal.getOrCreateInstance(get('gwCategoryModal')).hide();get('gw-add-tag-category').value=category;
   }
 
   function renameCategory(category){
-    if (category === 'Unsorted') return;
+    if (!state.loaded || state.saving || category === 'Unsorted') return;
     const raw = prompt('Rename glossary category', category);
     const nextCategory = normalizeCategory(raw);
     if (!raw || !nextCategory || nextCategory === category) return;
+    if(state.glossary.categories[nextCategory]){setSync('Category already exists. Nothing changed.',true);return;}
     state.glossary.categories[nextCategory] = Array.from(new Set([
       ...(state.glossary.categories[nextCategory] || []),
       ...(state.glossary.categories[category] || [])
@@ -502,7 +545,7 @@
   }
 
   function deleteCategory(category){
-    if (category === 'Unsorted') return;
+    if (!state.loaded || state.saving || category === 'Unsorted') return;
     const tags = state.glossary.categories[category] || [];
     if (!confirm(`Delete "${category}" and move its ${tags.length} tag(s) to Unsorted?`)) return;
     state.glossary.categories.Unsorted = Array.from(new Set([
@@ -533,73 +576,26 @@
   }
 
   function renderCollection(){
-    fillSelect(get('gw-add-tag-category'));
-    fillSelect(get('gw-category-filter'), true);
-    const filter = get('gw-category-filter');
-    if (filter) filter.value = categories().includes(state.filter) ? state.filter : '__all__';
-    const stats = get('gw-stats');
-    if (stats) stats.textContent = `${countTags()} tags in ${categories().length} categories`;
-    const wrap = get('gw-collection');
-    if (!wrap) return;
-    wrap.innerHTML = '';
-    let renderedTags = 0;
-    categories().forEach(category=>{
-      if (state.filter !== '__all__' && category !== state.filter) return;
-      const tags = (state.glossary.categories[category] || []).filter(tag => !state.search || tag.includes(state.search));
-      if (!tags.length && state.search) return;
-      const section = document.createElement('section');
-      section.className = 'gw-category';
-      const head = document.createElement('div');
-      head.className = 'gw-category-head';
-      const title = document.createElement('div');
-      title.className = 'gw-category-title';
-      title.textContent = `${category} (${(state.glossary.categories[category] || []).length})`;
-      head.appendChild(title);
-      if (category !== 'Unsorted'){
-        const actions = document.createElement('div');
-        actions.className = 'gw-category-actions';
-        const rename = document.createElement('button');
-        rename.type = 'button';
-        rename.className = 'gw-mini-btn';
-        rename.textContent = 'Rename';
-        rename.addEventListener('click', ()=> renameCategory(category));
-        actions.appendChild(rename);
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'gw-mini-btn is-danger';
-        del.textContent = 'Delete';
-        del.addEventListener('click', ()=> deleteCategory(category));
-        actions.appendChild(del);
-        head.appendChild(actions);
-      }
-      section.appendChild(head);
-      const list = document.createElement('div');
-      list.className = 'gw-tag-list';
-      if (!tags.length){
-        const empty = document.createElement('span');
-        empty.className = 'gw-empty';
-        empty.textContent = 'No tags yet.';
-        list.appendChild(empty);
-      }
-      tags.forEach(tag=>{
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `gw-tag-btn${tag === state.activeTag ? ' is-active' : ''}`;
-        btn.textContent = tag;
-        btn.addEventListener('click', ()=> selectTag(tag));
-        list.appendChild(btn);
-        renderedTags += 1;
-      });
-      section.appendChild(list);
-      wrap.appendChild(section);
+    const add=get('gw-add-tag-category'),prev=add.value;fillSelect(add);const opt=node('option','','+ Create new category');opt.value='__new__';add.append(opt);if(prev==='__new__')add.value=prev;
+    const wrap=get('gw-collection'),scroll=wrap.scrollTop,focusTag=document.activeElement?.dataset?.gwTag,focusCategory=document.activeElement?.dataset?.gwCategory;wrap.replaceChildren();
+    get('gw-stats').textContent=countTags()+' tags · '+categories().length+' categories';get('gw-all-count').textContent=countTags();
+    document.querySelectorAll('[data-gw-filter]').forEach(el=>{el.classList.toggle('is-active',el.dataset.gwFilter===state.filter);el.setAttribute('aria-pressed',String(el.dataset.gwFilter===state.filter));});
+    const makeRow=tag=>{const btn=button(tag,'gw-tag-btn'+(tag===state.activeTag?' is-active':''),()=>selectTag(tag));btn.dataset.gwTag=tag;if(tag===state.activeTag)btn.setAttribute('aria-current','true');btn.title=tag;return btn;};
+    if(state.filter==='__recent__'||state.filter==='__favorites__'){(state.filter==='__recent__'?state.recent:state.favorites).filter(t=>!state.search||t.includes(state.search)).forEach(t=>wrap.append(makeRow(t)));}
+    else categories().forEach(category=>{
+      const all=state.glossary.categories[category]||[],tags=all.filter(t=>!state.search||t.includes(state.search)).slice().sort((a,b)=>a.localeCompare(b));if(state.search&&!tags.length)return;
+      const sec=node('section','gw-category'),head=node('div','gw-category-head'),open=!!state.search||state.expanded.has(category);
+      const toggle=button('','gw-tree-toggle',()=>{if(state.search)return;open?state.expanded.delete(category):state.expanded.add(category);persistUI();renderCollection();});toggle.dataset.gwCategory=category;toggle.setAttribute('aria-expanded',String(open));toggle.append(icon(open?'chevron-down':'chevron-right'),icon(open?'folder2-open':'folder'),node('span','gw-tree-name',category),node('span','gw-count',String(state.search?tags.length:all.length)));head.append(toggle);
+      const more=node('details','gw-category-actions'),summary=node('summary','gw-icon');summary.title='Actions for '+category;summary.setAttribute('aria-label',summary.title);summary.append(icon('three-dots'));more.append(summary);
+      const menu=node('div','gw-menu');menu.append(button('Copy all tags','btn btn-sm btn-outline-light',e=>void copyText(all.join(', '),e.currentTarget)));
+      if(category!=='Unsorted')for(const [label,cls,fn] of [['Rename category','btn btn-sm btn-outline-secondary',()=>renameCategory(category)],['Delete category','btn btn-sm btn-outline-danger',()=>deleteCategory(category)]]){const btn=button(label,cls,fn);btn.dataset.gwMutation='true';menu.append(btn);}
+      more.append(menu);head.append(more);sec.append(head);
+      if(open){const list=node('div','gw-tag-list');tags.forEach(t=>list.append(makeRow(t)));if(!tags.length)list.append(node('span','gw-empty','No tags yet.'));sec.append(list);}wrap.append(sec);
     });
-    if (!wrap.children.length){
-      const empty = document.createElement('div');
-      empty.className = 'gw-empty';
-      empty.textContent = renderedTags ? '' : 'No collection tags match this search.';
-      wrap.appendChild(empty);
-    }
-    updateActiveActions();
+    if(!wrap.children.length)wrap.append(node('div','gw-empty',state.search?'No matching tags.':'No tags here yet.'));
+    wrap.scrollTop=scroll;if(focusTag||focusCategory){[...wrap.querySelectorAll('button')].find(el=>focusTag?el.dataset.gwTag===focusTag:el.dataset.gwCategory===focusCategory)?.focus({preventScroll:true});}
+    const stats=get('gw-welcome-stats');stats.replaceChildren();for(const [n,label] of [[countTags(),'Collected tags'],[categories().length,'Categories'],[(state.glossary.categories.Unsorted||[]).length,'Unsorted']]){const el=node('div');el.append(node('strong','',String(n)),node('span','',label));stats.append(el);}
+    const recent=get('gw-welcome-recent');recent.replaceChildren();state.recent.slice(0,5).forEach(t=>recent.append(makeChip(t)));updateActiveActions();setBusy();
   }
 
   function badge(text){
@@ -679,7 +675,7 @@
     state.previews = Array.isArray(items) ? items : [];
     const wrap = get('gw-previews');
     wrap.innerHTML = '';
-    state.previews.forEach((item, index)=>{
+    state.previews.slice(0,state.galleryExpanded?state.previews.length:4).forEach((item, index)=>{
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'gw-preview-btn';
@@ -688,15 +684,27 @@
       img.loading = 'lazy';
       img.src = item.preview_url || item.display_url;
       img.alt = `${state.activeTag} reference ${index + 1}`;
+      img.addEventListener('error',()=>{btn.replaceChildren(node('span','small text-muted','Image unavailable'));btn.disabled=true;},{once:true});
       btn.appendChild(img);
       btn.addEventListener('click', ()=> openPreview(index));
       wrap.appendChild(btn);
     });
     get('gw-previews-section').classList.toggle('d-none', !state.previews.length);
+    get('gw-view-all').classList.toggle('d-none',state.previews.length<=4);get('gw-view-all').textContent=state.galleryExpanded?'Show fewer':'View all '+state.previews.length;
   }
 
+  function renderRelated(){
+    const items=state.activeData?.related_details||[],wrap=get('gw-related');wrap.replaceChildren();
+    items.slice(0,state.relatedLimit).forEach(item=>{if(!item.name)return;const row=button('','gw-related-row',()=>selectTag(item.name)),meter=node('span','gw-meter'),bar=node('span'),v=Number.isFinite(item.frequency)?Math.max(0,Math.min(100,Math.round(item.frequency*100))):null;if(v!==null){bar.style.width=v+'%';meter.append(bar);}row.append(node('span','',normalizeTag(item.name)),meter,node('small','text-muted text-end',v===null?'—':v+'%'));wrap.append(row);});
+    get('gw-more-related').classList.toggle('d-none',items.length<=state.relatedLimit);
+  }
   function updateActiveActions(){
     const category = categoryFor(state.activeTag);
+    get('gw-article-actions').classList.toggle('d-none',!state.activeTag);get('gw-more').classList.toggle('d-none',!category);
+    get('gw-breadcrumb').textContent=category?'Collection / '+category:(state.activeTag?'Reference / Not in collection':'Collection');
+    get('gw-history-back').disabled=state.historyIndex<=0;get('gw-history-next').disabled=state.historyIndex>=state.history.length-1;
+    const fav=get('gw-favorite'),isFav=state.favorites.includes(state.activeTag);fav.setAttribute('aria-pressed',String(isFav));fav.replaceChildren(icon(isFav?'star-fill':'star'));fav.title=isFav?'Remove favorite':'Add favorite';
+    get('gw-source').href='https://danbooru.donmai.us/wiki_pages/'+encodeURIComponent(state.activeTag.replace(/ /g,'_'));
     const categorySelect = get('gw-active-category');
     const addBtn = get('gw-add-active');
     const renameBtn = get('gw-rename-active');
@@ -716,7 +724,7 @@
     const info = data.info || {};
     const wiki = data.wiki || {};
     if (data.info) saveTagMetaFromInfo(data.tag || state.activeTag, info);
-    get('gw-title').textContent = data.tag || state.activeTag;
+    get('gw-title').textContent = normalizeTag(data.tag || state.activeTag);
     const meta = get('gw-meta');
     meta.innerHTML = '';
     if (info.category_name) meta.appendChild(badge(info.category_name));
@@ -735,9 +743,11 @@
     const guidance = data.guidance || {};
     renderGuidanceList('gw-use-when', guidance.use_when, 'No concise usage rule was extracted. Read the explanation below.');
     renderGuidanceList('gw-avoid-when', guidance.avoid_when, 'No explicit exclusion rule was extracted. Check related tags for more specific alternatives.');
-    get('gw-guidance-section').classList.toggle('d-none', !wiki.body);
+    const use=(guidance.use_when||[]).filter(Boolean),avoid=(guidance.avoid_when||[]).filter(Boolean);
+    get('gw-use-panel').classList.toggle('d-none',!use.length);get('gw-avoid-panel').classList.toggle('d-none',!avoid.length);get('gw-guidance-section').classList.toggle('d-none',!use.length&&!avoid.length);
+    const definition=String(data.wiki_plain||wiki.body||'').trim().split(/\n\s*\n/)[0]||'';get('gw-definition').textContent=definition;get('gw-definition-section').classList.toggle('d-none',!definition);
     get('gw-wiki-body').textContent = data.wiki_plain || wiki.body || 'No Danbooru wiki explanation is available for this tag.';
-    get('gw-wiki-section').classList.toggle('d-none', !wiki.body);
+    get('gw-wiki-section').classList.remove('d-none');
     renderRelationships(data.relationships || {});
     const groups = get('gw-groups');
     groups.innerHTML = '';
@@ -745,24 +755,25 @@
     get('gw-groups-section').classList.toggle('d-none', !(data.tag_groups || []).length);
     renderChips('gw-wiki-linked', data.wiki_linked_tags || [], item => item.post_count ? item.post_count.toLocaleString() : '');
     get('gw-wiki-linked-section').classList.toggle('d-none', !(data.wiki_linked_tags || []).length);
-    renderChips('gw-related', data.related_details || [], item => Number.isFinite(item.frequency) ? `${Math.round(item.frequency * 100)}%` : '');
+    renderChips('gw-similar',(data.wiki_linked_tags||[]).slice(0,6));get('gw-similar-section').classList.toggle('d-none',!(data.wiki_linked_tags||[]).length);renderRelated();
     get('gw-related-section').classList.toggle('d-none', !(data.related_details || []).length);
-    updateActiveActions();
+    get('gw-no-related').classList.toggle('d-none',!['gw-relationships-section','gw-groups-section','gw-wiki-linked-section','gw-related-section'].every(id=>get(id).classList.contains('d-none')));get('gw-tabs').classList.remove('d-none');switchTab(state.tab,false);updateActiveActions();
   }
 
-  async function selectTag(rawTag, {focusDetail=true}={}){
+  async function selectTag(rawTag, {focusDetail=true,record=true}={}){
     const tag = normalizeTag(rawTag);
     if (!tag) return;
-    if (focusDetail && window.matchMedia('(max-width:575.98px)').matches){
+    if (focusDetail && window.matchMedia('(max-width:767.98px)').matches){
       get('gw-shell')?.classList.add('is-detail');
       get('gw-article')?.scrollIntoView({block:'start'});
     }
-    state.activeTag = tag;
-    state.activeData = null;
-    renderCollection();
+    if(record&&state.history[state.historyIndex]!==tag){state.history=state.history.slice(0,state.historyIndex+1);state.history.push(tag);state.historyIndex=state.history.length-1;}
+    state.recent=[tag,...state.recent.filter(t=>t!==tag)].slice(0,30);const category=categoryFor(tag);if(category&&!state.search)state.expanded.add(category);
+    state.activeTag=tag;state.activeData=null;state.previews=[];state.galleryExpanded=false;state.relatedLimit=12;
+    get('gw-welcome').classList.add('d-none');get('gw-tabs').classList.add('d-none');switchTab('overview');persistUI();renderCollection();
     get('gw-title').textContent = tag;
     get('gw-meta').innerHTML = '';
-    setStatus(`Loading "${tag}"...`);
+    setStatus(`Loading "${tag}"...`);get("gw-reader").setAttribute("aria-busy","true");
     const seq = ++state.reqSeq;
     try{
       const res = await fetch('/api/danbooru/tag-wiki', {
@@ -778,7 +789,7 @@
       if (seq !== state.reqSeq) return;
       setStatus(`Failed to load "${tag}": ${err.message || err}`, true);
       updateActiveActions();
-    }
+    }finally{if(seq===state.reqSeq)get('gw-reader').removeAttribute('aria-busy');}
   }
 
   function openPreview(index){
@@ -802,60 +813,33 @@
     renderPreviewModal();
   }
 
-  function ensureActiveArticle(){
-    if (state.activeData) return;
-    const firstTag = state.activeTag || categories().flatMap(category => state.glossary.categories[category] || [])[0];
-    if (firstTag) selectTag(firstTag, {focusDetail:false});
-  }
-
-  window.bbOnToolReady( ()=>{
-    get('gw-back-results')?.addEventListener('click', () => {
-      get('gw-shell')?.classList.remove('is-detail');
-      get('gw-search')?.focus();
-    });
+  window.bbOnToolReady(()=>{
+    const modal=id=>bootstrap.Modal.getOrCreateInstance(get(id));
+    function refreshAddPreview(){const tags=[...new Set(get('gw-add-tags').value.split(/[,;\n]+/).map(normalizeTag).filter(Boolean))],wrap=get('gw-add-preview');wrap.replaceChildren();tags.slice(0,16).forEach(t=>wrap.append(node('span','gw-chip',t)));get('gw-add-count').textContent=tags.length+' unique · '+tags.filter(t=>!categoryFor(t)).length+' new'+(tags.length>16?' · +'+(tags.length-16)+' more':'');get('gw-new-inline').classList.toggle('d-none',get('gw-add-tag-category').value!=='__new__');}
+    const openAdd=tag=>{if(!state.loaded||state.saving)return;get('gw-add-tags').value=typeof tag==='string'?tag:'';setAddFeedback();refreshAddPreview();modal('gwAddModal').show();};
+    get('gw-toggle-sidebar').addEventListener('click',()=>{const collapsed=get('gw-layout').classList.toggle('is-collapsed');get('gw-toggle-sidebar').setAttribute('aria-expanded',String(!collapsed));persistUI();});
+    if(prefs.collapsed){get('gw-layout').classList.add('is-collapsed');get('gw-toggle-sidebar').setAttribute('aria-expanded','false');}
+    get('gw-back-results').addEventListener('click',()=>{get('gw-shell').classList.remove('is-detail');get('gw-search').focus();});
+    get('gw-search').addEventListener('input',e=>{state.search=normalizeTag(e.target.value);if(state.search)state.filter='__all__';renderCollection();});
+    document.querySelectorAll('[data-gw-filter]').forEach(el=>el.addEventListener('click',()=>{state.filter=el.dataset.gwFilter;state.search='';get('gw-search').value='';renderCollection();}));
+    get('gw-open-add').addEventListener('click',()=>openAdd());get('gw-add-active').addEventListener('click',()=>openAdd(state.activeTag));get('gw-open-category').addEventListener('click',()=>modal('gwCategoryModal').show());
+    get('gw-add-tags').addEventListener('input',refreshAddPreview);get('gw-add-tag-category').addEventListener('change',refreshAddPreview);
+    get('gw-add-tags-btn').addEventListener('click',async()=>{const input=get('gw-add-tags'),select=get('gw-add-tag-category'),category=select.value==='__new__'?get('gw-inline-category').value.trim():select.value;if(!category){setAddFeedback('Enter a category name.','warning');return;}const result=await addTags(input.value,category);if(result&&(result.added.length||result.existing.length||result.repeated.length)){input.value='';state.expanded.add(normalizeCategory(category));persistUI();renderCollection();refreshAddPreview();}});
+    get('gw-add-category-btn').addEventListener('click',createCategory);get('gw-add-category').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void createCategory();}});
+    get('gw-active-category').addEventListener('change',e=>{get('gw-more').open=false;moveTag(state.activeTag,e.target.value);});
+    get('gw-rename-active').addEventListener('click',()=>{get('gw-more').open=false;void renameTag(state.activeTag);});
+    get('gw-delete-active').addEventListener('click',()=>{get('gw-more').open=false;if(state.activeTag&&confirm('Remove "'+state.activeTag+'" from your glossary?'))deleteTag(state.activeTag);});
+    get('gw-copy').addEventListener('click',e=>void copyText(state.activeTag,e.currentTarget));
+    get('gw-favorite').addEventListener('click',()=>{if(!state.activeTag)return;state.favorites=state.favorites.includes(state.activeTag)?state.favorites.filter(t=>t!==state.activeTag):[state.activeTag,...state.favorites];persistUI();renderCollection();});
+    get('gw-retry').addEventListener('click',()=>{if(state.activeTag)void selectTag(state.activeTag,{record:false});});
+    for(const [id,step] of [['gw-history-back',-1],['gw-history-next',1]])get(id).addEventListener('click',()=>{const n=state.historyIndex+step;if(n>=0&&n<state.history.length){state.historyIndex=n;void selectTag(state.history[n],{record:false});}});
+    const tabs=[...document.querySelectorAll('#gw-tabs [data-gw-tab]')];tabs.forEach((el,index)=>{el.addEventListener('click',()=>switchTab(el.dataset.gwTab));el.addEventListener('keydown',e=>{let n=index;if(e.key==='ArrowRight')n=(index+1)%tabs.length;else if(e.key==='ArrowLeft')n=(index+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();switchTab(tabs[n].dataset.gwTab);tabs[n].focus();});});
+    get('gw-view-all').addEventListener('click',()=>{state.galleryExpanded=!state.galleryExpanded;renderPreviews(state.previews);});get('gw-more-related').addEventListener('click',()=>{state.relatedLimit+=12;renderRelated();});
+    get('gw-preview-prev').addEventListener('click',()=>stepPreview(-1));get('gw-preview-next').addEventListener('click',()=>stepPreview(1));get('gwPreviewModal').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();stepPreview(e.key==='ArrowLeft'?-1:1);}});
+    get('gw-preview-img').addEventListener('error',()=>{get('gw-preview-index').textContent='Image unavailable · '+(state.previewIndex+1)+' / '+state.previews.length;});
+    document.addEventListener('click',e=>{for(const el of document.querySelectorAll('#gw-shell details[open]'))if(!el.contains(e.target))el.open=false;});
+    document.addEventListener('bb:glossary-updated',e=>{if(e.detail?.source==='glossary-wiki'||!e.detail?.glossary||state.saving)return;state.glossary=normalizeGlossary(e.detail.glossary);renderCollection();});
     void loadGlossary();
-    document.querySelector('[data-bs-target="#tab-tag-wiki"]')?.addEventListener('shown.bs.tab', ensureActiveArticle);
-    get('gw-search')?.addEventListener('input', e=>{
-      state.search = normalizeTag(e.target.value);
-      renderCollection();
-    });
-    get('gw-category-filter')?.addEventListener('change', e=>{
-      state.filter = e.target.value || '__all__';
-      renderCollection();
-    });
-    get('gw-add-tags-btn')?.addEventListener('click', ()=>{
-      const input = get('gw-add-tags');
-      const result = addTags(input?.value || '', get('gw-add-tag-category')?.value || 'Unsorted');
-      if ((result.added.length || result.existing.length || result.repeated.length) && input) input.value = '';
-    });
-    get('gw-add-tags')?.addEventListener('keydown', e=>{
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      get('gw-add-tags-btn')?.click();
-    });
-    get('gw-add-category-btn')?.addEventListener('click', createCategory);
-    get('gw-add-category')?.addEventListener('keydown', e=>{
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      createCategory();
-    });
-    get('gw-active-category')?.addEventListener('change', e=> moveTag(state.activeTag, e.target.value));
-    get('gw-add-active')?.addEventListener('click', ()=>{
-      const result = addTags(state.activeTag, get('gw-add-tag-category')?.value || 'Unsorted');
-      if (result.added.length) updateActiveActions();
-    });
-    get('gw-rename-active')?.addEventListener('click', ()=> renameTag(state.activeTag));
-    get('gw-delete-active')?.addEventListener('click', ()=>{
-      if (!state.activeTag || !confirm(`Delete "${state.activeTag}" from your glossary?`)) return;
-      deleteTag(state.activeTag);
-    });
-    get('gw-preview-prev')?.addEventListener('click', ()=> stepPreview(-1));
-    get('gw-preview-next')?.addEventListener('click', ()=> stepPreview(1));
-    document.addEventListener('bb:glossary-updated', e=>{
-      if (e.detail?.source === 'glossary-wiki' || !e.detail?.glossary) return;
-      state.glossary = normalizeGlossary(e.detail.glossary);
-      renderCollection();
-    });
   });
 })();
 </script>
