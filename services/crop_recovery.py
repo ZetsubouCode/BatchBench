@@ -143,7 +143,13 @@ def restore(root,op):
     dest=fs.safe_path(root,data["source"])
     original=fs.safe_path(folder,"original")
     expected=data["files"][0]["sha"]
-    if not dest.is_file() or sha256_file(dest)!=expected or sha256_file(original)!=data["original_sha"]:
+    if not dest.is_file() or not original.is_file():
+        raise ValueError("Current image or recovery original missing")
+    if sha256_file(dest)==data["original_sha"] and data["state"]!="complete":
+        data["state"]="restored"
+        write(folder,data)
+        return data
+    if sha256_file(dest)!=expected or sha256_file(original)!=data["original_sha"]:
         raise ValueError("Current image or recovery original changed; no overwrite performed")
     tmp=stage(dest)
     try:
@@ -178,6 +184,8 @@ def withdraw_outputs(root,folder,data):
             if item["state"]=="pending":
                 continue
             raise ValueError("Previously published file missing: "+rel)
+        if item["state"]=="pending":
+            raise ValueError("Interrupted publication ownership is uncertain; inspect manually: "+rel)
         if sha256_file(src)!=item["sha"] or dest.exists():
             raise ValueError("Output changed or recovery destination occupied: "+rel)
         pending.append((src,dest,item))

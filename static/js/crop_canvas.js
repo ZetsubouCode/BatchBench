@@ -42,7 +42,8 @@ function create(canvas,changed){
   e.preventDefault();canvas.focus();canvas.setPointerCapture(e.pointerId);
   if(panTool||e.button===1){drag={type:'pan',x:e.clientX,y:e.clientY,px:panX,py:panY};return;}
   const p=point(e),b=active().slice(),t=12/transform.scale;const hi=handles(b).findIndex(([x,y])=>Math.abs(x-p[0])<=t&&Math.abs(y-p[1])<=t);
-  drag={type:hi>=0?'resize':p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&!e.shiftKey?'move':'new',hi,p,b};
+  const [w,h]=size(),full=b[0]===0&&b[1]===0&&b[2]===w&&b[3]===h;
+  drag={type:hi>=0?'resize':!full&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&!e.shiftKey?'move':'new',hi,p,b};
  });
  canvas.addEventListener('pointermove',e=>{
   if(!enabled||!drag||!draft)return;

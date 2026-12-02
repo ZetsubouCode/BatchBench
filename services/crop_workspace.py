@@ -406,8 +406,8 @@ def action(job_id,path,action,d=None):
                 tmp.unlink(missing_ok=True)
         try:
             if opt["mode"]=="replace":
-                mark_culling(root,path,old_stamp,r["stamp"])
                 ic.invalidate_related(root)
+                mark_culling(root,path,old_stamp,r["stamp"])
             else:
                 ic.invalidate_related(output)
         except (OSError,ValueError,TypeError,KeyError) as exc:

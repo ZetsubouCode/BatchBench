@@ -3418,7 +3418,12 @@ def api_crop_history():
 def api_crop_restore():
     try:
         p=request.get_json(silent=True) or {}
-        return jsonify(crop_workspace.restore(_crop_root(p.get("root")),str(p.get("operation") or "")))
+        root=_crop_root(p.get("root"))
+        op=str(p.get("operation") or "")
+        manifest=crop_workspace.q.read_json(crop_workspace.fs.safe_path(crop_workspace.recovery.operation_folder(root,op),"manifest.json"))
+        if not _is_allowed_path(Path(manifest["output"])):
+            raise ValueError("Recovery output outside allowed roots")
+        return jsonify(crop_workspace.restore(root,op))
     except (ValueError,OSError,TypeError,KeyError,RuntimeError) as exc:
         return _json_error(str(exc),409)
 
