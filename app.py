@@ -24,7 +24,7 @@ from services.registry import TOOL_REGISTRY
 from services import knowledge_base
 from services import normalizer
 from services import offline_tagger
-from services import dataset_health, duplicate_finder, image_culling
+from services import dataset_health, duplicate_finder, image_culling, crop_workspace
 from services import combine_datasets, group_renamer, merge_groups_tool
 from services import clip_token_check
 from services import pair_moves
@@ -250,6 +250,7 @@ WORKFLOW_GUIDE_META = [
     {"readme_title": "Dataset Health", "id": "health", "icon": "heart-pulse", "title": "Dataset Health"},
     {"readme_title": "Duplicate Finder", "id": "duplicates", "icon": "images", "title": "Duplicate Finder"},
     {"readme_title": "Image Culling", "id": "culling", "icon": "list-check", "title": "Image Culling"},
+    {"readme_title": "Crop Workspace", "id": "crop", "icon": "crop", "title": "Crop Workspace"},
     {"readme_title": "Caption Normalizer", "id": "normalize", "icon": "funnel", "title": "Caption Normalizer"},
     {"readme_title": "Auto Tag Assist", "id": "offline", "icon": "cpu", "title": "Auto Tag Assist"},
     {"readme_title": "CLIP Token Check", "id": "clip-tokens", "icon": "body-text", "title": "CLIP Token Check"},
@@ -3332,6 +3333,92 @@ def api_culling_restore():
         if paths is not None and (not isinstance(paths,list) or not all(isinstance(x,str) for x in paths)):
             raise ValueError("Invalid restore selection")
         return jsonify(image_culling.restore(_culling_root(p.get("root")),str(p.get("operation") or ""),paths))
+    except (ValueError,OSError,TypeError,KeyError,RuntimeError) as exc:
+        return _json_error(str(exc),409)
+
+
+
+def _crop_root(raw):
+    if not isinstance(raw,str) or not raw.strip():
+        raise ValueError("Working dataset required")
+    root=duplicate_finder.root_path(readable_path(raw))
+    if not _is_allowed_path(root) or not _is_allowed_path(crop_workspace.recovery.recovery_base(root)):
+        raise ValueError("Source or recovery destination outside allowed roots")
+    return root
+
+
+@app.route("/api/crop-workspace/session",methods=["GET","POST"])
+def api_crop_session():
+    try:
+        if request.method=="GET":
+            return jsonify(crop_workspace.current())
+        p=request.get_json(silent=True) or {}
+        root=_crop_root(p.get("root"))
+        opt=crop_workspace.config(root,p.get("options",{}))
+        if not _is_allowed_path(Path(opt["output"])):
+            raise ValueError("Output outside allowed roots")
+        return jsonify(crop_workspace.start(root,opt,p.get("reset") is True))
+    except (ValueError,OSError,TypeError,KeyError,RuntimeError) as exc:
+        return _json_error(str(exc),400)
+
+
+@app.post("/api/crop-workspace/saved")
+def api_crop_saved():
+    try:
+        root=_crop_root((request.get_json(silent=True) or {}).get("root"))
+        result=crop_workspace.saved(root)
+        try:
+            result["candidates"]=len(crop_workspace.candidates(root))
+        except (OSError,ValueError,TypeError,KeyError) as exc:
+            result["candidate_error"]=str(exc)
+        return jsonify(result)
+    except (ValueError,OSError,TypeError,KeyError) as exc:
+        return _json_error(str(exc),400)
+
+
+@app.route("/api/crop-workspace/session/<job_id>/<action>",methods=["GET","POST"])
+def api_crop_action(job_id,action):
+    try:
+        d=crop_workspace
+        if request.method=="GET":
+            path=request.args.get("path","")
+            if action=="meta":
+                return jsonify(d.meta(job_id,path))
+            if action=="image":
+                return send_file(d.preview(job_id,path,request.args.get("size","main")),mimetype="image/png",max_age=60)
+            if action in {"json","txt"}:
+                return send_file(BytesIO(d.report(job_id,action).encode()),as_attachment=True,download_name="crop_workspace_report."+action,mimetype="application/json" if action=="json" else "text/plain")
+        else:
+            p=request.get_json(silent=True) or {}
+            path=p.get("path")
+            if action=="draft":
+                return jsonify(d.draft(job_id,path,p.get("draft")))
+            if action=="navigate":
+                return jsonify(d.navigate(job_id,path))
+            if action=="suggest":
+                return jsonify(d.suggest(job_id,path,p.get("rotation")))
+            if action=="save":
+                return jsonify(d.action(job_id,path,p.get("action"),p.get("draft")))
+            if action=="include":
+                return jsonify(d.include_remaining(job_id))
+        return _json_error("Unknown crop action",404)
+    except (ValueError,OSError,TypeError,KeyError,RuntimeError,MemoryError,Image.DecompressionBombWarning,Image.DecompressionBombError) as exc:
+        return _json_error(str(exc) or "Crop operation failed",409)
+
+
+@app.post("/api/crop-workspace/history")
+def api_crop_history():
+    try:
+        return jsonify(crop_workspace.history(_crop_root((request.get_json(silent=True) or {}).get("root"))))
+    except (ValueError,OSError,TypeError,KeyError) as exc:
+        return _json_error(str(exc),400)
+
+
+@app.post("/api/crop-workspace/restore")
+def api_crop_restore():
+    try:
+        p=request.get_json(silent=True) or {}
+        return jsonify(crop_workspace.restore(_crop_root(p.get("root")),str(p.get("operation") or "")))
     except (ValueError,OSError,TypeError,KeyError,RuntimeError) as exc:
         return _json_error(str(exc),409)
 
