@@ -145,7 +145,7 @@ def operations(root, category="duplicates"):
             continue
         try:
             data=read_json(fs.safe_path(p,"manifest.json"))
-            if data["root"]==str(root) and data["id"]==p.name:
+            if data["root"]==str(root) and data["id"]==p.name and data.get("category","duplicates")==category:
                 result.append(dict(id=p.name,state=data["state"],created_at=data.get("created_at",""),pairs=[dict(image=x["image"],state=x.get("state","pending")) for x in data["pairs"]],caption=data.get("caption",{}).get("path")))
         except (OSError,ValueError,KeyError,TypeError):
             continue
@@ -154,10 +154,10 @@ def operations(root, category="duplicates"):
 def restore(root,op,images=None,category="duplicates"):
     if len(op)!=32 or any(c not in "0123456789abcdef" for c in op):
         raise ValueError("Invalid operation")
-    folder=_operation_root(root,op)
+    folder=_operation_root(root,op,category)
     manifest=fs.safe_path(folder,"manifest.json")
     data=read_json(manifest)
-    if data["root"]!=str(root) or data["id"]!=op:
+    if data["root"]!=str(root) or data["id"]!=op or data.get("category","duplicates")!=category:
         raise ValueError("Operation belongs to another dataset")
     results=[]
     if "caption" in data:
@@ -203,6 +203,14 @@ def restore(root,op,images=None,category="duplicates"):
                         if existing.name.casefold()==dst.name.casefold() or (dst.suffix.lower() in fs.IMAGE_EXTS and existing.suffix.lower() in fs.IMAGE_EXTS and existing.stem.casefold()==dst.stem.casefold()):
                             raise ValueError("Case or image stem conflict: "+existing.name)
                 pending.append((src,dst,item))
+            # Reject new sidecars of a quarantined image, even if the original
+            # pair did not have a caption. Never attach unrelated tagging work.
+            image=fs.safe_path(root,pair["image"])
+            expected={x["path"].casefold() for x in pair["files"]}
+            if image.parent.is_dir():
+                for existing in image.parent.iterdir():
+                    if existing.stem.casefold()==image.stem.casefold() and existing.suffix.lower()==".txt" and existing.relative_to(root).as_posix().casefold() not in expected:
+                        raise ValueError("Unexpected caption at restore destination: "+existing.name)
             # Check all members before restoring any.
             for src,dst,item in pending:
                 _move_no_replace(src,dst,item["sha"])

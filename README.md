@@ -439,6 +439,15 @@ How to use:
 - Caption copy is explicit, previewed and recoverable; the reference folder is never written. After applying changes, incremental revalidation starts automatically; unchanged fingerprints and eligible saved review decisions are reused. Reports are downloadable as JSON or TXT.
 - Visual scan skips animated, invalid and oversized images (16 MP safety guard). The 20,000-image, 500,000 candidate comparison and 20,000 visual group limits prevent unbounded workloads; partial results are labeled. Force full scan bypasses cached fingerprints. No new model, GPU or dependency is needed.
 
+#### Image Culling
+How to use:
+- Select an editable working dataset, choose Quick Review or Assisted Review, and Start Review. Resume a saved session or explicitly archive it with Start new review. Source database, staging and quarantine folders are excluded.
+- In Focus Review, use 1 Keep, 2 Maybe, 3 Reject, 0 Clear, arrows to navigate, Ctrl+Z to undo, F for fullscreen, Space for Fit/actual size, and +/− for zoom. Auto-advance is enabled initially. Decisions and the cursor are saved outside the dataset.
+- Contact Sheet shares review state, offers paginated lazy thumbnails, Shift-range selection, batch decisions, and filters. Optional Needs Crop is independent of review state; kept marked files are available for future crop workflow. Target count is informational only.
+- Assisted Review analyzes lightweight quality flags sequentially while you review. Flags are hints, not scores or automatic rejection. Oversized or animated images may be skipped; use Locate Original for on-disk inspection.
+- Review rejects previews the selected image and sidecar moves into a separate culling quarantine. Keep at least one image; Maybe and Unreviewed remain unchanged. Recovery supports individual pairs or operations and never silently overwrites. Refresh inventory after external edits and download JSON/TXT reports.
+- Review state is local, bounded to 20,000 images per session; no new models, GPU, or network access required.
+
 #### Caption Normalizer
 How to use:
 - Fill Dataset folder, choose preset type and preset file, then click **Preview changes**.

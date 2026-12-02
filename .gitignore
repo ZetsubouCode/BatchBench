@@ -229,3 +229,5 @@ _work/
 /data/recovery/dataset-health-last.json
 
 /data/cache/duplicate_finder/
+
+/data/sessions/image_culling/

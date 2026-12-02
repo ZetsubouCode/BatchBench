@@ -371,3 +371,7 @@ Photo Adjust uses a viewport-first local workspace with a shared versioned adjus
 ## 2026-12-02 BB-02 Duplicate Finder
 
 - Added exact/pixel/visual matching, protected cross-folder comparison, resumable review, side-by-side/overlay, keeper suggestions, guarded caption copy, journaled quarantine and recovery, JSON/TXT exports, and focused regression fixtures. BB-01 remains accepted by user feedback; BB-02 awaits local runtime and visual review.
+
+## 2026-12-02 BB-03 Image Culling
+
+- Added keyboard-first Focus Review, lazy Contact Sheet, persistent decisions and undo, optional quality flags, target count, crop markers, guarded quarantine and recovery with a separate category, report export, and regression fixtures. BB-02 accepted from user feedback; BB-03 requires runtime testing and visual acceptance.

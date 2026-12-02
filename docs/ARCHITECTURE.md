@@ -273,3 +273,7 @@ Curated model files live in writable user data under `models/taggers/<profile>/`
 ## Duplicate Finder (BB-02)
 
 `services/image_fingerprints.py` owns streaming SHA-256, decoded RGBA identity, pHash/dHash and indexed Hamming candidates. `services/duplicate_finder.py` owns one cancellable scan, bounded persistent fingerprints and review state, direct match groups, comparison previews, guarded plans and caption copy. `services/quarantine.py` journals pair operations outside the active dataset, uses exclusive destinations and verified copy fallback, and restores only unchanged files into unoccupied paths. Existing reference folders are read-only. Similarity is heuristic, not transitive. Resource budgets and incomplete scans are explicit. No global busy overlay or eager list image decoding. Runtime acceptance remains pending.
+
+## Image Culling (BB-03)
+
+`services/image_culling.py` owns local review sessions, guarded decisions/undo, bounded previews and review reports. `services/culling_quality.py` provides non-authoritative quality hints from small samples. Quarantine accepts a validated category (`duplicates` remains the default) to isolate recovery history. The working dataset and sidecars are not modified by review decisions; only explicit guarded plans move rejected pairs. Culling sessions persist in user data; `crop_candidates(root)` exposes kept, marked and unchanged paths for BB-04. Assisted analysis yields to foreground previews and other inspection jobs; runtime and visual acceptance remain pending.

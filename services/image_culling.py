@@ -46,7 +46,7 @@ def config(raw):
 def session_path(root):
     key=hashlib.sha256(str(root).encode()).hexdigest()
     p=user_path("data","sessions","image_culling",key+".json")
-    if root in p.resolve().parents:
+    if root==p.resolve() or root in p.resolve().parents:
         raise ValueError("Review storage must be outside the dataset")
     return p
 
@@ -179,7 +179,7 @@ def start(root,opt,reset=False):
         # Undo entries are meaningful only when the inventory is unchanged.
         if not changed and not missing and not added and isinstance(data.get("undo"),list):
             for entry in data["undo"][-40:]:
-                if isinstance(entry,dict) and isinstance(entry.get("changes"),dict) and all(k in records and isinstance(v,dict) and v.get("state") in STATES and type(v.get("crop"))==bool and v.get("reason","") in REASONS|{""} for k,v in entry["changes"].items()):
+                if isinstance(entry,dict) and isinstance(entry.get("cursor"),str) and isinstance(entry.get("changes"),dict) and all(k in records and isinstance(v,dict) and v.get("state") in STATES and type(v.get("crop"))==bool and v.get("reason","") in REASONS|{""} for k,v in entry["changes"].items()):
                     undo.append(entry)
         job=dict(id=uuid4().hex,root=root,opt=opt,records=records,cursor=cursor,undo=undo,
                  analysis="pending" if opt["mode"]=="assisted" else "off",analyzed=0,revision=0,updates=[],warnings=notes[:100],cancel=threading.Event(),mutating=False)
@@ -270,6 +270,9 @@ def details(job_id,path):
             info,flags=found["info"],found["flags"]
         finally:
             FOREGROUND.clear()
+    with LOCK:
+        if JOB is job and not r["analyzed"]:
+            r.update(info=info,flags=flags)
     caption=""
     state=r["caption_state"]
     if r["caption"]:
@@ -281,8 +284,10 @@ def details(job_id,path):
             state="present" if caption.strip() else "empty"
         except (OSError,ValueError,UnicodeError):
             state="unreadable"
+    _,main=fs.caption_parts(caption)
+    lines=caption.splitlines(keepends=True)
     return dict(ok=True,path=path,info=info,flags=flags,caption=caption,caption_state=state,
-                caption_tags=len([t for t in caption.splitlines()[0].split(",") if t.strip()]) if caption.strip() else 0)
+                caption_tags=sum(bool(t.strip()) for t in lines[main[0]].split(",")) if main else 0)
 
 
 def preview(job_id,path,size):
@@ -351,7 +356,7 @@ def decide(job_id,paths,changes,cursor=None):
                 if r["state"]!="reject":
                     r["reason"]=""
             job["cursor"]=cursor if cursor is not None else paths[-1]
-            job["undo"]=(old_undo+[dict(cursor=old_cursor or paths[0],changes=originals)])[-40:]
+            job["undo"]=(old_undo+[dict(cursor=paths[0] if len(paths)==1 else old_cursor or paths[0],changes=originals)])[-40:]
             persist(job)
         except Exception:
             for p,v in originals.items():
@@ -480,13 +485,15 @@ def apply(job_id,token):
         job["mutating"]=True
         job["cancel"].set()
         try:
+            removing=set(expected["paths"])
+            retained=[p for p in job["records"] if p not in removing]
             def guard(pair):
                 # Check that at least one originally retained image still exists.
-                if not any(p not in expected["paths"] and fs.safe_path(job["root"],p).is_file() for p in job["records"]):
+                if not any(fs.safe_path(job["root"],p).is_file() for p in retained):
                     raise ValueError("No retained image remains")
             outcome=q.execute(job["root"],expected["changes"],expected["operation"],guard,category="culling")
-            invalidate_related(job["root"])
         finally:
+            invalidate_related(job["root"])
             job["mutating"]=False
         try:
             refreshed=start(job["root"],job["opt"])
