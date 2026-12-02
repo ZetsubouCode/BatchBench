@@ -690,6 +690,8 @@ def lookup_tag_info(
     include_related: bool = True,
     include_preview: bool = True,
     preview_limit: Optional[int] = None,
+    *,
+    force_refresh: bool = False,
 ) -> Dict[str, Any]:
     tag = normalize_tag(raw_tag)
     if not tag:
@@ -701,7 +703,7 @@ def lookup_tag_info(
     include_preview = bool(include_preview)
     normalized_preview_limit = _normalize_preview_limit(preview_limit)
     cache_key = _cache_key(tag, include_related, include_preview, normalized_preview_limit)
-    cached = _cache_get(cache_key)
+    cached = None if force_refresh else _cache_get(cache_key)
     if cached is not None:
         cached["cached"] = True
         return cached
@@ -747,7 +749,9 @@ def lookup_tag_info(
     return result
 
 
-def lookup_tag_wiki(raw_tag: Any, preview_limit: Optional[int] = None) -> Dict[str, Any]:
+def lookup_tag_wiki(
+    raw_tag: Any, preview_limit: Optional[int] = None, *, force_refresh: bool = False
+) -> Dict[str, Any]:
     tag = normalize_tag(raw_tag)
     if not tag:
         return _error_result("", "tag is required", "invalid_input")
@@ -756,16 +760,18 @@ def lookup_tag_wiki(raw_tag: Any, preview_limit: Optional[int] = None) -> Dict[s
 
     normalized_preview_limit = _normalize_preview_limit(preview_limit)
     cache_key = f"wiki|{tag}|l{normalized_preview_limit}"
-    cached = _cache_get(cache_key)
+    cached = None if force_refresh else _cache_get(cache_key)
     if cached is not None:
         cached["cached"] = True
         return cached
 
+    options = {"force_refresh": True} if force_refresh else {}
     base = lookup_tag_info(
         tag,
         include_related=False,
         include_preview=True,
         preview_limit=normalized_preview_limit,
+        **options,
     )
     if not base.get("ok"):
         return base

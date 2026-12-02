@@ -510,15 +510,16 @@ Watch out:
 
 #### Tag Glossary Wiki
 How to use:
-- Add and categorize reusable tags.
-- Select a tag collection to load wiki text, short guidance, related tags, and a reference image from Danbooru.
-- Use linked tags to compare choices, then add useful tags to the glossary.
+- Search the collection or expand a category in the folder tree. Recently viewed and Favorites provide quick access; the tree and article reader scroll independently on desktop.
+- Select a tag to load the Overview, Related tags and Full wiki tabs. View all reference images or open an image and use the left/right arrow keys. Follow wiki-linked tags and use the article back/forward buttons.
+- Copy tag uses the caption-space format. Add tags opens a multi-tag entry dialog with a normalized preview and category selection; use the category and article action menus for management.
+- Removing a category moves its tags to Unsorted. Reading or favoriting an uncollected reference does not add it to the collection.
 Parameters:
-- Glossary data is stored in `tag_editor_glossary.json`.
-- Danbooru article and image lookup happens only when requested or when a tag view needs it.
+- Glossary data is stored in `tag_editor_glossary.json`. Favorites, recent references and explorer preferences are stored in this browser.
+- Normal lookups use the existing cache; Refresh from Danbooru explicitly requests fresh data for the selected tag.
 Watch out:
-- Internet access is required for the first Danbooru wiki or reference-image fetch.
-- The glossary syncs with the Dataset Tag Editor quick picker in the same browser session.
+- Internet access is required for uncached Danbooru wiki or reference-image fetches and explicit refresh.
+- The glossary syncs with the Dataset Tag Editor quick picker in the same browser session. No dataset captions or images are modified by reference browsing.
 
 #### Settings
 How to use:

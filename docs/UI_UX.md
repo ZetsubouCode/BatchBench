@@ -331,3 +331,7 @@ visible saving/error/retry states and serialized requests. Keep technical logs
 and full local paths in expandable diagnostics; active operation progress and
 errors remain visible without opening the log. Sync remains manual and network
 optional. Retain existing endpoint contracts, local assets and theme tokens.
+
+### Tag Glossary Wiki workspace
+
+Use a desktop master-detail workspace with independent collection/reader scrolling, searchable expandable categories and contextual management. Overview prioritizes definition and extracted guidance, then a bounded image gallery; separate Related tags and Full wiki tabs retain source details. Show warnings only when supported by the extracted data, distinguish aliases and co-occurrence from synonyms, and allow linked references without implicitly saving them. Favorites, recent references and expansion preferences are browser-local; caption-space copy and existing shared glossary persistence remain authoritative. On narrow screens switch between collection and article with a visible back control. Network refresh is explicit and scoped to the selected reference.

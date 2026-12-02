@@ -128,6 +128,15 @@ class DanbooruApiTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         mocked.assert_called_once_with("long_hair", preview_limit=15)
 
+    def test_wiki_api_forwards_explicit_refresh(self):
+        with patch("app.danbooru_client.lookup_tag_wiki", return_value={"ok": True}) as mocked:
+            resp = self.client.post(
+                "/api/danbooru/tag-wiki",
+                json={"tag": "long_hair", "preview_limit": 12, "force_refresh": True},
+            )
+        self.assertEqual(resp.status_code, 200)
+        mocked.assert_called_once_with("long_hair", preview_limit=12, force_refresh=True)
+
     def test_cheatsheet_danbooru_validation_normalizes_and_classifies_tags(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / "project"

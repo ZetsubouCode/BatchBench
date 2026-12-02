@@ -988,10 +988,10 @@ def api_danbooru_tag_wiki():
     payload = request.get_json(silent=True) or {}
     preview_limit = _parse_int(payload.get("preview_limit"), 12)
     preview_limit = max(1, min(20, preview_limit))
-    result = danbooru_client.lookup_tag_wiki(
-        payload.get("tag"),
-        preview_limit=preview_limit,
-    )
+    options = {"preview_limit": preview_limit}
+    if _parse_bool(payload.get("force_refresh"), False):
+        options["force_refresh"] = True
+    result = danbooru_client.lookup_tag_wiki(payload.get("tag"), **options)
     error_code = result.get("error_code")
     if error_code:
         result = {k: v for k, v in result.items() if k != "error_code"}

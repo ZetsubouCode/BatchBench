@@ -190,8 +190,17 @@ class DanbooruClientTests(unittest.TestCase):
                 return ([], None)
             return ([], None)
 
-        with patch("services.danbooru_client._http_get_json", side_effect=fake_get):
+        with patch("services.danbooru_client._http_get_json", side_effect=fake_get) as mocked:
             out = danbooru_client.lookup_tag_wiki("miniskirt", preview_limit=4)
+            initial_calls = mocked.call_count
+            cached = danbooru_client.lookup_tag_wiki("miniskirt", preview_limit=4)
+            self.assertTrue(cached.get("cached"))
+            self.assertEqual(mocked.call_count, initial_calls)
+            refreshed = danbooru_client.lookup_tag_wiki("miniskirt", preview_limit=4, force_refresh=True)
+            self.assertTrue(refreshed.get("ok"), msg=refreshed)
+            self.assertFalse(refreshed.get("cached"))
+            self.assertGreater(mocked.call_count, initial_calls)
+            self.assertTrue(any(call.args[0] == "/wiki_pages.json" for call in mocked.call_args_list[initial_calls:]))
 
         self.assertTrue(out.get("ok"), msg=out)
         self.assertIn("short skirt", out.get("wiki_plain", ""))
