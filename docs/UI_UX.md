@@ -304,3 +304,30 @@ Use a compact desktop-first reference / color explorer / character palette works
 ## Webtoon Splitter workspace
 
 Use the guided two-column workspace: source and automatic/custom destination, separator colors, detection presets, collapsed fine-tuning and ordering, then read-only selected-chapter preview. Keep the actual source resolution for analysis and downsample only the display. Preserve legacy field names for Workflow, and remember safe configuration without persisting overwrite. Explicitly confirm overwrite, report discarded segments and output conflicts, and keep source files separate from generated PNGs. The main Split action operates on every discovered chapter; preview is optional and chapter-specific.
+
+
+## Settings workspace
+
+Settings uses three local sections within the existing tool shell: Guided Flow
+(default), Behavior, and Tag Catalog. Guided Flow and Behavior edit the same
+configuration draft and share an explicit Save changes / Discard action.
+Switching sections must not discard unsaved changes. Import JSON and cheat-sheet
+generation are draft operations; cheat-sheet generation previews the replacement
+step list before applying it. Reset remains an explicitly confirmed, immediately
+persisted operation. Preserve stable IDs when editing a step label; generated
+and duplicated step IDs must be unique.
+
+The flow builder keeps numbered, reorderable steps beside the selected editor.
+Provide drag handles and accessible move controls, compact mode/requirement
+cues, editable ordered answer tags and a bulk text editor. Use human-facing
+caption tags with spaces, and expose internal IDs under advanced settings.
+Step-level suggestions and behavior are separate groups. Global preferences
+belong in Behavior, including explicit staging/direct target choices and visual
+Contain/Cover choices. No setting change may write dataset captions.
+
+Tag Catalog separates resource status and maintenance from suggestion
+preferences. Preference changes retain their independent auto-save API, with
+visible saving/error/retry states and serialized requests. Keep technical logs
+and full local paths in expandable diagnostics; active operation progress and
+errors remain visible without opening the log. Sync remains manual and network
+optional. Retain existing endpoint contracts, local assets and theme tokens.
