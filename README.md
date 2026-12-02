@@ -314,6 +314,9 @@ Watch out:
 - A preview is a plan, not a guarantee that every member can be read or written successfully. Review partial failures before retrying.
 
 #### Webtoon Panel Splitter
+
+Panel Refinement: choose Refine Panels after inspecting the source. Chapters are analyzed on demand; drag boundaries, split at a cursor or separator band, merge adjacent panels, restore short segments, trim horizontal margins, and include/exclude panels. Approve chapters before exporting. Drafts persist locally; redetection explicitly replaces a chapter draft. Refined exports use a fresh revision or resume a verified partial export, and never copy source captions. Automatic Split and Workflow retain their existing settings; merged strips default off for new UI settings and are subject to the 16 MP output budget. The virtual chapter engine reads one aligned page at a time; large individual pages and outputs require manual preparation. JSON/TXT reports list geometry and export results.
+
 How to use:
 - Choose **Source folder**. BatchBench remembers the source, inspects eligible pages and chapters, and uses Automatic output unless you choose a custom destination.
 - Choose separator colors and a detection preset (Standard is the existing default). Expand Fine-tune detection or File selection & ordering only when needed.

@@ -379,3 +379,7 @@ Photo Adjust uses a viewport-first local workspace with a shared versioned adjus
 ## 2026-12-02 BB-04 Crop Workspace
 
 - Added sequential crop canvas, marked queue, ratio locks, multi-region outputs, draft persistence, separate output and guarded replacement recovery, caption review, reports and fixture tests. BB-03 accepted from user feedback. BB-04 awaits local runtime and visual acceptance.
+
+## 2026-12-03 BB-05
+
+Added virtual chapter splitting and internal refinement workspace; BB-04 accepted by user feedback. BB-05 runtime and visual acceptance pending.

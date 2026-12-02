@@ -292,7 +292,7 @@
   q('wt-reset').addEventListener('click',()=>{
     if(splitting || previewing)return;
     for(const [id,value] of Object.entries(defaults))q(id).value=value;
-    q('wt_save_strip').checked=true;q('wt-conflict').value='skip';
+    q('wt_save_strip').checked=false;q('wt-conflict').value='skip';
     applyPreset('standard');renderColors();changed(true);
   });
   tune.forEach(id=>{

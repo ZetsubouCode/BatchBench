@@ -48,9 +48,10 @@ def snapshot():
     return json.loads(json.dumps(SESSION))
 
 def open_session(form,allowed,reset=False):
-    global SESSION
+    global SESSION,TASK
     with LOCK:
         idle()
+        TASK=None
         opts=wt._options(form)
         targets=wt._discover(opts,allowed)
         root=opts.folder
@@ -204,7 +205,9 @@ def image(id,cid,box,limit,allowed):
         if not isinstance(box,list) or len(box)!=4 or any(type(n)!=int for n in box): raise ValueError("Invalid preview geometry")
         key=(id,cid,tuple(box),limit,tuple(tuple(p["stamp"]) for p in obj.pages))
         if key not in PREVIEWS:
-            PREVIEWS[key]=obj.preview(box,limit)
+            raw=obj.preview(box,limit)
+            if len(raw)>16*1024*1024: return BytesIO(raw)
+            PREVIEWS[key]=raw
             while len(PREVIEWS)>48 or sum(map(len,PREVIEWS.values()))>16*1024*1024: PREVIEWS.popitem(last=False)
         else: PREVIEWS.move_to_end(key)
         return BytesIO(PREVIEWS[key])
@@ -216,6 +219,13 @@ def suggest(id,cid,box,allowed):
             b=border_suggestion(im)
         return [box[0]+b[0],box[1],box[0]+b[2],box[3]] if b else None
 
+def current_inventory(c,allowed):
+    opts=wt._options(c["settings"])
+    paths=next((pages for folder,pages in wt._discover(opts,allowed) if folder.relative_to(opts.folder).as_posix()==c["id"]),None)
+    if paths is None or [str(p) for p in paths]!=[p["path"] for p in c["files"]]:
+        raise ValueError("Source page order or inventory changed; reanalyze chapter")
+
+
 def plan(id,ids,allowed):
     with LOCK:
         idle();s=session(id)
@@ -224,6 +234,7 @@ def plan(id,ids,allowed):
         for cid in ids:
             c=chapter(id,cid)
             if c["state"] not in {"approved","exported"}: raise ValueError("Only approved chapters can export")
+            current_inventory(c,allowed)
             obj=virtual(c,allowed)
             included=[p for p in c["panels"] if p["include"]]
             if not included: raise ValueError("No included panels")
@@ -238,7 +249,7 @@ def fresh_destination(c,allowed):
     for i in range(1,10000):
         dest=base if i==1 else base.with_name(base.name+f"_v{i:03d}")
         if not allowed(dest) or dest.resolve()!=dest.absolute(): raise ValueError("Unsafe output path")
-        if dest.exists(): continue
+        if dest.exists() or dest.is_symlink(): continue
         try:
             dest.mkdir(parents=True,exist_ok=False)
             return dest
@@ -253,6 +264,7 @@ def export(id,ids,token,allowed):
         total=sum(x["included"]+int(wt._options(chapter(id,x["id"])["settings"]).save_strip) for x in preview["chapters"]);done=0
         for row in preview["chapters"]:
             c=chapter(id,row["id"])
+            current_inventory(c,allowed)
             obj=virtual(c,allowed,True)
             opts=wt._options(c["settings"])
             included=[p for p in c["panels"] if p["include"]]

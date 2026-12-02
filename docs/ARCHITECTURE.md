@@ -281,3 +281,7 @@ Curated model files live in writable user data under `models/taggers/<profile>/`
 ## Crop Workspace (BB-04)
 
 `crop_geometry.py` owns oriented integer pixel geometry, image encoding and conservative border hints. `crop_workspace.py` owns persistent queues/drafts, pair-safe outputs and culling integration; `crop_recovery.py` journals validated publication and guarded restoration. Native `crop_canvas.js` implements browser-only selection, rotation and preview. Replacement preserves original bytes outside the active dataset; separate output uses exclusive publication. No new dependencies. Runtime acceptance pending.
+
+## BB-05 virtual chapter processing
+
+`webtoon_virtual.py` maps aligned source pages into a virtual chapter and reconstructs only requested output regions. `webtoon_splitter.py` shares row matching across legacy and refinement paths, joining separator runs across page seams. `webtoon_refinement.py` persists chapter drafts, fingerprints, reviewed plans and output revisions; a cancellable serialized worker handles analysis and export. Preview is bounded and source pages are never edited. Existing Workflow field names are retained.

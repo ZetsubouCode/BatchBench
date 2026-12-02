@@ -357,3 +357,7 @@ Contextual Help is non-modal and reuses article content without resetting tool
 state. No new runtime dependency or remote help fetch. On narrow screens the
 navigation collapses and the article remains readable. Use existing tokens,
 visible keyboard focus and reduced-motion-aware hover feedback.
+
+## Panel Refinement (BB-05)
+
+Keep Webtoon Splitter configuration and Automatic Split. Refine Panels opens an internal three-pane workspace with chapter navigator, virtual scroll canvas, selected-panel inspector, explicit approve and reviewed export. Manual geometry is in aligned integer pixels; short segments remain recoverable. Keep page seams and optional separator snapping visible. Drafts and output manifests are stored outside sources. No global busy overlay.
