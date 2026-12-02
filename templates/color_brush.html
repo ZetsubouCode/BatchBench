@@ -1,4 +1,68 @@
 <style>
+/* Shared canvas-first layout; keep painting engines independent. */
+.be-editor{display:grid;gap:.85rem;min-width:0;container-type:inline-size}
+.be-editor h2{font-size:1.4rem;margin:0;font-weight:650}
+.be-sub{font-size:.82rem;color:var(--bb-muted)}
+.be-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.be-source{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:.8rem;padding:.75rem;background:var(--bb-card);border:1px solid var(--bb-border);border-radius:.6rem;align-items:end}
+.be-source>div,.be-main,.be-inspector,.be-workspace{min-width:0}
+.be-source label,.be-label{font-size:.78rem;color:var(--bb-muted);margin-bottom:.3rem}
+.be-source .form-control,.be-source .form-select{min-width:0}
+.be-nav{display:flex;gap:.35rem;align-items:center}
+.be-nav select{flex:1;min-width:0}
+.be-count{font-size:.77rem;color:var(--bb-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.be-workspace{display:grid;grid-template-columns:minmax(0,1fr) 282px;gap:.85rem;align-items:start}
+.be-main{display:grid;grid-template-columns:54px minmax(0,1fr);background:var(--bb-card);border:1px solid var(--bb-border);border-radius:.65rem;overflow:hidden;min-height:0}
+.be-rail{display:flex;flex-direction:column;align-items:stretch;gap:.25rem;padding:.4rem;border-right:1px solid var(--bb-border)}
+.be-rail .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;min-height:46px;padding:.35rem .1rem;font-size:.65rem;border-color:transparent;color:var(--bb-muted);white-space:normal;line-height:1.15}
+.be-rail .btn i{font-size:1.15rem;line-height:1.35}
+.be-rail .btn.active,.be-rail .btn[aria-pressed=true]{background:rgba(59,130,246,.2);color:var(--bb-link);border-color:rgba(59,130,246,.55)}
+.be-rail .btn:hover:not(:disabled){background:rgba(121,192,255,.09);color:var(--bb-text);border-color:var(--bb-border)}
+.be-rail .be-clear:hover:not(:disabled){color:#ff9b9b;background:rgba(220,70,70,.12)}
+.be-rail hr{margin:.25rem .15rem;border-color:var(--bb-border);opacity:.8}
+.be-stage{min-width:0;display:flex;flex-direction:column;background:var(--bb-code-bg)}
+.be-viewbar{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.55rem .65rem;background:var(--bb-card);border-bottom:1px solid var(--bb-border)}
+.be-status{color:var(--bb-muted);font-size:.78rem;min-width:0;overflow-wrap:anywhere}
+.be-viewport{min-width:0;height:clamp(360px,62vh,850px);overflow:auto;overscroll-behavior:contain}
+.be-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.65rem;height:100%;min-height:260px;padding:1.25rem;color:var(--bb-muted)}
+.be-empty i{font-size:2rem;color:var(--bb-link);padding:.65rem;border-radius:.75rem;background:rgba(59,130,246,.12)}
+.be-empty strong{font-size:1rem;color:var(--bb-text)}
+.be-empty p{font-size:.83rem;max-width:35ch;margin:0}
+.be-inspector{background:var(--bb-card);border:1px solid var(--bb-border);border-radius:.65rem;display:flex;flex-direction:column;padding:.85rem;gap:1rem}
+.be-section{display:grid;gap:.55rem}
+.be-section h3{font-size:.94rem;font-weight:600;margin:0}
+.be-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.be-choice.be-four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.be-choice label,.be-output label{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.3rem;font-size:.72rem;padding:.55rem .15rem;min-height:54px;line-height:1.2;white-space:normal;color:var(--bb-muted);border:1px solid var(--bb-border);border-radius:.45rem;background:var(--bb-code-bg)}
+.be-choice label i{font-size:1.15rem}
+.be-choice label:hover,.be-output label:hover{border-color:var(--bb-link);color:var(--bb-text)}
+.be-choice .btn-check:checked+label,.be-output .btn-check:checked+label{color:var(--bb-link);background:rgba(59,130,246,.17);border-color:rgba(59,130,246,.65)}
+.be-choice .btn-check:focus-visible+label,.be-output .btn-check:focus-visible+label{outline:2px solid var(--bb-focus);outline-offset:2px}
+.be-output{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+.be-output label{min-height:35px;padding:.35rem}
+.be-slider{display:grid;grid-template-columns:minmax(0,1fr) 64px;align-items:center;gap:.15rem .5rem}
+.be-slider label{font-size:.8rem;margin:0}
+.be-slider .form-range{grid-column:1/-1;margin:0;width:100%;height:1.2rem}
+.be-slider .form-control{font-size:.8rem;padding:.22rem .35rem;text-align:center}
+.be-editor .form-range::-webkit-slider-runnable-track{background:#34445c}
+.be-editor .form-range::-moz-range-track{background:#34445c}
+.be-editor .form-range::-webkit-slider-thumb{background:var(--bb-primary)}
+.be-editor .form-range::-moz-range-thumb{background:var(--bb-primary)}
+.be-warning{font-size:.76rem;color:#e5b66b;overflow-wrap:anywhere}
+.be-log{border:1px solid var(--bb-border);border-radius:.55rem;background:var(--bb-card);min-width:0}
+.be-log summary{cursor:pointer;padding:.65rem .85rem;font-size:.85rem;font-weight:600}
+.be-log pre{margin:0 .65rem .65rem;max-height:220px;white-space:pre-wrap;overflow-wrap:anywhere}
+.be-editor .btn,.be-editor label.btn{transition:background-color .15s,border-color .15s,color .15s}
+.be-editor .btn:disabled{opacity:.4}
+.be-editor .be-reset{font-size:.8rem;color:var(--bb-muted)}
+.be-main:fullscreen{width:100vw;height:100vh;border:0;border-radius:0}
+.be-main:fullscreen .be-stage{height:100vh}
+.be-main:fullscreen .be-viewport{flex:1;height:auto;min-height:0;max-height:none}
+@container (max-width: 780px){.be-workspace{grid-template-columns:minmax(0,1fr)}.be-source{grid-template-columns:minmax(0,1fr)}.be-inspector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.be-actions{grid-column:1/-1}}
+@container (max-width: 470px){.be-inspector{grid-template-columns:minmax(0,1fr)}.be-main{grid-template-columns:minmax(0,1fr)}.be-rail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--bb-border)}.be-rail .btn{min-width:42px;flex:1}.be-rail hr{display:none}.be-viewport{height:55vh}}
+@media(prefers-reduced-motion:reduce){.be-editor .btn,.be-editor label.btn{transition:none}}
+</style>
+<style>
   .cb-wrap { display:flex; flex-direction:column; gap:.9rem; }
   .cb-stage-shell { border:1px solid var(--bb-border); border-radius:.75rem; background:var(--bb-code-bg); overflow:hidden; }
   .cb-stage-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.65rem .75rem; border-bottom:1px solid var(--bb-border); background:rgba(15,23,42,.72); }
@@ -25,123 +89,22 @@
     .cb-stage-toolbar { gap:.35rem; }
   }
 </style>
-
-<div class="card p-4 cb-wrap">
-  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
-    <div>
-      <h4 class="mb-1">Color Brush</h4>
-      <div class="text-muted small">Paint color directly onto an original-resolution RGBA layer. Zoom, fullscreen, undo, and redo stay local until you save.</div>
-    </div>
-    <span class="badge text-bg-secondary" id="cb-resolution">No image</span>
-  </div>
-
-  <div class="row g-3">
-    <div class="col-lg-8">
-      <label class="form-label">Folder</label>
-      <div class="input-group">
-        <input id="cb-folder" class="form-control" placeholder="D:\dataset" data-path-role="dataset">
-        <button class="btn btn-outline-light" type="button" id="cb-browse-folder"><i class="bi bi-folder2-open" aria-hidden="true"></i> Browse</button>
-        <button class="btn btn-outline-light" type="button" id="cb-load-images">Load Images</button>
-      </div>
-      <div class="cb-control-note mt-1">Images are never changed until <strong>Apply &amp; Save</strong>. Overwrite uses a backup by default.</div>
-    </div>
-    <div class="col-lg-4">
-      <label class="form-label">Image</label>
-      <select id="cb-image" class="form-select"></select>
-    </div>
-  </div>
-
-  <div class="row g-3 align-items-end">
-    <div class="col-md-3 col-lg-2">
-      <label class="form-label">Brush type</label>
-      <select id="cb-brush-type" class="form-select">
-        <option value="hard">Hard Round</option>
-        <option value="soft" selected>Soft Round</option>
-        <option value="marker">Marker</option>
-        <option value="airbrush">Airbrush</option>
-      </select>
-    </div>
-    <div class="col-md-4 col-lg-3">
-      <label class="form-label">Color</label>
-      <div class="input-group">
-        <span class="input-group-text cb-color-preview"><input id="cb-color-picker" type="color" value="#ff4d6d" aria-label="Paint color"></span>
-        <input id="cb-color-hex" class="form-control font-monospace" value="#ff4d6d" maxlength="7" spellcheck="false">
-        <span class="input-group-text cb-color-swatch" id="cb-color-swatch" aria-label="Selected paint color"></span>
-      </div>
-    </div>
-    <div class="col-md-5 col-lg-3">
-      <label class="form-label">Brush size (source pixels)</label>
-      <div class="input-group">
-        <input id="cb-size" class="form-range" type="range" min="1" max="1000" step="1" value="80">
-        <input id="cb-size-num" class="form-control" type="number" min="1" max="1000" value="80" style="max-width:92px;">
-      </div>
-    </div>
-    <div class="col-md-5 col-lg-2">
-      <label class="form-label">Opacity</label>
-      <div class="input-group">
-        <input id="cb-opacity" class="form-range" type="range" min="1" max="100" step="1" value="65">
-        <span class="input-group-text" id="cb-opacity-label">65%</span>
-      </div>
-    </div>
-    <div class="col-md-7 col-lg-2">
-      <label class="form-label">Tool</label>
-      <div class="btn-group w-100" role="group">
-        <button class="btn btn-outline-light cb-tool-button active" type="button" id="cb-paint">Paint</button>
-        <button class="btn btn-outline-light cb-tool-button" type="button" id="cb-erase">Erase</button>
-        <button class="btn btn-outline-light cb-tool-button" type="button" id="cb-pick-color" data-bs-toggle="tooltip" data-bs-title="Pick a color from the original image. The paint layer is ignored."><i class="bi bi-eyedropper" aria-hidden="true"></i> Pick Color</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="row g-3 align-items-end">
-    <div class="col-md-4">
-      <label class="form-label">Output</label>
-      <select id="cb-output" class="form-select">
-        <option value="overwrite">Overwrite selected image</option>
-        <option value="copy" selected>Copy as _paint</option>
-      </select>
-    </div>
-    <div class="col-md-4">
-      <div class="form-check mb-2">
-        <input class="form-check-input" type="checkbox" id="cb-backup" checked>
-        <label class="form-check-label" for="cb-backup">Create .bak before overwriting</label>
-      </div>
-      <div class="cb-control-note">Copy mode never creates a duplicate backup.</div>
-    </div>
-    <div class="col-md-4 d-flex flex-wrap gap-2 justify-content-md-end">
-      <button class="btn btn-outline-light" type="button" id="cb-undo" title="Ctrl/Cmd+Z">Undo</button>
-      <button class="btn btn-outline-light" type="button" id="cb-redo" title="Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y">Redo</button>
-      <button class="btn btn-outline-warning" type="button" id="cb-clear">Clear Paint</button>
-      <button class="btn btn-primary" type="button" id="cb-apply">Apply &amp; Save</button>
-    </div>
-  </div>
-
-  <div class="cb-stage-shell" id="cb-stage-shell">
-    <div class="cb-stage-toolbar">
-      <button class="btn btn-sm btn-outline-light" type="button" id="cb-zoom-out" title="Zoom out (-)"><i class="bi bi-zoom-out"></i></button>
-      <button class="btn btn-sm btn-outline-light" type="button" id="cb-zoom-in" title="Zoom in (+)"><i class="bi bi-zoom-in"></i></button>
-      <button class="btn btn-sm btn-outline-light" type="button" id="cb-zoom-fit" title="Fit image (0)">Fit</button>
-      <button class="btn btn-sm btn-outline-light" type="button" id="cb-zoom-100">100%</button>
-      <span class="cb-zoom-label" id="cb-zoom-label">100%</span>
-      <span class="vr"></span>
-      <button class="btn btn-sm btn-outline-light" type="button" id="cb-fullscreen"><i class="bi bi-arrows-fullscreen"></i> Fullscreen</button>
-      <span class="cb-control-note ms-auto" id="cb-status">Load a folder and image to start.</span>
-    </div>
-    <div class="cb-viewport" id="cb-viewport">
-      <div class="cb-placeholder" id="cb-placeholder">Load an image to paint. Use mouse wheel + Ctrl/Cmd to zoom, Space-drag to pan, and Ctrl/Cmd+Z to undo.</div>
-      <div class="cb-canvas-wrap d-none" id="cb-canvas-wrap"><canvas id="cb-canvas"></canvas></div>
-    </div>
-  </div>
-
-  <div class="card p-3">
-    <div class="d-flex justify-content-between gap-2 align-items-center mb-2">
-      <h6 class="mb-0">Color Brush Log</h6>
-      <span class="cb-control-note" id="cb-log-meta"></span>
-    </div>
-    <pre class="monospace mb-0 cb-log" id="cb-log"></pre>
-  </div>
-</div>
-
+<style>
+.cb-stage-shell{border:0;border-radius:0;overflow:visible;min-width:0}
+.cb-viewport{height:clamp(360px,62vh,850px);min-height:0;max-height:none}
+.cb-canvas-wrap{box-sizing:border-box}
+.cb-color-preview input{display:block}
+.cb-stage-shell:fullscreen .cb-viewport{height:auto;min-height:0;max-height:none}
+#cb-opacity-label{font-size:.8rem;color:var(--bb-text);text-align:right}
+</style>
+<div class="be-editor" id="cb-editor"><div class="be-head"><div><h2><i class="bi bi-brush" aria-hidden="true"></i> Color Brush</h2><div class="be-sub">Paint on an original-resolution RGBA layer. Changes stay local until saved.</div></div><span class="be-sub" id="cb-resolution">No image</span></div>
+<div class="be-source"><div><label for="cb-folder">Source folder</label><div class="input-group input-group-sm"><input id="cb-folder" class="form-control" placeholder="D:\dataset" data-path-role="dataset"><button class="btn btn-outline-light" type="button" id="cb-browse-folder"><i class="bi bi-folder2-open" aria-hidden="true"></i> Browse</button><button class="btn btn-outline-light" type="button" id="cb-load-images">Load Images</button></div></div><div><label for="cb-image">Image</label><div class="be-nav"><button class="btn btn-sm btn-outline-light" type="button" id="cb-prev" title="Previous image" aria-label="Previous image" disabled><i class="bi bi-chevron-left" aria-hidden="true"></i></button><select class="form-select form-select-sm" id="cb-image"></select><button class="btn btn-sm btn-outline-light" type="button" id="cb-next" title="Next image" aria-label="Next image" disabled><i class="bi bi-chevron-right" aria-hidden="true"></i></button><span class="be-count" id="cb-count">0 / 0</span></div></div></div>
+<div class="be-workspace"><div class="be-main" id="cb-stage-shell"><div class="be-rail" role="group" aria-label="Paint tools"><button type="button" id="cb-paint" class="btn btn-outline-light cb-tool-button active" title="Paint" aria-label="Paint"><i class="bi bi-brush" aria-hidden="true"></i><span>Paint</span></button><button type="button" id="cb-erase" class="btn btn-outline-light cb-tool-button" title="Erase" aria-label="Erase"><i class="bi bi-eraser" aria-hidden="true"></i><span>Erase</span></button><button type="button" id="cb-pick-color" class="btn btn-outline-light cb-tool-button" title="Pick color from original image (I)" aria-label="Pick color from original image (I)"><i class="bi bi-eyedropper" aria-hidden="true"></i><span>Pick Color</span></button><hr><button type="button" id="cb-undo" class="btn btn-outline-light " title="Undo (Ctrl/Cmd+Z)" aria-label="Undo (Ctrl/Cmd+Z)"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Undo</span></button><button type="button" id="cb-redo" class="btn btn-outline-light " title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo (Ctrl/Cmd+Shift+Z)"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Redo</span></button><button type="button" id="cb-clear" class="btn btn-outline-light be-clear" title="Clear paint" aria-label="Clear paint"><i class="bi bi-trash" aria-hidden="true"></i><span>Clear</span></button><hr><button type="button" id="cb-original" class="btn btn-outline-light " title="Show original without paint layer" aria-label="Show original without paint layer"><i class="bi bi-eye" aria-hidden="true"></i><span>Original</span></button></div>
+<div class="be-stage"><div class="be-viewbar"><button class="btn btn-sm btn-outline-light" type="button" id="cb-zoom-out" title="Zoom out (-)" aria-label="Zoom out"><i class="bi bi-zoom-out" aria-hidden="true"></i></button><button class="btn btn-sm btn-outline-light" type="button" id="cb-zoom-in" title="Zoom in (+)" aria-label="Zoom in"><i class="bi bi-zoom-in" aria-hidden="true"></i></button><button class="btn btn-sm btn-outline-light" type="button" id="cb-zoom-fit" title="Fit image (0)">Fit</button><button class="btn btn-sm btn-outline-light" type="button" id="cb-zoom-100">100%</button><span class="cb-zoom-label" id="cb-zoom-label">100%</span><button class="btn btn-sm btn-outline-light ms-auto" type="button" id="cb-fullscreen"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> Fullscreen</button></div>
+<div class="cb-viewport be-viewport" id="cb-viewport"><div id="cb-placeholder" class="be-empty"><i class="bi bi-image" aria-hidden="true"></i><strong>Open an image to get started</strong><p>Load the current dataset to begin painting. Ctrl/Cmd + wheel to zoom; Space-drag to pan.</p><button type="button" class="btn btn-primary btn-sm" id="cb-empty-load">Load Images</button></div><div class="cb-canvas-wrap d-none" id="cb-canvas-wrap"><canvas id="cb-canvas"></canvas></div></div><div class="be-viewbar"><span class="be-status" id="cb-status" role="status" aria-live="polite">Load a folder and image to start.</span><span class="be-sub ms-auto" id="cb-edit-state"></span></div></div></div>
+<aside class="be-inspector"><section class="be-section"><h3>Brush Type</h3><select id="cb-brush-type" class="d-none" aria-hidden="true" tabindex="-1"><option value="hard">Hard Round</option><option value="soft" selected>Soft Round</option><option value="marker">Marker</option><option value="airbrush">Airbrush</option></select><div class="be-choice be-four" role="group" aria-label="Brush effect or type"><input type="radio" class="btn-check" name="cb-type" id="cb-type-hard" value="hard" data-be-select="cb-brush-type"><label class="btn" for="cb-type-hard"><i class="bi bi-circle-fill" aria-hidden="true"></i>Hard Round</label><input type="radio" class="btn-check" name="cb-type" id="cb-type-soft" value="soft" data-be-select="cb-brush-type" checked><label class="btn" for="cb-type-soft"><i class="bi bi-circle" aria-hidden="true"></i>Soft Round</label><input type="radio" class="btn-check" name="cb-type" id="cb-type-marker" value="marker" data-be-select="cb-brush-type"><label class="btn" for="cb-type-marker"><i class="bi bi-pen" aria-hidden="true"></i>Marker</label><input type="radio" class="btn-check" name="cb-type" id="cb-type-airbrush" value="airbrush" data-be-select="cb-brush-type"><label class="btn" for="cb-type-airbrush"><i class="bi bi-stars" aria-hidden="true"></i>Airbrush</label></div></section>
+<section class="be-section"><h3>Color</h3><div class="input-group input-group-sm"><span class="input-group-text cb-color-preview"><input id="cb-color-picker" type="color" value="#ff4d6d" aria-label="Paint color"></span><input id="cb-color-hex" class="form-control font-monospace" value="#ff4d6d" maxlength="7" spellcheck="false" aria-label="Hex color"><span class="input-group-text cb-color-swatch" id="cb-color-swatch" aria-label="Selected paint color"></span></div><div class="be-sub">Use Pick Color to sample the original image.</div><div id="cb-recent" class="d-flex gap-1 flex-wrap" aria-label="Recent colors"></div></section>
+<section class="be-section"><h3>Brush Settings</h3><div class="be-slider"><label for="cb-size">Brush Size (px)</label><input class="form-control" id="cb-size-num" type="number" min="1" max="1000" value="80" aria-label="Brush Size (px) value"><input class="form-range" id="cb-size" type="range" min="1" max="1000" step="1" value="80" aria-label="Brush Size (px)"></div><div class="be-slider"><label for="cb-opacity">Opacity</label><span id="cb-opacity-label">65%</span><input id="cb-opacity" class="form-range" type="range" min="1" max="100" step="1" value="65"></div></section><section class="be-section"><h3>Output Settings</h3><select id="cb-output" class="d-none" aria-hidden="true" tabindex="-1"><option value="overwrite">Overwrite</option><option value="copy" selected>Save as Copy</option></select><div class="be-output" role="group" aria-label="Output mode"><input type="radio" class="btn-check" name="cb-output-choice" id="cb-output-choice-overwrite" value="overwrite" data-be-select="cb-output"><label class="btn" for="cb-output-choice-overwrite">Overwrite</label><input type="radio" class="btn-check" name="cb-output-choice" id="cb-output-choice-copy" value="copy" data-be-select="cb-output" checked><label class="btn" for="cb-output-choice-copy">Save as Copy</label></div><div class="form-check"><input type="checkbox" class="form-check-input" id="cb-backup" checked><label class="form-check-label small" for="cb-backup">Create .bak before overwriting</label></div><div class="be-warning" id="cb-output-note" aria-live="polite"></div></section><div class="be-actions d-grid gap-2"><button class="btn btn-primary" id="cb-apply" type="button" disabled><i class="bi bi-check2" aria-hidden="true"></i> Apply &amp; Save</button><button class="btn btn-outline-secondary be-reset" type="button" id="cb-reset-settings"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reset brush settings</button></div></aside></div><details class="be-log"><summary><i class="bi bi-journal-text" aria-hidden="true"></i> Color Brush Log</summary><div class="be-sub px-3 pb-2" id="cb-log-meta"></div><pre id="cb-log" class="font-monospace mb-0"></pre></details></div>
 <script>
 (() => {
   const q = (id) => document.getElementById(id);
@@ -170,6 +133,7 @@
 
   const state = {
     source: null,
+    loadedFolder: '', saving: false, originalOnly: false, recent: [],
     paintCanvas: document.createElement("canvas"),
     checkpointCanvas: document.createElement("canvas"),
     sampleCanvas: document.createElement("canvas"),
@@ -199,7 +163,7 @@
   state.sampleCtx = state.sampleCanvas.getContext("2d", { willReadFrequently: true });
 
   function setStatus(message) { q("cb-status").textContent = message || ""; }
-  function setLog(lines) { q("cb-log").textContent = Array.isArray(lines) ? lines.join("\n") : String(lines || ""); }
+  function setLog(lines) { const el=q("cb-log");el.textContent=Array.isArray(lines)?lines.join("\n"):String(lines||"");if(el.textContent.includes("[ERROR]"))el.closest("details").open=true; }
   function appendLog(line) {
     if (!line) return;
     const log = q("cb-log");
@@ -225,11 +189,58 @@
       const normalized = value.toLowerCase();
       q("cb-color-picker").value = normalized;
       q("cb-color-hex").value = normalized;
-      q("cb-color-swatch").style.backgroundColor = normalized;
+      q("cb-color-swatch").style.backgroundColor = normalized; rememberColor(normalized);
     }
   }
   function brushSize() { return clamp(int(q("cb-size-num").value, 80), 1, 1000); }
   function brushOpacity() { return clamp(int(q("cb-opacity").value, 65), 1, 100) / 100; }
+
+  function syncEditorChoices() {
+    document.querySelectorAll('[data-be-select]').forEach(radio => {
+      const select = q(radio.dataset.beSelect);
+      if (select && radio.closest('.be-editor') === q('cb-folder').closest('.be-editor')) radio.checked = radio.value === select.value;
+    });
+    const overwrite = q('cb-output').value === 'overwrite';
+    q('cb-backup').disabled = !overwrite;
+    q('cb-output-note').textContent = overwrite ? (q('cb-backup').checked ? 'Original image will be replaced; backup enabled.' : 'Original image will be replaced without backup.') : 'Original image remains unchanged.';
+  }
+  function syncNavigation() {
+    const select = q('cb-image');
+    const total = Array.from(select.options).filter(o=>o.value).length;
+    const index = select.value ? select.selectedIndex : -1;
+    q('cb-count').textContent = (index < 0 ? 0 : index+1) + ' / ' + total;
+    q('cb-prev').disabled = select.disabled || index <= 0;
+    q('cb-next').disabled = select.disabled || index < 0 || index >= total-1;
+  }
+  function bindEditorLayout() {
+    const root = q('cb-folder').closest('.be-editor');
+    root.querySelectorAll('[data-be-select]').forEach(radio=>radio.addEventListener('change',()=>{
+      if (!radio.checked) return;
+      const select=q(radio.dataset.beSelect); select.value=radio.value;
+      select.dispatchEvent(new Event('change',{bubbles:true})); syncEditorChoices();
+    }));
+    q('cb-backup').addEventListener('change',syncEditorChoices);
+    q('cb-empty-load').addEventListener('click',()=>q('cb-load-images').click());
+    const select=q('cb-image');
+    new MutationObserver(syncNavigation).observe(select,{childList:true,attributes:true,attributeFilter:['disabled']});
+    select.addEventListener('change',()=>queueMicrotask(syncNavigation));
+    syncNavigation(); syncEditorChoices();
+  }
+
+  function syncColorState() {
+    const ready=!!state.source && !state.saving && !q('cb-image').disabled && q('cb-folder').value.trim()===state.loadedFolder && q('cb-image').value===state.currentRel;
+    for(const id of ['paint','erase','pick-color','clear','original','zoom-in','zoom-out','zoom-fit','zoom-100','fullscreen']) q('cb-'+id).disabled=!ready;
+    q('cb-undo').disabled=!ready||!state.actions.length;
+    q('cb-redo').disabled=!ready||!state.redo.length;
+    q('cb-apply').disabled=!ready||!state.actions.length;
+    q('cb-edit-state').textContent=state.source?(state.dirty?'Unsaved changes':'Original unchanged'):'';
+    syncNavigation();
+  }
+  function rememberColor(value){
+    state.recent=[value,...state.recent.filter(x=>x!==value)].slice(0,7);
+    const row=q('cb-recent');row.replaceChildren();
+    for(const color of state.recent){const button=document.createElement('button');button.type='button';button.className='btn btn-sm border';button.style.backgroundColor=color;button.style.width='26px';button.style.height='26px';button.title=color;button.setAttribute('aria-label','Use '+color);button.addEventListener('click',()=>syncColor(color));row.appendChild(button);}
+  }
   function updateControls() {
     const size = brushSize();
     q("cb-size").value = String(size);
@@ -240,10 +251,10 @@
   }
   function updateUndoRedo() {
     q("cb-undo").disabled = !state.actions.length;
-    q("cb-redo").disabled = !state.redo.length;
+    q("cb-redo").disabled = !state.redo.length; syncColorState();
   }
-  function markDirty() { state.dirty = true; }
-  function resetDirty() { state.dirty = false; }
+  function markDirty() { state.dirty = true; syncColorState(); }
+  function resetDirty() { state.dirty = false; syncColorState(); }
   function updatePickerCursor(picking = false) {
     viewport.classList.toggle("is-picking", picking || state.tool === "pick");
   }
@@ -423,9 +434,9 @@
     if (!state.source) return;
     viewCtx.clearRect(0, 0, canvas.width, canvas.height);
     viewCtx.drawImage(state.source, 0, 0, canvas.width, canvas.height);
-    viewCtx.drawImage(state.paintCanvas, 0, 0);
+    if(!state.originalOnly) viewCtx.drawImage(state.paintCanvas, 0, 0);
 
-    if (state.inside && state.pointer && !state.drawing && !state.panning && state.tool !== "pick") {
+    if (!state.originalOnly && state.inside && state.pointer && !state.drawing && !state.panning && state.tool !== "pick") {
       const size = brushSize();
       viewCtx.save();
       viewCtx.beginPath();
@@ -445,6 +456,8 @@
   }
   async function loadImages(preferred = "") {
     const folder = q("cb-folder").value.trim();
+    if(state.saving)return;
+    if(hasUnsavedActions() && !window.confirm("Discard unsaved paint changes and reload images?")) { if(state.loadedFolder) q("cb-folder").value=state.loadedFolder; syncColorState(); return; }
     if (!folder) { setStatus("Folder is required."); return; }
     const seq = ++state.listSeq;
     const select = q("cb-image");
@@ -473,13 +486,13 @@
       select.value = current && data.images.includes(current) ? current : data.images[0];
       updateLogMeta();
       setStatus(`Loaded ${data.images.length} image(s).`);
-      await requestImageSwitch(select.value, { force: select.value === state.currentRel, source: "list" });
+      await requestImageSwitch(select.value, { force: true, source: "list" });
     } catch (error) {
       if (seq !== state.listSeq) return;
       setStatus(`Could not load images: ${error.message}`);
       setLog([`[ERROR] ${error.message}`]);
     } finally {
-      if (seq === state.listSeq) select.disabled = false;
+      if (seq === state.listSeq) {select.disabled = false; syncColorState();}
     }
   }
   function reportColorBrushPresence() {
@@ -496,6 +509,7 @@
     const nextRel = String(rel || "").trim();
     const select = q("cb-image");
     const previousRel = state.currentRel;
+    if(state.saving || (!options.force && q("cb-folder").value.trim()!==state.loadedFolder)){select.value=previousRel;setStatus("Load images from this folder first.");syncColorState();return false;}
     if (!nextRel) return false;
     if (!options.force && previousRel && nextRel !== previousRel && hasUnsavedActions()) {
       const confirmed = window.confirm("You have unsaved paint changes for this image. Switch image and discard them?");
@@ -535,7 +549,7 @@
       state.actions = [];
       state.redo = [];
       state.liveAction = null;
-      state.currentRel = rel;
+      state.currentRel = rel; state.loadedFolder=folder; state.originalOnly=false; q("cb-original").setAttribute("aria-pressed","false");
       resetDirty();
       state.zoom = 1;
       canvas.style.width = `${canvas.width}px`;
@@ -550,12 +564,12 @@
       setStatus("Ready. Paint locally, then apply when satisfied.");
       appendLog(options.logMessage || `Loaded: ${rel}`);
       reportColorBrushPresence();
-      q("cb-image").disabled = false;
+      q("cb-image").disabled = false; syncColorState();
       resolve(true);
     };
     image.onerror = () => {
       if (seq !== state.imageSeq) { resolve(false); return; }
-      q("cb-image").disabled = false;
+      q("cb-image").disabled = false; q("cb-image").value=state.currentRel; syncColorState();
       setStatus("Could not load image from server.");
       setLog(["[ERROR] Could not load image from server."]);
       resolve(false);
@@ -564,6 +578,7 @@
     });
   }
   async function applySave() {
+    if(state.saving || q("cb-folder").value.trim()!==state.loadedFolder || q("cb-image").value!==state.currentRel)return;
     const folder = q("cb-folder").value.trim();
     const rel = q("cb-image").value.trim();
     if (!state.source || !folder || !rel) { setStatus("Load an image first."); return; }
@@ -576,6 +591,8 @@
       output_mode: q("cb-output").value,
       action_count: state.actions.length,
     };
+    if(payload.output_mode==="overwrite"&&!payload.backup&&!window.confirm("Overwrite this image without backup?"))return;
+    state.saving=true; syncColorState();
     setStatus("Saving full-resolution color layer...");
     if (window.bbBusy?.show) window.bbBusy.show("Saving Color Brush result...");
     try {
@@ -589,7 +606,7 @@
       appendLog(`Save complete: ${data.saved || rel}`);
       state.actions = [];
       state.redo = [];
-      resetDirty();
+      resetDirty(); state.saving=false;
       if (payload.output_mode === "overwrite") {
         await requestImageSwitch(rel, { force: true });
       } else {
@@ -600,6 +617,7 @@
       setStatus(`Save failed: ${error.message}`);
       setLog([`[ERROR] ${error.message}`]);
     } finally {
+      state.saving=false; syncColorState();
       if (window.bbBusy?.hide) window.bbBusy.hide();
     }
   }
@@ -681,6 +699,8 @@
   }
   function pointerEvents(event) { return typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [event]; }
   function beginDraw(event) {
+    if(state.saving||q("cb-folder").value.trim()!==state.loadedFolder||q("cb-image").value!==state.currentRel)return;
+    if(state.originalOnly){state.originalOnly=false;q("cb-original").setAttribute("aria-pressed","false");render();}
     if (!state.source || state.spaceDown) return;
     event.preventDefault();
     if (state.tool === "pick" || event.altKey) {
@@ -765,6 +785,11 @@
     viewport.addEventListener("pointercancel", stopPan);
   }
   function bindEvents() {
+    bindEditorLayout();
+    q("cb-prev").addEventListener("click",()=>navigateImage(-1));q("cb-next").addEventListener("click",()=>navigateImage(1));
+    q("cb-folder").addEventListener("input",syncColorState);q("cb-folder").addEventListener("change",syncColorState);
+    q("cb-original").addEventListener("click",()=>{state.originalOnly=!state.originalOnly;q("cb-original").setAttribute("aria-pressed",String(state.originalOnly));render();});
+    q("cb-reset-settings").addEventListener("click",()=>{q("cb-brush-type").value="soft";q("cb-size-num").value=80;q("cb-opacity").value=65;syncColor("#ff4d6d");updateControls();syncEditorChoices();render();});
     q("cb-browse-folder").addEventListener("click", browseFolderNative);
     q("cb-load-images").addEventListener("click", () => loadImages());
     q("cb-image").addEventListener("change", () => requestImageSwitch(q("cb-image").value));
@@ -793,6 +818,7 @@
     });
     document.addEventListener("fullscreenchange", () => requestAnimationFrame(() => { if (state.source) fitImage(); }));
     window.addEventListener("keydown", (event) => {
+      if(!q("cb-editor").getClientRects().length || state.saving)return;
       if (event.code === "Space" && !shortcutsBlocked()) { state.spaceDown = true; viewport.classList.add("is-panning"); event.preventDefault(); }
       if (shortcutsBlocked()) return;
       const modifier = event.ctrlKey || event.metaKey;
@@ -819,6 +845,7 @@
     updateUndoRedo();
     updateZoomLabel();
     updatePickerCursor();
+    syncColorState();
     if (window.bbInitTooltips) window.bbInitTooltips(document);
   }
   bindCanvas();
