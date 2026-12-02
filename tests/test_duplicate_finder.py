@@ -211,3 +211,28 @@ def test_no_overwrite_move(dataset,tmp_path):
     with pytest.raises(FileExistsError):
         q._move_no_replace(src,dest,fp.sha256_file(src))
     assert src.exists() and dest.read_bytes()==b"keep me"
+
+
+def test_case_or_stem_collision_blocks_restore(dataset):
+    pair(dataset)
+    job=df.start(dataset,None,options())
+    wait(job)
+    df.batch_mark(job)
+    p=df.plan(job)
+    result=df.apply(job,p["plan_id"])
+    wait(result["job_id"])
+    conflict=(dataset/p["paths"][0]).with_suffix(".jpg")
+    sample(conflict)
+    restored=df.restore(dataset,result["operation"])
+    wait(restored["job_id"])
+    assert restored["results"][0]["state"]=="restore_failed"
+    assert conflict.exists()
+
+
+def test_visual_groups_are_direct_pairs(dataset):
+    sample(dataset/"a.png")
+    for i in range(2):
+        with Image.open(dataset/"a.png") as im:
+            im.resize((100+i*8,132+i*8)).save(dataset/f"candidate{i}.png")
+    result=df.scan(dataset,None,options(mode="visual"))
+    assert all(len(g["members"])==2 for g in result["groups"] if g["kind"]=="visual")

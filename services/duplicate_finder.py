@@ -3,6 +3,7 @@ from collections import Counter, defaultdict, OrderedDict
 from pathlib import Path
 from uuid import uuid4
 from io import BytesIO
+from datetime import datetime, timezone
 import hashlib
 import json
 import threading
@@ -573,7 +574,9 @@ def plan(job_id):
         # Reference must not contain the quarantine destination.
         if job["reference"] and (dest==job["reference"] or job["reference"] in dest.parents):
             raise ValueError("Quarantine would enter the reference folder")
-        PLAN=dict(id=uuid4().hex,job=job_id,changes=changes)
+        op=uuid4().hex
+        dest=q._operation_root(job["root"],op)
+        PLAN=dict(id=uuid4().hex,job=job_id,changes=changes,operation=op)
         return dict(ok=True,plan_id=PLAN["id"],destination=str(dest),images=len(changes),captions=sum(p["path"].lower().endswith(".txt") for c in changes for p in c["files"]),bytes=sum(p["size"] for c in changes for p in c["files"]),paths=[c["image"] for c in changes])
 
 def apply(job_id,token):
@@ -583,6 +586,7 @@ def apply(job_id,token):
         if not PLAN or PLAN["job"]!=job_id or PLAN["id"]!=token:
             raise ValueError("Preview expired")
         expected=PLAN["changes"]
+        operation=PLAN["operation"]
         PLAN=None
         if build_plan(job)!=expected:
             raise ValueError("Files or decisions changed; preview again")
@@ -590,7 +594,12 @@ def apply(job_id,token):
             raise ValueError("Finish Dataset Health inspection first")
         job["state"]="applying"
         try:
-            result=q.execute(job["root"],expected)
+            def guard(pair):
+                for keeper in pair["retained"]:
+                    _,_,path=record(job,keeper["id"])
+                    if fp.sha256_file(path)!=keeper["sha"]:
+                        raise ValueError("Retained image changed after preview")
+            result=q.execute(job["root"],expected,operation,guard)
             invalidate_health(job["root"])
             job["state"]="stale"
             result.update(revalidate(job))
@@ -645,6 +654,7 @@ def copy_apply(job_id,token):
         s,sroot,_=record(job,p["source"])
         t,troot,_=record(job,p["target"])
         validate_caption_state(job,t,troot)
+        caption(job_id,p["source"])
         if fs.safe_path(sroot,s["caption"]).read_bytes()!=p["after"]:
             raise ValueError("Source caption changed")
         dest=p["path"]
@@ -662,7 +672,7 @@ def copy_apply(job_id,token):
         folder.mkdir(parents=True,exist_ok=False)
         if p["before"] is not None:
             fs.atomic_bytes(folder/"original.txt",p["before"])
-        manifest=dict(id=op,version=1,root=str(troot),state="caption_copy",pairs=[],caption=dict(path=dest.relative_to(troot).as_posix(),had_original=p["before"] is not None,before_hash=hashlib.sha256(p["before"]).hexdigest() if p["before"] is not None else None,after_hash=hashlib.sha256(p["after"]).hexdigest()))
+        manifest=dict(id=op,version=1,root=str(troot),state="caption_copy",created_at=datetime.now(timezone.utc).isoformat(),pairs=[],caption=dict(path=dest.relative_to(troot).as_posix(),had_original=p["before"] is not None,before_hash=hashlib.sha256(p["before"]).hexdigest() if p["before"] is not None else None,after_hash=hashlib.sha256(p["after"]).hexdigest()))
         q.write_json(folder/"manifest.json",manifest)
         fs.atomic_bytes(dest,p["after"],create_parent=False,guard=guard)
         job["state"]="stale"

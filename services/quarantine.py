@@ -86,8 +86,8 @@ def _move_no_replace(src,dst,digest):
         raise ValueError("File changed during move; both paths retained")
     src.unlink()
 
-def execute(root, plan):
-    op=uuid4().hex
+def execute(root, plan, operation=None, guard=None):
+    op=operation or uuid4().hex
     folder=_operation_root(root,op)
     folder.mkdir(parents=True,exist_ok=False)
     manifest=folder/"manifest.json"
@@ -98,6 +98,8 @@ def execute(root, plan):
     for pair in data["pairs"]:
         moved=[]
         try:
+            if guard is not None:
+                guard(pair)
             expected={x["path"] for x in pair["files"]}
             actual={p.relative_to(root).as_posix() for p in pair_members(root,pair["image"])}
             if actual!=expected:

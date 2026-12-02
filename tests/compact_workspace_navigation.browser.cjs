@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
     const assembly = rail.locator('[data-bb-nav-group="assembly"]');
     const group = assembly.locator('[data-bb-group-toggle]');
     const search = page.locator('#bb-tool-search');
-    assert.equal(await rail.locator('[role="tab"]').count(),20);
+    assert.equal(await rail.locator('[role="tab"]').count(),21);
     const mobileToggle = page.locator('#bb-rail-mobile-toggle');
     const before = await rail.boundingBox();
     assert.equal(before.y,0);
