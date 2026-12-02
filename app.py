@@ -3860,6 +3860,50 @@ def tool_pane(tool: str):
                            tag_editor_project_base=TAG_EDITOR_PROJECT_BASE)
 
 
+
+@app.post("/api/webtoon-refine/<action>")
+def api_webtoon_refine(action):
+    from services import webtoon_refinement as r
+    p=request.get_json(silent=True)
+    if not isinstance(p,dict): return _json_error("Invalid refinement request",400)
+    try:
+        id=p.get("id"); cid=p.get("chapter"); allowed=_is_allowed_path
+        if action=="open": value=r.open_session(p.get("form",{}),allowed,p.get("reset") is True)
+        elif action=="saved": value=r.saved(p.get("form",{}),allowed)
+        elif action=="status": value=r.status(id)
+        elif action=="navigate": value=r.navigate(id,cid)
+        elif action=="analyze": value=r.analyze(id,cid,allowed,p.get("replace") is True,p.get("overrides"))
+        elif action=="save": value=r.save(id,cid,p.get("panels"),p.get("selected"),p.get("approve") is True)
+        elif action=="suggest": value=r.suggest(id,cid,p.get("box"),allowed)
+        elif action=="plan": value=r.plan(id,p.get("chapters"),allowed)
+        elif action=="export": value=r.export(id,p.get("chapters"),p.get("token"),allowed)
+        elif action=="cancel": value=r.cancel(id)
+        else: return _json_error("Unknown refinement action",404)
+        return jsonify(ok=True,value=value)
+    except (ValueError,OSError,RuntimeError,TypeError,KeyError,MemoryError) as exc:
+        return _json_error(str(exc) or "Refinement failed",409)
+
+
+@app.get("/api/webtoon-refine/image")
+def api_webtoon_refine_image():
+    from services import webtoon_refinement as r
+    try:
+        box=[int(x) for x in request.args.get("box","").split(",")]
+        return send_file(r.image(request.args.get("id"),request.args.get("chapter"),box,int(request.args.get("limit","768")),_is_allowed_path),mimetype="image/png",max_age=60)
+    except (ValueError,OSError,RuntimeError,TypeError,KeyError,MemoryError) as exc:
+        return _json_error(str(exc),409)
+
+
+@app.get("/api/webtoon-refine/report/<fmt>")
+def api_webtoon_refine_report(fmt):
+    from services import webtoon_refinement as r
+    if fmt not in {"json","txt"}: return _json_error("Invalid report format",400)
+    try:
+        return send_file(BytesIO(r.report(request.args.get("id"),fmt).encode("utf-8")),as_attachment=True,download_name="webtoon_refinement."+fmt,mimetype="application/json" if fmt=="json" else "text/plain")
+    except (ValueError,OSError,RuntimeError) as exc:
+        return _json_error(str(exc),409)
+
+
 @app.post("/api/webtoon/<action>")
 def api_webtoon(action):
     from services import webtoon_splitter
