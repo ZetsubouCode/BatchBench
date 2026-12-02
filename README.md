@@ -196,7 +196,7 @@ This section is also used by the in-app **Workflow Guide**.
 
 #### Image -> PNG Converter
 How to use:
-- Fill **Source Folder** with a folder of images; **Output Folder** auto-fills as `<source>\output`. Click **Convert**.
+- Fill **Source Folder** with a folder of images. **Output Folder** auto-fills as `<source>\output`; a manually chosen destination is preserved when the source changes. Use **Use default** to resume automatic naming, or **Reset** to clear both selections. Click **Convert to PNG**.
 Parameters:
 - Source Folder: folder containing Pillow-supported image files at the top level.
 - Output Folder: destination for generated `.png` files; defaults to `<source>\output` and is created if missing.

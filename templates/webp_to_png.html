@@ -1,65 +1,197 @@
-<div class="card p-4">
-  <form method="post" data-tool-label="Image to PNG Converter">
-    <input type="hidden" name="tool" value="webp">
-    <div class="row g-3">
-      <div class="col-md-6">
-        <label class="form-label">Source Folder</label>
-        <div class="input-group">
-          <input id="src_png" name="src_png" type="text" class="form-control" placeholder="D:\path\to\images" data-path-role="source" data-bs-toggle="tooltip" data-bs-title="Folder containing image files (jpg, png, webp, bmp, etc.)">
-          <button class="btn btn-outline-light btn-browse" type="button" data-target="src_png" data-bs-toggle="tooltip" data-bs-title="Browse folders">Browse</button>
-        </div>
-      </div>
-      <div class="col-md-6">
-        <label class="form-label">Output Folder</label>
-        <div class="input-group">
-          <input id="dst_png" name="dst_png" type="text" class="form-control" data-path-role="output" placeholder="Auto: &lt;source&gt;\output" data-bs-toggle="tooltip" data-bs-title="Converted PNG files will be saved in an output folder inside the source folder">
-          <button class="btn btn-outline-light btn-browse" type="button" data-target="dst_png" data-bs-toggle="tooltip" data-bs-title="Browse folders">Browse</button>
-        </div>
-      </div>
+<style>
+  .png-workspace { padding:1.25rem; border-radius:.65rem; }
+  .png-workspace .png-heading { display:flex; align-items:center; gap:.85rem; margin-bottom:1.25rem; }
+  .png-workspace .png-icon { display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:.55rem; background:rgba(59,130,246,.13); color:var(--bb-link); font-size:1.2rem; }
+  .png-workspace .png-heading .png-icon { width:52px; height:52px; font-size:1.65rem; }
+  .png-workspace .png-title { font-size:1.4rem; font-weight:600; margin:0 0 .2rem; }
+  .png-workspace .png-folders { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+  .png-workspace .png-folder { min-width:0; padding:1rem; border:1px solid var(--bb-border); border-radius:.5rem; background:var(--bb-input-bg); }
+  .png-workspace .png-folder-heading { display:flex; align-items:center; gap:.7rem; margin-bottom:.85rem; }
+  .png-workspace .png-folder-heading > div { min-width:0; }
+  .png-workspace .png-folder-heading label { font-size:1rem; font-weight:600; margin:0 0 .15rem; }
+  .png-workspace .png-path-group { display:flex; gap:.5rem; align-items:stretch; }
+  .png-workspace .png-path-group input { min-width:0; width:0; flex:1; text-overflow:ellipsis; }
+  .png-workspace .png-path-group input:focus { text-overflow:clip; }
+  .png-workspace .png-path-group button { flex:none; white-space:nowrap; }
+  .png-workspace .png-path-detail { display:flex; gap:.4rem; align-items:baseline; min-height:1.4em; margin-top:.45rem; font-size:.78rem; color:var(--bb-muted); }
+  .png-workspace .png-folder-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .png-workspace .png-auto { margin-left:auto; flex:none; color:var(--bb-link); padding:0; font-size:.78rem; text-decoration:none; }
+  .png-workspace .png-auto:hover { color:var(--bb-link-hover); text-decoration:underline; }
+  .png-workspace .png-rules { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem 1.5rem; padding:.75rem 1rem; margin-top:1rem; border:1px solid var(--bb-border); border-radius:.5rem; background:var(--bb-input-bg); }
+  .png-workspace .png-rule { display:inline-flex; align-items:center; gap:.45rem; font-size:.85rem; }
+  .png-workspace .png-rule i { color:var(--bb-link); }
+  .png-workspace .png-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem 1rem; margin-top:1.15rem; }
+  .png-workspace .png-actions .btn { min-height:40px; }
+  .png-workspace .png-local-note { display:flex; align-items:center; gap:.4rem; font-size:.8rem; color:var(--bb-muted); }
+  .png-workspace button { transition:background-color .15s,border-color .15s,color .15s; }
+  @media (max-width:1050px) { .png-workspace .png-folders { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:575px) { .png-workspace { padding:.85rem; } .png-workspace .png-folder { padding:.75rem; } .png-workspace .png-heading .png-icon { width:44px;height:44px;font-size:1.4rem; } .png-workspace .png-path-group .btn { min-height:44px; } .png-workspace .png-rules { align-items:flex-start; flex-direction:column; gap:.55rem; } }
+</style>
+
+<section class="card png-workspace" aria-labelledby="png-tool-title">
+  <header class="png-heading">
+    <span class="png-icon"><i class="bi bi-images" aria-hidden="true"></i></span>
+    <div>
+      <h2 id="png-tool-title" class="png-title">Image → PNG</h2>
+      <p class="small text-muted mb-0">Convert supported images to PNG without modifying the originals.</p>
     </div>
-    <div class="mt-3"><button class="btn btn-primary">Convert</button></div>
+  </header>
+
+  <form method="post" data-tool-label="Image to PNG Converter" id="png-converter-form">
+    <input type="hidden" name="tool" value="webp">
+    <div class="png-folders">
+      <section class="png-folder" aria-label="Source folder">
+        <div class="png-folder-heading">
+          <span class="png-icon"><i class="bi bi-folder2" aria-hidden="true"></i></span>
+          <div>
+            <label for="src_png">Source Folder</label>
+            <div class="small text-muted">Folder containing the images to convert.</div>
+          </div>
+        </div>
+        <div class="png-path-group">
+          <input id="src_png" name="src_png" type="text" class="form-control" placeholder="D:\path\to\images" data-path-role="source" required aria-describedby="png-source-name" autocomplete="off">
+          <button class="btn btn-outline-light btn-browse" type="button" data-target="src_png" data-bs-toggle="tooltip" data-bs-title="Browse source folder" aria-label="Browse source folder"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Browse</button>
+        </div>
+        <div class="png-path-detail">
+          <i class="bi bi-folder" aria-hidden="true"></i>
+          <span class="png-folder-name" id="png-source-name">No folder selected</span>
+        </div>
+      </section>
+
+      <section class="png-folder" aria-label="Output folder">
+        <div class="png-folder-heading">
+          <span class="png-icon"><i class="bi bi-folder-symlink" aria-hidden="true"></i></span>
+          <div>
+            <label for="dst_png">Output Folder</label>
+            <div class="small text-muted">Destination for the converted PNG files.</div>
+          </div>
+        </div>
+        <div class="png-path-group">
+          <input id="dst_png" name="dst_png" type="text" class="form-control" data-path-role="output" placeholder="Auto: &lt;source&gt;\output" aria-describedby="png-output-name" autocomplete="off">
+          <button class="btn btn-outline-light btn-browse" type="button" data-target="dst_png" data-bs-toggle="tooltip" data-bs-title="Browse output folder" aria-label="Browse output folder"><i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Browse</button>
+        </div>
+        <div class="png-path-detail">
+          <i class="bi bi-folder" aria-hidden="true"></i>
+          <span class="png-folder-name" id="png-output-name">Default: source / output</span>
+          <button type="button" class="btn btn-link png-auto" id="png-auto-output" data-bs-toggle="tooltip" data-bs-title="Use the output subfolder of the selected source again" hidden><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Use default</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="png-rules" aria-label="Conversion settings">
+      <span class="png-rule fw-semibold"><i class="bi bi-sliders" aria-hidden="true"></i>Conversion settings</span>
+      <span class="png-rule"><span class="text-muted">Format</span><strong>PNG</strong><i class="bi bi-info-circle" tabindex="0" role="img" aria-label="PNG encoding is lossless; animated or multi-frame inputs are saved as a single frame." data-bs-toggle="tooltip" data-bs-title="PNG encoding is lossless; animated or multi-frame inputs are saved as a single frame."></i></span>
+      <span class="png-rule"><i class="bi bi-folder2" aria-hidden="true"></i>Top-level images only</span>
+      <span class="png-rule"><i class="bi bi-shield-check" aria-hidden="true"></i>No overwrite<i class="bi bi-info-circle text-muted" tabindex="0" role="img" aria-label="Existing output names are preserved; conflicts receive unique filenames." data-bs-toggle="tooltip" data-bs-title="Existing output names are preserved; conflicts receive unique filenames."></i></span>
+    </div>
+
+    <footer class="png-actions">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button class="btn btn-primary px-3" id="png-convert" type="submit"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>Convert to PNG</button>
+        <button class="btn btn-outline-secondary px-3" id="png-reset" type="button" data-bs-toggle="tooltip" data-bs-title="Clear both folder selections. No files are deleted."><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset</button>
+      </div>
+      <span class="png-local-note"><i class="bi bi-info-circle" aria-hidden="true"></i>Processed locally on the computer running BatchBench.</span>
+    </footer>
   </form>
-</div>
+</section>
 
 <script>
 (() => {
-  const outputFolderName = "output";
-  const trimPath = (value) => (value || "").trim();
-
-  const outputPathForSource = (value) => {
-    const raw = trimPath(value);
-    if(!raw) return "";
-    const separator = raw.includes("\\") ? "\\" : "/";
-    const trimmed = raw.replace(/[\\/]+$/, "");
-    if(!trimmed) return `${separator}${outputFolderName}`;
-    return `${trimmed}${separator}${outputFolderName}`;
+  const trimPath = value => (value || '').trim();
+  const outputPathForSource = value => {
+    const raw = trimPath(value).replace(/^(['"])(.*)\1$/, '$2');
+    if (!raw) return '';
+    const separator = raw.includes('\\') || /^[a-z]:/i.test(raw) ? '\\' : '/';
+    return raw.replace(/[\\/]+$/, '') + separator + 'output';
   };
-
+  const folderName = value => {
+    const raw = trimPath(value).replace(/^(['"])(.*)\1$/, '$2');
+    return raw.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || raw;
+  };
   const init = () => {
-    const source = document.getElementById("src_png");
-    const output = document.getElementById("dst_png");
-    if(!source || !output) return;
-
-    const syncOutput = () => {
-      output.value = outputPathForSource(source.value);
-      if(typeof window.bbNotifyInputChange === "function"){
-        window.bbNotifyInputChange(output);
-      }else{
-        output.dispatchEvent(new Event("input", { bubbles: true }));
-        output.dispatchEvent(new Event("change", { bubbles: true }));
-      }
+    const form = document.getElementById('png-converter-form');
+    if (!form || form.dataset.pngBound === '1') return;
+    form.dataset.pngBound = '1';
+    const source = document.getElementById('src_png');
+    const output = document.getElementById('dst_png');
+    const sourceName = document.getElementById('png-source-name');
+    const outputName = document.getElementById('png-output-name');
+    const useDefault = document.getElementById('png-auto-output');
+    const reset = document.getElementById('png-reset');
+    const convert = document.getElementById('png-convert');
+    let automatic = !trimPath(output.value) || trimPath(output.value) === outputPathForSource(source.value);
+    let writingOutput = false;
+    const notify = input => {
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+      input.dispatchEvent(new Event('change', {bubbles:true}));
     };
-
-    source.addEventListener("input", syncOutput);
-    source.addEventListener("change", syncOutput);
-    source.addEventListener("blur", syncOutput);
-    window.setTimeout(syncOutput, 0);
+    const render = () => {
+      source.title = trimPath(source.value);
+      output.title = trimPath(output.value);
+      sourceName.textContent = folderName(source.value) || 'No folder selected';
+      sourceName.title = source.title;
+      outputName.textContent = folderName(output.value) ? (automatic ? 'Auto · ' : 'Custom · ') + folderName(output.value) : 'Default: source / output';
+      outputName.title = output.title;
+      useDefault.hidden = automatic;
+      convert.disabled = !trimPath(source.value);
+    };
+    const syncOutput = () => {
+      if (automatic) {
+        const next = outputPathForSource(source.value);
+        if (output.value !== next) {
+          writingOutput = true;
+          output.value = next;
+          notify(output);
+          writingOutput = false;
+        }
+      }
+      render();
+    };
+    const outputChanged = () => {
+      if (!writingOutput) automatic = !trimPath(output.value) || trimPath(output.value) === outputPathForSource(source.value);
+      render();
+    };
+    source.addEventListener('input', syncOutput);
+    source.addEventListener('change', syncOutput);
+    output.addEventListener('input', outputChanged);
+    output.addEventListener('change', outputChanged);
+    useDefault.addEventListener('click', () => {
+      automatic = true;
+      syncOutput();
+    });
+    reset.addEventListener('click', () => {
+      source.value = '';
+      output.value = '';
+      automatic = true;
+      notify(source);
+      notify(output);
+      render();
+      source.focus();
+    });
+    form.addEventListener('submit', event => {
+      if (!trimPath(source.value)) {
+        event.preventDefault();
+        source.focus();
+        return;
+      }
+      // Clearing the destination remains valid: the handler defaults it to source/output.
+      // Do not change the posted paths after validation.
+    });
+    syncOutput();
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) {
+        if (convert.dataset.originalText) convert.innerHTML = convert.dataset.originalText;
+        automatic = !trimPath(output.value) || trimPath(output.value) === outputPathForSource(source.value);
+        render();
+        window.bbBusy?.hide();
+      }
+    });
   };
-
-  if(document.readyState === "loading"){
-    document.addEventListener("DOMContentLoaded", init);
-  }else{
-    init();
+  // Run after the shared form persistence and path context have restored values.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => window.setTimeout(init, 0), {once:true});
+  } else {
+    window.setTimeout(init, 0);
   }
 })();
 </script>

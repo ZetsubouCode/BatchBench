@@ -54,6 +54,17 @@ class UiWorkflowFoundationTests(unittest.TestCase):
         self.assertIn('id="src_png" name="src_png" type="text" class="form-control" placeholder="D:\\path\\to\\images" data-path-role="source"', html)
         self.assertIn('id="dst_png" name="dst_png" type="text" class="form-control" data-path-role="output"', html)
 
+    def test_png_workspace_exposes_supported_controls_only(self):
+        html = self.client.get('/?tab=webp').get_data(as_text=True)
+        self.assertIn('id="png-converter-form"', html)
+        self.assertIn('id="png-tool-title"', html)
+        self.assertIn('Convert to PNG', html)
+        self.assertIn('id="png-reset"', html)
+        self.assertIn('id="png-auto-output"', html)
+        self.assertIn('Top-level images only', html)
+        self.assertIn('No overwrite', html)
+        self.assertNotIn('Keep folder structure', html)
+
     def test_auto_tag_form_forces_proposals_without_touching_caption(self):
         image = self.root / 'image.png'
         caption = self.root / 'image.txt'

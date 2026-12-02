@@ -287,3 +287,7 @@ inspection control. No new network or frontend dependencies.
 ## Combine Dataset workspace
 
 Use a compact two-column source/destination layout that stacks on narrow screens. Display folder names above editable paths, native browse and reorder/remove controls, and Copy/Move as explicit choices. Base and suffix labels are populated only after a read-only preview, using largest valid pair count and source order for ties. Preview is optional for Copy and required with a fresh token and confirmation for Move. Keep project context independent, advanced naming controls collapsed, and reuse the shared operation result.
+
+## Image → PNG workspace
+
+Use a compact flat heading, two equal folder panels with editable full paths and visible folder names, and a read-only conversion settings strip (PNG, top-level images, no overwrite). Do not present unsupported format or recursion controls. Preserve a manually chosen output when source changes; Use default restores source/output. Reset clears selections, not files. Retain the shared folder picker, persisted paths, busy feedback, and operation result. Stack folder panels on narrow screens.
