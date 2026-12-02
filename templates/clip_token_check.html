@@ -1,127 +1,24 @@
-<div class="card p-4">
-  <form method="post" data-tool-label="CLIP Token Check" data-no-busy="true" id="clip-token-form">
-    <input type="hidden" name="tool" value="clip_tokens">
-    <div class="row g-3">
-      <div class="col-md-8">
-        <label class="form-label">Dataset Folder</label>
-        <div class="input-group">
-          <input
-            id="folder_clip_tokens"
-            name="folder_clip_tokens"
-            type="text"
-            class="form-control"
-            placeholder="D:\path\to\dataset"
-            data-path-role="dataset"
-            data-bs-toggle="tooltip"
-            data-bs-title="Root folder to scan image + paired .txt captions"
-          >
-          <button
-            class="btn btn-outline-light btn-browse"
-            type="button"
-            data-target="folder_clip_tokens"
-            data-bs-toggle="tooltip"
-            data-bs-title="Browse folders"
-          >Browse</button>
-        </div>
-      </div>
-      <div class="col-md-4">
-        <label class="form-label">Image Extensions (comma)</label>
-        <input
-          name="exts_clip_tokens"
-          class="form-control"
-          value=".jpg,.jpeg,.png,.webp"
-          data-bs-toggle="tooltip"
-          data-bs-title="Only images with these extensions are scanned"
-        >
-      </div>
-      <div class="col-md-4">
-        <label class="form-label">Token Limit</label>
-        <input
-          name="limit_clip_tokens"
-          type="number"
-          min="1"
-          class="form-control"
-          value="77"
-        >
-      </div>
-      <div class="col-md-4">
-        <label class="form-label">Top N</label>
-        <input
-          name="topn_clip_tokens"
-          type="number"
-          min="1"
-          class="form-control"
-          value="20"
-        >
-      </div>
-      <div class="col-md-4">
-        <label class="form-label">Mode</label>
-        <select name="mode_clip_tokens" class="form-select">
-          <option value="estimate" selected>estimate</option>
-          <option value="exact">exact</option>
-        </select>
-        <div class="form-text">Exact mode needs `transformers` and a CLIP tokenizer.</div>
-      </div>
-      <div class="col-md-12">
-        <div class="form-check form-check-inline">
-          <input class="form-check-input" type="checkbox" id="recursive_clip_tokens" name="recursive_clip_tokens" checked>
-          <label class="form-check-label" for="recursive_clip_tokens">Recursive scan</label>
-        </div>
-        <div class="form-check form-check-inline">
-          <input class="form-check-input" type="checkbox" id="include_temp_clip_tokens" name="include_temp_clip_tokens">
-          <label class="form-check-label" for="include_temp_clip_tokens">Include `_temp`</label>
-        </div>
-      </div>
-    </div>
-    <div class="mt-3">
-      <button class="btn btn-primary" type="submit" id="clip-token-scan">Scan captions</button>
-    </div>
-  </form>
-</div>
-<section class="card p-3 mt-3 d-none" id="clip-token-results" aria-live="polite">
-  <h3 class="h6">Caption token results</h3>
-  <div class="small mb-2" id="clip-token-summary"></div>
-  <div class="row g-3">
-    <div class="col-lg-4"><h4 class="h6">Over limit</h4><div id="clip-token-over"></div></div>
-    <div class="col-lg-4"><h4 class="h6">Near limit</h4><div id="clip-token-near"></div></div>
-    <div class="col-lg-4"><h4 class="h6">Longest captions</h4><div id="clip-token-longest"></div></div>
-  </div>
-</section>
+<div class="ct-workspace ct-clip">
+<header class="ct-header"><span class="ct-icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></span><div class="flex-grow-1"><h2>CLIP Token Check</h2><p>Find captions that exceed your configured token budget.</p></div><details class="ct-help"><summary title="What are tokens?" aria-label="What are tokens?"><i class="bi bi-question-circle"></i></summary><div class="ct-help-body">Tokens are units of text, not tags. One tag can contain several tokens. The configured limit flags captions for review; longer captions are not automatically invalid because training setups differ.</div></details></header>
+<div class="ct-note"><i class="bi bi-shield-check text-success me-1"></i>Read-only analysis · No files modified</div>
+<form method="post" data-tool-label="CLIP Token Check" data-no-busy="true" id="clip-token-form"><input type="hidden" name="tool" value="clip_tokens">
+<section class="ct-section ct-target"><div class="ct-heading"><label for="folder_clip_tokens">Target dataset</label><span class="ct-target-status small" role="status"></span></div><div class="input-group"><input id="folder_clip_tokens" name="folder_clip_tokens" class="form-control" data-caption-target placeholder="Choose dataset folder" required><button class="btn btn-outline-light btn-browse" type="button" data-target="folder_clip_tokens"><i class="bi bi-folder2-open me-1"></i>Browse</button></div><button type="button" class="btn btn-link btn-sm ct-use-project p-0 mt-1">Use workspace dataset</button></section>
+<div class="ct-grid"><section class="ct-section"><h3>Target token limit</h3><label class="form-label" for="clip-limit">Tokens per caption</label><input id="clip-limit" name="limit_clip_tokens" class="form-control" type="number" min="1" value="77" required style="max-width:180px"><p class="ct-note mt-2 mb-0">Captions above this limit will be flagged for review.</p></section><section class="ct-section"><h3>Counting method</h3><label class="ct-choice mb-2"><input type="radio" class="form-check-input" name="mode_clip_tokens" value="estimate" checked><span>Quick estimate<small>Fast approximate word-based count.</small></span></label><label class="ct-choice"><input type="radio" class="form-check-input" name="mode_clip_tokens" value="exact"><span>Exact tokenizer<small>Uses a local CLIP tokenizer; may fall back to estimation.</small></span></label></section></div>
+<details class="ct-section ct-disclosure"><summary>Scan options</summary><div class="ct-fields"><div><label class="form-label" for="clip-exts">Image extensions</label><input id="clip-exts" name="exts_clip_tokens" class="form-control" value=".jpg,.jpeg,.png,.webp"></div><div><label class="form-label" for="clip-topn">Results per page</label><input id="clip-topn" name="topn_clip_tokens" class="form-control" type="number" min="1" max="500" value="20"></div><label class="form-check"><input class="form-check-input" type="checkbox" name="recursive_clip_tokens" id="recursive_clip_tokens" checked> <span class="form-check-label">Include subfolders</span></label><label class="form-check"><input class="form-check-input" type="checkbox" name="include_temp_clip_tokens" id="include_temp_clip_tokens"> <span class="form-check-label">Include temporary dataset files (_temp)</span></label></div></details>
+<div class="ct-actions"><span class="ct-note">Only paired captions are analyzed.</span><button class="btn btn-primary" type="submit" id="clip-token-scan"><i class="bi bi-search me-1"></i>Check caption lengths</button></div></form>
+<div id="clip-token-status" role="status" class="ct-note"></div><div class="ct-empty" id="clip-empty"><i class="bi bi-bar-chart"></i><strong>Ready to analyze your captions</strong>Scan to see token distribution and files that may need review.</div>
+<section class="ct-section d-none" id="clip-token-results" aria-live="polite"><div class="ct-heading">Caption length report</div><div class="ct-note mb-2" id="clip-token-summary"></div><div class="ct-metrics" id="clip-metrics"></div><h3>Token distribution</h3><div id="clip-dist" class="mb-3"></div><div class="ct-fields mb-3"><input id="clip-search" class="form-control" placeholder="Search caption files" aria-label="Search caption files"><select class="form-select" id="clip-filter" aria-label="Filter token results"><option value="over">Over limit</option><option value="near">Near limit</option><option value="all">All (longest first)</option></select></div><div class="table-responsive"><table class="ct-table"><thead><tr><th>Caption / image pair</th><th>Tokens</th><th>Over by</th><th>Action</th></tr></thead><tbody id="clip-rows"></tbody></table></div><div class="ct-actions mt-2"><button type="button" class="btn btn-outline-light btn-sm" id="clip-prev">Previous</button><span id="clip-page" class="ct-note"></span><button type="button" class="btn btn-outline-light btn-sm" id="clip-next">Next</button></div></section></div>
 <script>
 (() => {
-  const form = document.getElementById('clip-token-form');
-  if (!form) return;
-  function renderList(id, items, folder) {
-    const wrap = document.getElementById(id); wrap.replaceChildren();
-    if (!items.length) { wrap.textContent = 'None found.'; return; }
-    items.forEach(item => {
-      const row = document.createElement('div'); row.className = 'border-top py-2 small';
-      const title = document.createElement('div'); title.className = 'fw-semibold'; title.textContent = `${item.token_count} · ${item.file}`;
-      const excerpt = document.createElement('div'); excerpt.className = 'text-muted'; excerpt.textContent = item.preview;
-      const link = document.createElement('a'); link.className = 'btn btn-sm btn-outline-info mt-1'; link.textContent = 'Open caption';
-      link.href = '/?' + new URLSearchParams({tab:'health', dataset:folder, caption:item.file});
-      row.append(title, excerpt, link); wrap.appendChild(row);
-    });
-  }
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const button = document.getElementById('clip-token-scan'); button.disabled = true; button.textContent = 'Scanning captions…';
-    const payload = Object.fromEntries(new FormData(form));
-    payload.recursive_clip_tokens = document.getElementById('recursive_clip_tokens').checked;
-    payload.include_temp_clip_tokens = document.getElementById('include_temp_clip_tokens').checked;
-    try {
-      const response = await fetch('/api/clip-tokens/scan', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-      const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error(data.error || 'Token scan failed.');
-      const top = Number(form.querySelector('[name="topn_clip_tokens"]').value || 20);
-      const near = Math.ceil(data.limit * .9);
-      renderList('clip-token-over', data.offenders.filter(item => item.token_count > data.limit).slice(0, top), data.folder);
-      renderList('clip-token-near', data.offenders.filter(item => item.token_count >= near && item.token_count <= data.limit).slice(0, top), data.folder);
-      renderList('clip-token-longest', data.offenders.slice(0, top), data.folder);
-      document.getElementById('clip-token-summary').textContent = `${data.scanned_captions} captions scanned · ${data.over_limit} over ${data.limit} tokens · ${data.mode_used} count${data.mode_requested === 'exact' && data.mode_used !== 'exact' ? ' (exact tokenizer unavailable)' : ''}.`;
-      document.getElementById('clip-token-results').classList.remove('d-none');
-    } catch (error) { document.getElementById('clip-token-results').classList.remove('d-none'); document.getElementById('clip-token-summary').textContent = error.message; }
-    finally { button.disabled = false; button.textContent = 'Scan captions'; }
-  });
+ const q=id=>document.getElementById(id),form=q('clip-token-form'),button=q('clip-token-scan'),section=q('clip-token-results'),status=q('clip-token-status');let report=null,page=0,revision=0;
+ function paint(){if(!report)return;const {el}=window.bbCaptionTools;const term=q('clip-search').value.toLowerCase(),kind=q('clip-filter').value,near=Math.ceil(report.limit*.9),size=Math.max(1,Math.min(500,Number(q('clip-topn').value)||20));const rows=report.offenders.filter(i=>i.file.toLowerCase().includes(term)&&(kind==='all'||(kind==='over'?i.token_count>report.limit:i.token_count>=near&&i.token_count<=report.limit)));const pages=Math.max(1,Math.ceil(rows.length/size));page=Math.min(page,pages-1);const body=q('clip-rows');body.replaceChildren();for(const i of rows.slice(page*size,(page+1)*size)){const tr=el('tr');const file=el('td');file.append(el('strong','',i.file),el('div','ct-note',i.preview));const tokens=el('td',i.token_count>report.limit?'text-danger':i.token_count>=near?'text-warning':'text-success',i.token_count);if(i.count_mode==='estimate')tokens.append(el('div','ct-note','Estimated'));const over=el('td','',i.token_count>report.limit?'+'+(i.token_count-report.limit):'—');const action=el('td');const link=el('a','btn btn-sm btn-outline-info','Open caption');link.href='/?'+new URLSearchParams({tab:'health',dataset:report.folder,caption:i.file});action.append(link);tr.append(file,tokens,over,action);body.append(tr);}if(!rows.length){const tr=el('tr'),td=el('td','ct-note','No matching captions.');td.colSpan=4;tr.append(td);body.append(tr);}q('clip-page').textContent=(rows.length?page*size+1:0)+'–'+Math.min((page+1)*size,rows.length)+' of '+rows.length;q('clip-prev').disabled=page===0;q('clip-next').disabled=page>=pages-1;}
+ function render(data){report=data;page=0;const api=window.bbCaptionTools,near=Math.ceil(data.limit*.9),nearCount=data.offenders.filter(i=>i.token_count>=near&&i.token_count<=data.limit).length,within=data.scanned_captions-data.over_limit;
+ api.metrics(q('clip-metrics'),[['Scanned',data.scanned_captions],['Within limit',within,'text-success'],['Over limit',data.over_limit,'text-danger'],['Longest',data.scanned_captions?data.max_tokens:'—'],['Missing captions',data.missing_captions??0,'text-warning'],['Read errors',data.read_errors??0,'text-warning']]);
+ const dist=q('clip-dist');dist.replaceChildren();for(const [label,count,color] of [['Below near-limit',within-nearCount,'#4ade80'],['Near limit',nearCount,'#fbbf24'],['Over limit',data.over_limit,'#f87171']]){const row=api.el('div','mb-2');row.append(api.el('div','small',label+' · '+count));const track=api.el('div','ct-track');const bar=api.el('span');bar.style.width=(data.scanned_captions?count/data.scanned_captions*100:0)+'%';bar.style.background=color;track.append(bar);row.append(track);dist.append(row);}
+ q('clip-token-summary').textContent='Limit: '+data.limit+' · Counting: '+data.mode_used+(data.mode_requested==='exact'&&data.mode_used!=='exact'?' — exact counting unavailable for some or all captions; estimates are approximate.':'')+(data.scanned_captions?'':' · No readable paired captions found.');
+ q('clip-empty').hidden=true;section.classList.remove('d-none');paint();}
+ form.addEventListener('input',e=>{if(e.target.id==='clip-topn'){page=0;paint();return;}revision++;report=null;section.classList.add('d-none');q('clip-empty').hidden=false;status.textContent='Configuration changed. Scan to refresh results.';});
+ form.addEventListener('submit',async e=>{e.preventDefault();if(button.disabled)return;const rev=revision;button.disabled=true;button.textContent='Scanning captions…';report=null;section.classList.add('d-none');status.textContent='Analyzing captions…';try{const payload=Object.fromEntries(new FormData(form));payload.recursive_clip_tokens=q('recursive_clip_tokens').checked;payload.include_temp_clip_tokens=q('include_temp_clip_tokens').checked;const response=await fetch('/api/clip-tokens/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Scan failed.');if(rev!==revision)return;render(data);status.textContent=data.scanned_captions?'Scan complete.':'Scan complete — no readable paired captions.';}catch(err){status.textContent=err.message;q('clip-empty').hidden=false;}finally{button.disabled=false;button.textContent='Check caption lengths';}});
+ for(const id of ['clip-search','clip-filter'])q(id).addEventListener('input',()=>{page=0;paint();});q('clip-prev').addEventListener('click',()=>{page--;paint();});q('clip-next').addEventListener('click',()=>{page++;paint();});
 })();
 </script>
