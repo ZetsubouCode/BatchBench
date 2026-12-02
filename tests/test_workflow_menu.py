@@ -21,7 +21,7 @@ WORKFLOW_MENU_TABS = {
     "rename": ("#tab-rename", "Flatten & Renumber", None),
     "combine": ("#tab-combine", "Combine Datasets", None),
     "tags": ("#tab-tags", "Tag Editor", None),
-    "normalize": ("#tab-normalize", "Normalization", None),
+    "normalize": ("#tab-normalize", "Caption Normalizer", None),
     "offline_tagger": ("#tab-offline-tagger", "Auto Tag Assist", None),
     "clip_tokens": ("#tab-clip-tokens", "CLIP Token Check", None),
     "pipeline": ("#tab-pipeline", "Dataset Workflow", None),

@@ -407,13 +407,13 @@ Watch out:
 - Folder browsing always refers to the filesystem of the machine running BatchBench, including when the UI is opened from a phone.
 - **Move all from _temp** moves staged files into a timestamped folder.
 - Add Tags can create new `.txt` files for images without captions after UI confirmation.
-- The Tag Editor treats captions as simple tag lists. Use Dataset Normalization for files containing `#optional:` or `#warning:` blocks.
+- The Tag Editor treats captions as simple tag lists. Use Caption Normalizer for files containing `#optional:` or `#warning:` blocks.
 
 #### Dataset Health
 - Open **Dataset Health** from the tool rail or Home, choose a dataset, and click **Inspect dataset**. The scan groups missing/orphan captions, empty captions, duplicate names/tags, malformed tags, `_temp` leftovers, and token warnings using the same checks as Workflow.
 - Open an issue's caption to view its paired image and edit text. Missing captions can be explicitly created as empty `.txt` files for review. A caption changed outside the editor must be reopened before saving.
 
-#### Dataset Normalization
+#### Caption Normalizer
 How to use:
 - Fill Dataset folder, choose preset type and preset file, then click **Preview changes**.
 - Review changed captions and totals, then click **Apply this preview**. Changing any relevant setting or source file requires a new preview. **Scan dataset** is informational and does not enable Apply.

@@ -244,7 +244,7 @@ WORKFLOW_GUIDE_META = [
     {"readme_title": "Flatten & Renumber", "id": "rename", "icon": "sort-numeric-down", "title": "Flatten & Renumber"},
     {"readme_title": "Combine Dataset", "id": "combine", "icon": "collection", "title": "Combine Datasets"},
     {"readme_title": "Dataset Tag Editor", "id": "tags", "icon": "tags", "title": "Dataset Tag Editor"},
-    {"readme_title": "Dataset Normalization", "id": "normalize", "icon": "funnel", "title": "Dataset Normalization"},
+    {"readme_title": "Caption Normalizer", "id": "normalize", "icon": "funnel", "title": "Caption Normalizer"},
     {"readme_title": "Auto Tag Assist", "id": "offline", "icon": "cpu", "title": "Auto Tag Assist"},
     {"readme_title": "CLIP Token Check", "id": "clip-tokens", "icon": "body-text", "title": "CLIP Token Check"},
     {"readme_title": "Dataset Workflow", "id": "pipeline", "icon": "diagram-3", "title": "Dataset Workflow"},
