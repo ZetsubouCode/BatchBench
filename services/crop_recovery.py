@@ -75,6 +75,11 @@ def publish(folder,data,staged,guard):
         else:
             for _,dest,_ in staged:
                 collision(dest)
+        for tmp,_,digest in staged:
+            with tmp.open("r+b") as stream:
+                os.fsync(stream.fileno())
+            if sha256_file(tmp)!=digest:
+                raise ValueError("Staged output changed before publication")
         data["files"]=[dict(path=str(dest),sha=digest,state="pending") for _,dest,digest in staged]
         data["state"]="publishing"
         write(folder,data)

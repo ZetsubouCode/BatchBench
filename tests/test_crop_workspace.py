@@ -144,9 +144,9 @@ def test_keep_original_is_byte_exact(root):
 def test_output_collision_preserves_existing(root):
     src=sample(root)
     dest=root.parent/"dataset_cropped"
+    d=start(root)
     dest.mkdir()
     (dest/"A.TXT").write_bytes(b"other")
-    d=start(root)
     with pytest.raises(FileExistsError):
         cw.action(d["id"],"a.png","save",draft())
     assert (dest/"A.TXT").read_bytes()==b"other"
@@ -242,3 +242,13 @@ def test_partial_publish_failure_original_intact(root,monkeypatch):
         cw.action(d["id"],"a.png","save",draft())
     assert src.read_bytes()==before
     assert rec.history(root)[0]["state"]=="partial"
+
+
+def test_nonempty_new_output_requires_explicit_new_folder(root):
+    sample(root)
+    dest=root.parent/"dataset_cropped"
+    dest.mkdir()
+    (dest/"existing.txt").write_text("other",encoding="utf-8")
+    with pytest.raises(ValueError,match="empty output"):
+        start(root)
+    assert (dest/"existing.txt").read_text()=="other"

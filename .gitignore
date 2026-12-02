@@ -231,3 +231,5 @@ _work/
 /data/cache/duplicate_finder/
 
 /data/sessions/image_culling/
+
+/data/sessions/crop_workspace/

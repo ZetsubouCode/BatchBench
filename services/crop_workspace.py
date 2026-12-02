@@ -125,10 +125,12 @@ def start(root,opt,reset=False):
     with LOCK:
         old=None
         p=session_path(root)
-        if reset and p.exists():
-            p.rename(p.with_name(p.stem+"-archived-"+uuid4().hex+".json"))
-        else:
+        if not reset:
             old=read_session(root)
+        if not old and opt["mode"]=="separate":
+            output=Path(opt["output"])
+            if output.exists() and any(output.iterdir()):
+                raise ValueError("New sessions require an empty output folder; choose another destination or resume the saved session")
         if old and old["options"]!=opt:
             raise ValueError("Saved session has different options; resume or explicitly start a new session")
         all_records,problems=ic.inventory(root,opt["recursive"])
@@ -166,6 +168,8 @@ def start(root,opt,reset=False):
         if cursor not in records:
             cursor=next((p for p,r in records.items() if r["state"] not in DONE),next(iter(records),None))
         job=dict(version=1,id=uuid4().hex,root=str(root),options=opt,cursor=cursor,records=records,warnings=notes)
+        if reset and p.exists():
+            p.rename(p.with_name(p.stem+"-archived-"+uuid4().hex+".json"))
         persist(job)
         JOB=job
         return result(job)
