@@ -248,6 +248,7 @@
   </div>
 
   <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/project_hub.js') }}"></script>
   <script src="{{ url_for('static', filename='js/batchbench_context.js') }}"></script>
   <script src="{{ url_for('static', filename='js/batchbench_caption_tools.js') }}"></script>
   <script src="{{ url_for('static', filename='js/batchbench_navigation.js') }}"></script>
@@ -525,7 +526,7 @@
 
       const persistForm = (form, key) => {
         if(!key) return;
-        const storageKey = `bb-form-${key}`;
+        const storageKey = window.bbProjectHub?.key(`bb-form-${key}`) || `bb-form-${key}`;
         const fields = Array.from(form.querySelectorAll("input,select,textarea")).filter(el=>{
           const t = (el.type||"").toLowerCase();
           return !el.disabled && !el.readOnly && t !== "hidden" && t !== "button" && t !== "submit" && !el.hasAttribute("data-no-persist");
