@@ -11,7 +11,7 @@
   };
   const tune = ['wt_min_stripe','wt_tolerance','wt_row_ratio','wt_max_gap','wt_min_panel'];
   const defaults = {wt_glob:'*.*',wt_exts:'.png,.jpg,.jpeg,.webp',wt_sort_by:'name',wt_sort_dir:'asc',wt_resize:'match-width',wt_stripe_colors:'#FFFFFF'};
-  const storageKey = 'bb-form-webtoon';
+  const storageKey = window.bbProjectHub?.key('bb-form-webtoon') || 'bb-form-webtoon';
   const mode = () => form.querySelector('[name="wt_destination_mode"]:checked').value;
   let chapters = [], inspectedKey = '', inspectVersion = 0, previewVersion = 0, preferredChapter = '';
   let inspectTimer, inspecting = false, previewing = false, splitting = false;

@@ -12,12 +12,13 @@
     const number = value => Number.isInteger(value) && value >= 0 ? value.toLocaleString() : '—';
 
     function render() {
-      const project = role('project'), dataset = role('dataset');
+      const hub=window.bbProjectHub?.active();
+      const project = hub?.root || role('project'), dataset = role('dataset');
       q('bb-home-active').hidden = !project;
       q('bb-home-empty').hidden = !!project;
-      q('bb-home-project-name').textContent = project ? nameOf(project) : 'Project';
+      q('bb-home-project-name').textContent = hub?.name || (project ? nameOf(project) : 'Project');
       q('bb-home-project-name').title = project;
-      q('bb-home-project-status').textContent = window.bbPathContext?.getProjectSnapshot()?.label || 'Status not checked';
+      q('bb-home-project-status').textContent = window.bbPathContext?.getProjectSnapshot()?.label || (hub?.type==='standalone'?'Standalone dataset':'Status not checked');
       const current = dataset && snapshot?.path === dataset ? snapshot : null;
       const report = current?.summary;
       const state = q('bb-home-health-state');
@@ -59,6 +60,7 @@
     }
 
     document.addEventListener('bb:project-snapshot', render);
+    document.addEventListener('bb:hub-refresh',render);
     document.addEventListener('bb:path-context', () => {
       const project = role('project'), dataset = role('dataset');
       if (project !== projectPath || dataset !== datasetPath) {
@@ -106,7 +108,7 @@
       q('health-scan').click();
     });
     q('bb-home-open-folder').addEventListener('click', async () => {
-      const path = role('project');
+      const path = window.bbProjectHub?.active()?.root || role('project');
       if (!path) return;
       const button = q('bb-home-open-folder'), feedback = q('bb-home-folder-status');
       button.disabled = true; feedback.textContent = 'Opening project folder…';

@@ -138,7 +138,7 @@ def blockers():
         if not lock.acquire(blocking=False): blocked.append(name);continue
         try:
             j=getattr(module,"JOB",None)
-            if j and (j.get("state") in {"running","applying"} or j.get("analysis")=="running"): blocked.append(name)
+            if j and (j.get("state") in {"running","applying"} or j.get("analysis") in {"running","pending"} or j.get("mutating")): blocked.append(name)
             if module is wr and wr.TASK and wr.TASK.get("state")=="running": blocked.append(name)
         finally:lock.release()
     if wt._SPLIT_LOCK.locked():blocked.append("Webtoon Splitter")

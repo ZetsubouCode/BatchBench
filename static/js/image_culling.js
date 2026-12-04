@@ -21,6 +21,7 @@ function init(){
  const imgUrl=(p,size)=>api+pathFor('image')+'?'+new URLSearchParams({path:p,size});
  const options=()=>({mode:$('ic-mode').value,recursive:$('ic-recursive').checked,target:$('ic-target').value?Number($('ic-target').value):null});
  const setOptions=o=>{if(!o)return;$('ic-mode').value=o.mode||'quick';$('ic-recursive').checked=o.recursive!==false;$('ic-target').value=o.target??'';};
+ window.bbProjectHub?.register('culling',{guard:()=>busy?'Image Culling is busy':null,resume:async a=>{if(busy)throw Error('Image Culling is busy'); $('ic-root').value=a.dataset;const s=await req('/saved',{root:a.dataset});if(!s.exists||s.error)throw Error(s.error||'No saved review');$('ic-resume-button').dataset.options=JSON.stringify(s.options);await start(false,true);}});
  const samePath=(a,b)=>!!a&&!!b&&String(a).replaceAll('\\','/').replace(/\/$/,'').toLowerCase()===String(b).replaceAll('\\','/').replace(/\/$/,'').toLowerCase();
  const isActive=()=>!!$('tab-culling')?.classList.contains('active');
  const startLabel=$('ic-start').innerHTML;

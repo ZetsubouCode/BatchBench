@@ -11255,7 +11255,7 @@
   }
 
   // ---- persistence ----
-  const LSKEY = 'bb.tags.';
+  const LSKEY = window.bbProjectHub?.key('bb.tags.') || 'bb.tags.';
   const FIELDS = [
     ['folder', IDS.folder],
     ['exts', IDS.exts],
@@ -11269,6 +11269,8 @@
       if (el.type === 'checkbox') el.checked = (sv === '1');
       else el.value = sv;
     });
+    const hub=window.bbProjectHub?.active();
+    if(hub)get(IDS.folder).value=hub.type==='structured'?hub.root:'';
     const savedMode = localStorage.getItem(MODE_STORAGE_KEY) || localStorage.getItem(LSKEY + 'mode') || '';
     if (savedMode) setMode(savedMode, false);
     else setMode('', false);
@@ -11281,7 +11283,7 @@
   }
   async function applyPipelineReviewMode(){
     const jobId = getPipelineReviewJobId();
-    if(!jobId) return;
+    if(!jobId || window.bbProjectHub?.active() && !new URLSearchParams(location.search).has('pipeline_job_id')) return;
     try{
       const res = await fetch(`/api/pipeline/review-context?job_id=${encodeURIComponent(jobId)}`);
       const data = await res.json();

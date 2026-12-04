@@ -17,16 +17,18 @@
     if (!name || !count || !status) return;
     const trimmed = project.replace(/[\\/]+$/, '');
     name.textContent = (trimmed.split(/[\\/]/).pop() || project) || 'No project selected';
-    name.title = project;
+    const hub = window.bbProjectHub?.active();
+    if(hub) name.textContent = hub.name;
+    name.title = hub?.root || project;
     // Only show live editor data for the exact selected project. Never persist
     // stale counts/readiness or scan a dataset merely to populate navigation.
     const snapshot = project && projectSnapshot?.root === project ? projectSnapshot : null;
     const known = snapshot && snapshot.ready && Number.isFinite(snapshot.total);
     count.hidden = !known;
     count.textContent = known ? `${snapshot.total} images · ${snapshot.staged || 0} staged` : '';
-    status.hidden = !project;
+    status.hidden = !project && !hub;
     status.dataset.state = snapshot?.state || 'unknown';
-    status.textContent = project ? (snapshot?.label || 'Status not checked') : '';
+    status.textContent = project || hub ? (snapshot?.label || (hub?.type==='standalone'?'Standalone dataset':'Status not checked')) : '';
     status.title = snapshot?.hint || '';
     document.dispatchEvent(new CustomEvent('bb:project-snapshot', {detail:{project, snapshot}}));
   }
@@ -53,6 +55,7 @@
 
   function remember(role, value, derived = false) {
     if (!roles.has(role) || !value) return;
+    if(window.bbProjectHub?.contextChanged(role,value)===false)return;
     const oldValue = read(key(role));
     if (role === 'dataset' && !derived) write('bb-dataset-derived-from', '');
     write(key(role), value);
@@ -74,6 +77,7 @@
     try {
       const response = await fetch('/api/list-dir?path=' + encodeURIComponent(path));
       const result = await response.json();
+      if(read(key('project'))!==project)return;
       const note = document.getElementById('bb-context-note');
       if (response.ok && result.ok !== false) {
         const previousProject = read('bb-dataset-derived-from');
@@ -110,7 +114,8 @@
       input.dataset.pathBound = '1';
       const role = input.dataset.pathRole;
       if (!roles.has(role)) return;
-      if (!input.value.trim() && role !== 'output') {
+      const linked = window.bbProjectHub?.bindPath(input,role);
+      if (!linked && !input.value.trim() && role !== 'output') {
         const stored = read(key(role));
         if (stored) {
           input.value = stored;
@@ -121,7 +126,7 @@
         const value = input.value.trim();
         if (!value) return;
         remember(role, value);
-        if (role === 'project') deriveProjectDataset(value);
+        if (role === 'project' && read(key('project'))===value) deriveProjectDataset(value);
       });
     });
   }
@@ -129,6 +134,7 @@
   function init() {
     bindInputs();
     renderContext();
+    document.addEventListener('bb:hub-refresh',renderContext);
     if (read(key('project')) && (!read(key('dataset')) || read('bb-dataset-derived-from'))) deriveProjectDataset(read(key('project')));
     document.querySelectorAll('[data-context-copy]').forEach(button => {
       let reset;
@@ -158,6 +164,7 @@
     document.querySelectorAll('[data-context-change]').forEach(button => button.addEventListener('click', () => {
       const role = button.dataset.contextChange;
       if (role === 'project') {
+        if(window.bbProjectHub?.openLibrary){window.bbProjectHub.openLibrary();return;}
         document.querySelector('[data-bs-target="#tab-tags"]')?.click();
         const focusProject=()=>{
           const input=document.getElementById('folder_tags');
