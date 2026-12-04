@@ -285,3 +285,7 @@ Curated model files live in writable user data under `models/taggers/<profile>/`
 ## BB-05 virtual chapter processing
 
 `webtoon_virtual.py` maps aligned source pages into a virtual chapter and reconstructs only requested output regions. `webtoon_splitter.py` shares row matching across legacy and refinement paths, joining separator runs across page seams. `webtoon_refinement.py` persists chapter drafts, fingerprints, reviewed plans and output revisions; a cancellable serialized worker handles analysis and export. Preview is bounded and source pages are never edited. Existing Workflow field names are retained.
+
+## BB-07 Project Hub
+
+`project_manager.py` owns a bounded atomic JSON project registry under user data. `project_summary.py` reads existing session metadata without invoking reconciliation, inventory or decoding. `project_hub.js` coordinates explicit handoffs and safe reload-based project switching; tools continue owning their sessions and operations. Browser preferences are scoped by project identity and context revision. No dataset versioning, database, or new dependency. Cross-tab switching is conservatively guarded; path-keyed sessions are not migrated during relocation.

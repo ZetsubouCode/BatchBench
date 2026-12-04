@@ -748,3 +748,7 @@ cancellation. **Balanced** sensitivity keeps the existing `normal` behavior. Mod
 download or inspection failures do not block manual tagging. Filename/caption filters
 work on loaded images; **Select visible** retains selections outside the current filter.
 Export includes all dataset subfolders, even when the browser's Recursive option is off.
+
+### Project Hub (Home)
+
+Open an existing structured project or standalone dataset through **Change project** / Project Library. Pin, search, rename display labels, add notes, and resume saved work. Switching checks active operations and drafts, then reloads the UI with the selected context; independent overrides and preferences are project-scoped. Saved progress is historical, not a readiness score. Home reads existing session summaries without scanning images. Explicitly link a chapter source in Project Details when it is outside the working dataset. Relocation updates registry metadata only; old path-keyed sessions remain at their original locations. Forgetting an entry never removes images, captions, or tool sessions. Use tools independently to leave project mode.

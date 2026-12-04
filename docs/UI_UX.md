@@ -361,3 +361,7 @@ visible keyboard focus and reduced-motion-aware hover feedback.
 ## Panel Refinement (BB-05)
 
 Keep Webtoon Splitter configuration and Automatic Split. Refine Panels opens an internal three-pane workspace with chapter navigator, virtual scroll canvas, selected-panel inspector, explicit approve and reviewed export. Manual geometry is in aligned integer pixels; short segments remain recoverable. Keep page seams and optional separator snapping visible. Drafts and output manifests are stored outside sources. No global busy overlay.
+
+## Project Hub (BB-07)
+
+Keep Home, existing sidebar and dataset health overview. Use a primary resume CTA, saved-activity cards, independent preparation states, recent projects, searchable project-library dialog and explicit contextual handoffs. Clearly distinguish last saved progress from verified current files. No automatic scans or model loading from Home; block switching while work is active or unsaved. On narrow displays stack cards. Preserve independent folder usage.

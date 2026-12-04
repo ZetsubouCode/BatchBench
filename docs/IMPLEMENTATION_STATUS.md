@@ -383,3 +383,7 @@ Photo Adjust uses a viewport-first local workspace with a shared versioned adjus
 ## 2026-12-03 BB-05
 
 Added virtual chapter splitting and internal refinement workspace; BB-04 accepted by user feedback. BB-05 runtime and visual acceptance pending.
+
+## 2026-12-05 BB-07
+
+BB-05 accepted by user feedback. BB-06 intentionally skipped. BB-07 adds Project Hub to Home, structured/standalone registry, project-scoped defaults, existing-session summary adapters, explicit handoffs, switching safeguards and regression fixtures. Runtime/visual acceptance pending; no comparator or version snapshot feature was added.

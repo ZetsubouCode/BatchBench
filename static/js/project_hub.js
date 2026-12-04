@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const ACTIVE='bb.hub.active.v1',API='/api/project-hub/',names={tags:'Tag Editor',health:'Dataset Health',duplicates:'Duplicate Finder',culling:'Image Culling',crop:'Crop Workspace',webtoon:'Panel Refinement'},icons={tags:'tags',health:'heart-pulse',duplicates:'images',culling:'list-check',crop:'crop',webtoon:'scissors'};
-const $=id=>document.getElementById(id),read=(k,d='')=>{try{return localStorage.getItem(k)??d;}catch(_){return d;}},json=(k,d)=>{try{return JSON.parse(read(k))??d;}catch(_){return d;}},write=(k,v)=>localStorage.setItem(k,v),norm=s=>String(s||'').replaceAll('\\','/').replace(/\/+$/,'').toLowerCase(),same=(a,b)=>norm(a)===norm(b),el=(t,c,s)=>{const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n;},btn=(s,fn,cls='btn btn-sm btn-outline-light')=>{const b=el('button',cls,s);b.type='button';b.addEventListener('click',fn);return b;},text=(id,v)=>{if($(id))$(id).textContent=v;};
+const $=id=>document.getElementById(id),read=(k,d='')=>{try{return localStorage.getItem(k)??d;}catch(_){return d;}},json=(k,d)=>{try{return JSON.parse(read(k))??d;}catch(_){return d;}},write=(k,v)=>localStorage.setItem(k,v),norm=s=>{const raw=String(s||''),value=raw.replaceAll('\\','/').replace(/\/+$/,'');return /^[A-Za-z]:|^\\\\/.test(raw)?value.toLowerCase():value;},same=(a,b)=>norm(a)===norm(b),el=(t,c,s)=>{const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n;},btn=(s,fn,cls='btn btn-sm btn-outline-light')=>{const b=el('button',cls,s);b.type='button';b.addEventListener('click',fn);return b;},text=(id,v)=>{if($(id))$(id).textContent=v;};
 let active=json(ACTIVE,null),library=[],summary=null,editing=null,switching=false,epoch=0,pending=0,initialized=false,navigation=null,externalChange=false;
 if(!active||typeof active.id!=='string'||typeof active.root!=='string'||typeof active.dataset!=='string')active=null;
 const adapters=new Map();
@@ -39,6 +39,7 @@ function bindPath(input,role){
  if(!active||!input.id||!['project','dataset','source','working','output'].includes(role))return false;
  const k=key('path.'+input.id),saved=read(k,'');
  const linked=['project','dataset'].includes(role),fallback=defaults(role);
+ if(input.dataset.hubBound)return linked||!!saved;
  if(linked)input.value=saved||fallback;
  else if(saved)input.value=saved;
  if(!input.dataset.hubBound){
@@ -58,6 +59,7 @@ function bindPath(input,role){
    }
   };
   input.addEventListener('change',update);
+  input.addEventListener('bb:hub-path-refresh',update);
   update();
  }
  return linked||!!saved;
@@ -177,6 +179,7 @@ async function openTool(tool,a={},resume=false){
   }else{
    const input=$({culling:'ic-root',crop:'cw-root',duplicates:'df-root',webtoon:'wt_folder'}[tool]);if(input){input.value=data.dataset;input.dispatchEvent(new Event('change',{bubbles:true}));}
   }
+  const pathInput=$({tags:'folder_tags',health:'health-dataset',culling:'ic-root',crop:'cw-root',duplicates:'df-root',webtoon:'wt_folder'}[tool]);pathInput?.dispatchEvent(new Event('bb:hub-path-refresh'));
   await recordActivity(tool,resume?'resumed':'opened',tool==='webtoon'?(a.source||active?.webtoon_source||data.dataset):data.dataset||data.root);
  }catch(e){message(e.message);alert(e.message);}
  finally{navigation=null;}
@@ -236,7 +239,7 @@ function init(){
  $('ph-close').onclick=()=>$('ph-library').close();$('ph-deactivate').onclick=()=>transition('deactivate',{});$('ph-deactivate').hidden=!active;$('ph-open').onclick=()=>transition('open',{root:$('ph-folder').value.trim()});$('ph-folder').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('ph-open').click();}});
  $('ph-search').oninput=$('ph-filter').onchange=renderLibrary;
  $('ph-edit-close').onclick=()=>$('ph-edit').close();
- $('ph-edit-save').onclick=async()=>{if(!editing)return;const changes={name:$('ph-name').value,notes:$('ph-notes').value,webtoon_source:$('ph-webtoon-source').value.trim()},loc=$('ph-location').value.trim();if(!same(loc,editing.root)){if(!confirm('Relocate the library entry? Existing path-keyed sessions will not be migrated.'))return;changes.root=loc;if(editing.id===active?.id){await transition('edit',{id:editing.id,changes});return;}}await editMeta(editing,changes);$('ph-edit').close();};
+ $('ph-edit-save').onclick=async()=>{if(!editing)return;const changes={name:$('ph-name').value,notes:$('ph-notes').value,webtoon_source:$('ph-webtoon-source').value.trim()},loc=$('ph-location').value.trim();if(!same(loc,editing.root)){if(!confirm('Relocate the library entry? Existing path-keyed sessions will not be migrated.'))return;changes.root=loc;if(same(changes.webtoon_source,editing.webtoon_source))changes.webtoon_source='';if(editing.id===active?.id){await transition('edit',{id:editing.id,changes});return;}}await editMeta(editing,changes);$('ph-edit').close();};
  $('ph-details').onclick=()=>active&&editDialog(active);$('ph-refresh').onclick=refresh;
  $('ph-primary').onclick=openLibrary;
  document.addEventListener('shown.bs.tab',e=>{if(e.target.dataset.bsTarget==='#tab-home'){refresh();refreshLibrary();}});

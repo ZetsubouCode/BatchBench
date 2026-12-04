@@ -25,7 +25,7 @@ def tagging(p,root):
     if not d:return item("tags")
     if pm.identity(d.get("project_root",p["root"]))!=pm.identity(p["root"]):raise ValueError("Tagging session root mismatch")
     images=d.get("images",{})
-    if not isinstance(images,dict):raise ValueError("Invalid tagging session")
+    if not isinstance(images,dict) or any(not isinstance(r,dict) for r in images.values()):raise ValueError("Invalid tagging session")
     rows=[r for r in images.values() if isinstance(r,dict) and not r.get("missing")]
     return progress("tags",sum(r.get("status")=="completed" for r in rows),len(rows),resume=True,detail="Last saved guided tagging progress")
 
