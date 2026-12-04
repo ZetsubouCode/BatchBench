@@ -128,7 +128,7 @@
       actions.append(button('Locate file','btn btn-sm btn-outline-light',async()=>{try{const target=root.replace(/[\\/]+$/,'')+'/'+r.path;const res=await fetch('/api/pipeline/open-path',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:target})});const result=await res.json();if(!res.ok||result.ok===false)throw Error(result.error||'Could not locate file');}catch(e){fail(e);}}));
       if(r.kind==='image'||r.kind==='caption'){
         try{const c=await req('/caption',{dataset_path:root,relative_path:r.path});if(version!==detailVersion)return;d.append(element('h4','','Caption'));d.append(element('div','dh-caption',c.exists?c.content:'No caption file'));const b=button(c.exists?'Review caption':'Create caption','btn btn-sm btn-primary',()=>openCaption(r.path));b.disabled=!c.writable||stale||lastJobState!=='done';actions.prepend(b);if(c.writable&&fixes[group]&&r.kind==='caption'){actions.append(button(fixes[group],'btn btn-sm btn-outline-primary',()=>makePlan([r.path],false)));}
-        if(report.project_root){actions.append(button('Open Tag Editor','btn btn-sm btn-outline-light',()=>{window.bbPathContext?.remember('project',report.project_root);document.getElementById('bb-tool-tags')?.click();}));}
+        if(report.project_root){actions.append(button('Open Tag Editor','btn btn-sm btn-outline-light',()=>{window.bbProjectHub?.handoff('tags',report.project_root);}));}
         }catch(e){if(version===detailVersion)d.append(element('p','small text-muted',e.message));}
       }
     };

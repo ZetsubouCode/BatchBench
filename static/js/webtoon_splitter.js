@@ -347,7 +347,7 @@
   form.querySelectorAll('[name="wt_destination_mode"]').forEach(el=>el.checked=el.value===(rememberedMode==='custom'?'custom':'auto'));
   syncMode();syncTune();renderColors();renderExts();updateActions();
   function activate(){
-    if(visible() && !splitting && !previewing && source.value.trim() && inspectedKey!==discoveryKey())queueInspect();
+    if(!window.bbProjectHub?.isHandoff('webtoon') && visible() && !splitting && !previewing && source.value.trim() && inspectedKey!==discoveryKey())queueInspect();
   }
   document.querySelector('[data-bs-target="#tab-webtoon"]')?.addEventListener('shown.bs.tab',activate);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',activate);else activate();

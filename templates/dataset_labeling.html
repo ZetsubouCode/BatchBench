@@ -5020,6 +5020,7 @@
         : 'Draft saved · Caption not written', data.session_saved === false ? 'error' : 'draft-saved');
       qUpdateResumeBanner();
       if (quizState.session.status === 'completed' && data.session_saved !== false){
+        window.bbProjectHub?.recordActivity('tags','completed',qSessionRequestRoot());
         qRenderOverview();
         quizState.overviewModal = qModal(QUIZ.overviewModal);
         quizState.overviewModal?.show();
@@ -11270,7 +11271,7 @@
       else el.value = sv;
     });
     const hub=window.bbProjectHub?.active();
-    if(hub)get(IDS.folder).value=hub.type==='structured'?hub.root:'';
+    if(hub)window.bbProjectHub.bindPath(get(IDS.folder),'project');
     const savedMode = localStorage.getItem(MODE_STORAGE_KEY) || localStorage.getItem(LSKEY + 'mode') || '';
     if (savedMode) setMode(savedMode, false);
     else setMode('', false);
@@ -11632,6 +11633,7 @@
     attachGlossarySuggest(get(GALLERY.modalAddInput));
 
     loadSaved();
+    window.bbProjectHub?.register('tags',{guard:()=>formBusy||projectInitBusy||quizState.draftDirty||quizState.captionSaving||quizState.saveTimer?'Save or close the current tagging draft first':null,open:async a=>{if(!a.root)throw Error('Structured project required');get(IDS.folder).value=a.root;if(!await loadProjectState({silent:false}))throw Error('Project needs initialization or is unavailable');await refreshReadyWorkspace();},resume:async a=>{if(!a.root)throw Error('Structured project required');get(IDS.folder).value=a.root;if(!await loadProjectState({silent:false}))throw Error('Project needs initialization or is unavailable');const result=await qLoadSession(false);if(!result?.session)throw Error('No saved tagging session for this project');if(!quizState.settings)await qLoadSettings();if((quizState.session.mapping_rows||[]).length)qOpenQuiz();else await qOpenSetup();}});
     qLoadRecentManualTags();
     hookSavers();
     loadGlossary();
@@ -11680,7 +11682,7 @@
       previewBatch:() => runTagsForm(form,{preview:true,createMissingTxt:getModeValue()==='insert' && tagVizState.meta.tag_files===0})});
     renderProjectState();
     window.dispatchEvent(new CustomEvent('bb:dataset-tag-editor-ready', {detail: qMobileState()}));
-    void loadProjectState({ silent: true }).then(async ()=>{
+    if(!window.bbProjectHub?.isHandoff('tags'))void loadProjectState({ silent: true }).then(async ()=>{
       setGalleryPath(getGalleryRoot());
       setWorkdirPath(getWorkdirRoot());
       qLoadSettings();

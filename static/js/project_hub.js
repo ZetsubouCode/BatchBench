@@ -3,7 +3,7 @@
 'use strict';
 const ACTIVE='bb.hub.active.v1',API='/api/project-hub/',names={tags:'Tag Editor',health:'Dataset Health',duplicates:'Duplicate Finder',culling:'Image Culling',crop:'Crop Workspace',webtoon:'Panel Refinement'},icons={tags:'tags',health:'heart-pulse',duplicates:'images',culling:'list-check',crop:'crop',webtoon:'scissors'};
 const $=id=>document.getElementById(id),read=(k,d='')=>{try{return localStorage.getItem(k)??d;}catch(_){return d;}},json=(k,d)=>{try{return JSON.parse(read(k))??d;}catch(_){return d;}},write=(k,v)=>localStorage.setItem(k,v),norm=s=>String(s||'').replaceAll('\\','/').replace(/\/+$/,'').toLowerCase(),same=(a,b)=>norm(a)===norm(b),el=(t,c,s)=>{const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n;},btn=(s,fn,cls='btn btn-sm btn-outline-light')=>{const b=el('button',cls,s);b.type='button';b.addEventListener('click',fn);return b;},text=(id,v)=>{if($(id))$(id).textContent=v;};
-let active=json(ACTIVE,null),library=[],summary=null,editing=null,switching=false,epoch=0,pending=0,initialized=false;
+let active=json(ACTIVE,null),library=[],summary=null,editing=null,switching=false,epoch=0,pending=0,initialized=false,navigation=null,externalChange=false;
 if(!active||typeof active.id!=='string'||typeof active.root!=='string'||typeof active.dataset!=='string')active=null;
 const adapters=new Map();
 const key=k=>active?'bb.hub.'+active.id+'.'+k:k;
@@ -13,6 +13,8 @@ const request=async(a,p={})=>{const r=await fetch(API+a,{method:'POST',headers:{
 const originalFetch=window.fetch.bind(window);
 window.fetch=async(input,init)=>{let track=false;try{const u=new URL(typeof input==='string'||input instanceof URL?String(input):input.url,location.href);const method=String(init?.method||input?.method||'GET').toUpperCase();track=u.origin===location.origin&&method!=='GET'&&method!=='HEAD'&&!u.pathname.startsWith(API)&&u.pathname!=='/api/discord-presence/activity';}catch(_){}if(track)pending++;try{return await originalFetch(input,init);}finally{if(track)pending--;}};
 function guard(){
+ if(externalChange)return "Workspace changed in another tab. Save drafts and reload before switching.";
+ if(navigation)return "Wait for the current workspace handoff to finish.";
  if(pending||$('bb-busy')?.classList.contains('show')||window.BatchBenchTagWorkspace?.operationBusy)return 'Finish the active file operation first.';
  if(document.querySelector('.modal.show,dialog[open]:not(#ph-library):not(#ph-edit)'))return 'Close the active tool dialog and save its draft before switching.';
  for(const a of adapters.values()){const msg=a.guard?.();if(msg)return msg;}
@@ -69,7 +71,11 @@ function commitContext(p){
  // A full reload discards old in-memory tool IDs, timers and previews.
  // The persistent tool sessions remain owned by their original services.
  rememberPaths();
+ const independentKey="bb.hub.independent.v1";
+ const roles=["bb-path-project","bb-path-dataset","bb-dataset-derived-from","bb-path-source","bb-path-working","bb-path-output","bb_pipeline_review_job_id"];
+ if(!active&&p)write(independentKey,JSON.stringify(Object.fromEntries(roles.map(k=>[k,read(k)]))));
  const values={[ACTIVE]:p?JSON.stringify(p):'', 'bb-path-project':p?.type==='structured'?p.root:'','bb-path-dataset':p?.dataset||'','bb-dataset-derived-from':p?.type==='structured'?p.root:'','bb-path-source':'','bb-path-working':'','bb-path-output':'','bb_pipeline_review_job_id':''};
+ if(!p){const independent=json(independentKey,{});for(const k of roles)values[k]=independent[k]||'';}
  const old=Object.fromEntries(Object.keys(values).map(k=>[k,localStorage.getItem(k)]));
  try{for(const [k,v] of Object.entries(values))write(k,v);}
  catch(err){for(const [k,v] of Object.entries(old)){try{if(v===null)localStorage.removeItem(k);else write(k,v);}catch(_){}}throw Error('Could not persist workspace context: '+err.message);}
@@ -83,7 +89,7 @@ async function transition(action,p){
  try{
   const result=await request(action,p);
   const again=guard();if(again)throw Error(again);
-  commitContext(action==='forget'?null:result);
+  commitContext(['forget','deactivate'].includes(action)?null:result);
  }catch(e){message(e.message);switching=false;}
 }
 function openLibrary(){
@@ -131,36 +137,60 @@ function statusLabel(a){
  if(a.state==='unknown')return 'Not verified';
  return 'In progress';
 }
-function openTool(tool,a={},resume=false){
- if(!active)return;
+function linked(path){
+ return !!active&&[active.root,active.dataset].some(x=>same(x,path));
+}
+async function recordActivity(tool,event,path){
+ if(!linked(path))return;
+ try{const id=active.id;const updated=await request('record',{id,tool,event,path});if(active?.id===id){active=updated;write(ACTIVE,JSON.stringify(active));}}catch(_){/* Activity metadata never changes an operation outcome. */}
+}
+function awaitEvent(type,test,timeout=15000){
+ return new Promise((resolve,reject)=>{
+  const cancel=()=>{clearTimeout(timer);document.removeEventListener(type,listener);};
+  const listener=e=>{if(test(e)){cancel();resolve();}};
+  const timer=setTimeout(()=>{cancel();reject(Error('Tool did not finish opening. Open it manually and try again.'));},timeout);
+  document.addEventListener(type,listener);
+ });
+}
+async function openTool(tool,a={},resume=false){
+ if(!active&&!a.explicit)return;
  const target=$('bb-tool-'+tool)||document.querySelector('[data-bs-target="#tab-'+tool+'"]');
  if(!target)return message('Tool unavailable: '+names[tool]);
- const data={...a,dataset:active.dataset,root:active.root,project:active};
- const blocked=guard();if(blocked){message(blocked);return;}
- const go=async()=>{
-  try{
-   const adapter=adapters.get(tool);
-   if(resume&&adapter?.resume)await adapter.resume(data);
-   else if(tool==='tags'){
-    if(active.type!=='structured')throw Error('Tag Editor requires a structured project.');
-    const input=$('folder_tags');if(input&&!same(input.value,active.root)){input.value=active.root;input.dispatchEvent(new Event('change',{bubbles:true}));}
-    if(resume&&adapter?.resume)await adapter.resume(data);
-    else if(resume)message('Use Resume Tagging after Tag Editor validates this project.');
-   }else if(tool==='health'){
-    const input=$('health-dataset');if(input){input.value=active.dataset;input.dispatchEvent(new Event('change',{bubbles:true}));}
-    if(a.inspect)$('health-scan')?.click();
-   }else if(adapter?.open)await adapter.open(data);
-   else{
-    const input=$({culling:'ic-root',crop:'cw-root',duplicates:'df-root'}[tool]);if(input){input.value=active.dataset;input.dispatchEvent(new Event('change',{bubbles:true}));}
-   }
-   await request('record',{id:active.id,tool,event:resume?'resumed':'opened'});
-  }catch(e){message(e.message);alert(e.message);}
- };
- if(tool==='tags'&&document.querySelector('#tab-tags [data-lazy-tool]')){
-  const loaded=e=>{if(e.detail.tool!=='tags')return;document.removeEventListener('bb:tool-loaded',loaded);go();};
-  document.addEventListener('bb:tool-loaded',loaded);target.click();
- }else{target.click();go();}
+ const data={...a,dataset:a.explicit?a.dataset:active.dataset,root:a.explicit?a.root:active.root,project:active};
+ const blocked=guard();if(blocked){message(blocked);alert(blocked);return;}
+ navigation=tool;
+ try{
+  const ready=tool==='tags'&&document.querySelector('#tab-tags [data-lazy-tool]')?awaitEvent('bb:tool-loaded',e=>e.detail.tool==='tags'):Promise.resolve();
+  const shown=target.classList.contains('active')?Promise.resolve():awaitEvent('shown.bs.tab',e=>e.target===target);
+  target.click();await Promise.all([ready,shown]);
+  const adapter=adapters.get(tool);
+  if(resume&&adapter?.resume)await adapter.resume(data);
+  else if(adapter?.open)await adapter.open(data);
+  else if(tool==='tags'){
+   if(!data.root)throw Error('Tag Editor requires a structured project.');
+   const input=$('folder_tags');if(input&&!same(input.value,data.root)){input.value=data.root;input.dispatchEvent(new Event('change',{bubbles:true}));}
+  }else if(tool==='health'){
+   const input=$('health-dataset');if(input){input.value=data.dataset;input.dispatchEvent(new Event('change',{bubbles:true}));}
+   if(a.inspect)$('health-scan')?.click();
+  }else{
+   const input=$({culling:'ic-root',crop:'cw-root',duplicates:'df-root',webtoon:'wt_folder'}[tool]);if(input){input.value=data.dataset;input.dispatchEvent(new Event('change',{bubbles:true}));}
+  }
+  await recordActivity(tool,resume?'resumed':'opened',data.dataset||data.root);
+ }catch(e){message(e.message);alert(e.message);}
+ finally{navigation=null;}
 }
+async function handoff(tool,path,options={}){
+ try{
+  const info=await request('recognize',{root:path});
+  if(tool==='tags'&&info.type!=='structured'){
+   alert('Tag Editor requires a structured project. Open this output in Dataset Health or initialize a project explicitly in Tag Editor.');
+   return;
+  }
+  if(tool==='tags'&&!same(info.dataset,path)&&!same(info.root,path))throw Error('Output is not the selected structured dataset.');
+  await openTool(tool,{...options,explicit:true,dataset:tool==='tags'?info.dataset:path,root:tool==='tags'?info.root:null},false);
+ }catch(e){alert(e.message);}
+}
+
 function render(){
  const w=$('ph-work');if(!w)return;w.hidden=!active;
  if(!active){$('ph-primary').onclick=openLibrary;return;}
@@ -186,29 +216,30 @@ function render(){
  }
  const sug=$('ph-suggestions');sug.replaceChildren();
  const c=items.find(a=>a.tool==='culling'),crop=items.find(a=>a.tool==='crop');
- if(c?.marked)sug.append(btn(c.marked+' saved Needs Crop markers',()=>openTool('crop',crop||{},!!crop?.resume)));
+ if(c?.marked)sug.append(btn(c.marked+' saved Needs Crop markers',()=>openTool('crop',{...crop,markedOnly:true},!!crop?.resume)));
  if(active.type==='structured'&&Number(($('bb-home-missing')?.textContent||'').replaceAll(',',''))>0)sug.append(btn('Prepare missing captions',()=>openTool('tags')));
  if($('bb-home-health-state')?.dataset.state==='stale')sug.append(btn('Reinspect dataset',()=>openTool('health',{inspect:true})));
  const history=$('ph-activity');history.replaceChildren();
- for(const e of (active.activity||[]).slice(0,20)){const row=el('div','ph-activity');row.append(el('strong','',names[e.tool]||e.tool),el('div','small text-muted',e.event+' · '+new Date(e.time).toLocaleString()));history.append(row);}
+ for(const e of (active.activity||[]).slice(0,20)){const row=el('div','ph-activity');row.append(el('strong','',names[e.tool]||e.tool),el('div','small text-muted',e.event.replaceAll('_',' ')+' · '+new Date(e.time).toLocaleString()));history.append(row);}
  if(!history.childElementCount)history.append(el('p','small text-muted','No recorded activity yet.'));
 }
 async function refresh(){
  const id=active?.id,n=++epoch;if(!id){summary=null;render();return;}
- try{const next=await request('summary',{id});if(n!==epoch||active?.id!==id)return;summary=next;active=next.project;write(ACTIVE,JSON.stringify(active));document.dispatchEvent(new CustomEvent('bb:hub-refresh'));render();message('Saved progress only · files are validated when resuming.');}
+ try{const next=await request('summary',{id});if(n!==epoch||active?.id!==id)return;summary=next;active=next.project;write(ACTIVE,JSON.stringify(active));document.dispatchEvent(new CustomEvent('bb:hub-refresh'));const health=next.activities.find(a=>a.tool==='health')?.snapshot;if(health)document.dispatchEvent(new CustomEvent('bb:hub-health-recorded',{detail:{...health,inspectedAt:health.inspected_at?Date.parse(health.inspected_at):undefined}}));render();message('Saved progress only · files are validated when resuming.');}
  catch(e){if(n===epoch){summary=null;message(e.message+' · Open Project Library to locate the folder.');render();}}
 }
-window.bbProjectHub={active:()=>active,key,same,contextChanged,bindPath,register:(tool,adapter)=>adapters.set(tool,adapter),openLibrary,openTool};
+window.bbProjectHub={active:()=>active,key,same,contextChanged,bindPath,register:(tool,adapter)=>adapters.set(tool,adapter),openLibrary,openTool,handoff,recordActivity,isHandoff:tool=>navigation===tool};
 function init(){
  if(initialized||!$('ph-library'))return;initialized=true;
- $('ph-close').onclick=()=>$('ph-library').close();$('ph-open').onclick=()=>transition('open',{root:$('ph-folder').value.trim()});$('ph-folder').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('ph-open').click();}});
+ $('ph-close').onclick=()=>$('ph-library').close();$('ph-deactivate').onclick=()=>transition('deactivate',{});$('ph-deactivate').hidden=!active;$('ph-open').onclick=()=>transition('open',{root:$('ph-folder').value.trim()});$('ph-folder').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('ph-open').click();}});
  $('ph-search').oninput=$('ph-filter').onchange=renderLibrary;
  $('ph-edit-close').onclick=()=>$('ph-edit').close();
  $('ph-edit-save').onclick=async()=>{if(!editing)return;const changes={name:$('ph-name').value,notes:$('ph-notes').value},loc=$('ph-location').value.trim();if(!same(loc,editing.root)){if(!confirm('Relocate the library entry? Existing path-keyed sessions will not be migrated.'))return;changes.root=loc;if(editing.id===active?.id){await transition('edit',{id:editing.id,changes});return;}}await editMeta(editing,changes);$('ph-edit').close();};
  $('ph-details').onclick=()=>active&&editDialog(active);$('ph-refresh').onclick=refresh;
  $('ph-primary').onclick=openLibrary;
  document.addEventListener('shown.bs.tab',e=>{if(e.target.dataset.bsTarget==='#tab-home'){refresh();refreshLibrary();}});
- document.addEventListener('bb:health-snapshot',()=>{if(active&&summary)render();});
+ document.addEventListener('bb:health-snapshot',e=>{if(active&&summary)render();if(e.detail?.state==='ready')recordActivity('health','scan_completed',e.detail.path);});
+ window.addEventListener('storage',e=>{if(e.key===ACTIVE){const next=json(ACTIVE,null);if(next?.id!==active?.id||!same(next?.root,active?.root)){externalChange=true;message('Workspace changed in another tab. Save your work and reload before switching.');}}});
  document.addEventListener('bb:dataset-mutated',()=>{if(active&&document.querySelector('#tab-home.active'))refresh();});
  // Existing workspace context is offered in the library rather than silently registered.
  if(!active)$('ph-folder').value=read('bb-path-project')||read('bb-path-dataset');

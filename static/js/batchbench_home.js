@@ -61,6 +61,7 @@
 
     document.addEventListener('bb:project-snapshot', render);
     document.addEventListener('bb:hub-refresh',render);
+    document.addEventListener('bb:hub-health-recorded',event=>{if(!snapshot&&event.detail.path===role('dataset')){snapshot=event.detail;render();}});
     document.addEventListener('bb:path-context', () => {
       const project = role('project'), dataset = role('dataset');
       if (project !== projectPath || dataset !== datasetPath) {

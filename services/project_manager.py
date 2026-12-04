@@ -23,10 +23,15 @@ def registry_path():
 def read():
     path=registry_path()
     if not path.exists(): return {"version":1,"projects":[]}
-    if path.stat().st_size>MAX_BYTES: raise ValueError("Project library exceeds storage limit")
+    if fs.is_link(path) or path.stat().st_size>MAX_BYTES: raise ValueError("Project library exceeds storage limit")
     data=json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data,dict) or data.get("version")!=1 or not isinstance(data.get("projects"),list):
         raise ValueError("Invalid project library; original retained")
+    projects=data["projects"]
+    if len(projects)>MAX_PROJECTS or any(not isinstance(p,dict) or any(not isinstance(p.get(k),str) for k in ("id","root","dataset","name","type")) or p["type"] not in {"structured","standalone"} for p in projects):
+        raise ValueError("Invalid project entry; original library retained")
+    if len({p["id"] for p in projects})!=len(projects):
+        raise ValueError("Duplicate project identity; original library retained")
     return data
 
 def write(data):
@@ -47,7 +52,7 @@ def safe_folder(raw,allowed):
     if any(a.casefold() in {"database","_temp","_quarantine","_recovery"} or a.casefold().endswith(("_quarantine","_recovery")) for a in p.parts):
         raise ValueError("Reference, staging and recovery folders cannot be working projects")
     storage=registry_path().resolve()
-    if p in storage.parents: raise ValueError("Choose a folder outside BatchBench state storage")
+    if p in storage.parents or storage.parent in p.parents: raise ValueError("Choose a folder outside BatchBench state storage")
     return p
 
 def recognize(raw,allowed):
@@ -91,13 +96,14 @@ def activate(id,allowed):
         p["last_opened"]=now();write(data);return p
 
 def edit(id,changes,allowed):
+    if not isinstance(changes,dict):raise ValueError("Invalid project metadata")
     with LOCK:
         data=read();p=find(data,id)
         if "root" in changes:
             info=recognize(changes["root"],allowed)
             if any(x["id"]!=id and identity(x["root"])==identity(info["root"]) for x in data["projects"]):
                 raise ValueError("Folder already registered")
-            p.update(info,last_tool="",last_activity="",activity=[],skipped=[])
+            p.update(info,last_tool="",last_activity="",activity=[],skipped=[],last_health=None)
         if "name" in changes:
             name=changes["name"]
             if not isinstance(name,str) or not name.strip() or len(name)>120: raise ValueError("Display name required (120 characters maximum)")
@@ -119,10 +125,17 @@ def forget(id):
         data=read();p=find(data,id);data["projects"].remove(p);write(data)
         return True
 
-def record(id,tool,event):
-    if tool not in TOOLS or event not in {"opened","resumed","completed"}: raise ValueError("Invalid activity")
+def record(id,tool,event,path=None):
+    if tool not in TOOLS or event not in {"opened","resumed","completed","scan_completed","export_completed","operation_finished"}: raise ValueError("Invalid activity")
+    health=None
+    if tool=="health" and event=="scan_completed":
+        from services.project_summary import health_snapshot
+        health=health_snapshot(Path(path or ""))
     with LOCK:
         data=read();p=find(data,id)
+        if path is not None and identity(path) not in {identity(p["root"]),identity(p["dataset"])}:
+            raise ValueError("Activity does not belong to this project")
+        if health is not None and identity(health["path"])==identity(p["dataset"]):p["last_health"]=health
         p["last_tool"]=tool
         p["last_activity"]=now()
         if not p["activity"] or p["activity"][0]["tool"]!=tool or p["activity"][0]["event"]!=event:
@@ -142,4 +155,11 @@ def blockers():
             if module is wr and wr.TASK and wr.TASK.get("state")=="running": blocked.append(name)
         finally:lock.release()
     if wt._SPLIT_LOCK.locked():blocked.append("Webtoon Splitter")
+    from services.pipeline import PIPELINE_MANAGER
+    from services import context_suggestions as suggestions
+    for name,lock,active in (("Workflow",PIPELINE_MANAGER.lock,lambda:any(j.status in {"QUEUED","RUNNING"} for j in PIPELINE_MANAGER.jobs.values())),("Context Suggestions",suggestions._LOCK,lambda:any(j.status in {"queued","running"} for j in suggestions._JOBS.values()))):
+        if not lock.acquire(blocking=False):blocked.append(name);continue
+        try:
+            if active():blocked.append(name)
+        finally:lock.release()
     return sorted(set(blocked))

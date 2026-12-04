@@ -23,6 +23,7 @@ def tagging(p,root):
     if p["type"]!="structured": return item("tags","not_required",detail="Structured project required")
     d=read(tag_editor.tagging_session_path(Path(p["root"])))
     if not d:return item("tags")
+    if pm.identity(d.get("project_root",p["root"]))!=pm.identity(p["root"]):raise ValueError("Tagging session root mismatch")
     images=d.get("images",{})
     if not isinstance(images,dict):raise ValueError("Invalid tagging session")
     rows=[r for r in images.values() if isinstance(r,dict) and not r.get("missing")]
@@ -55,20 +56,28 @@ def refinement(p,root):
         if not d:continue
         if d.get("root")!=str(source):raise ValueError("Session root mismatch")
         rows=list(d["chapters"].values())
-        result=progress("webtoon",sum(r["state"]=="exported" for r in rows),len(rows),resume=True,source=str(source),form=d["form"],detail="Last saved chapter progress")
+        result=progress("webtoon",sum(r["state"]=="exported" for r in rows),len(rows),resume=True,source=str(source),form=d["form"],cursor=d.get("cursor"),detail="Last saved chapter progress")
         result["approved"]=sum(r["state"] in {"approved","exported"} for r in rows)
         if any(r["state"] in {"stale","failed"} for r in rows):result["state"]="attention"
         return result
     return item("webtoon")
 
-def health(root):
-    if not dh.LOCK.acquire(blocking=False):return item("health","unknown",detail="Inspection busy")
+def health_snapshot(root):
+    if not dh.LOCK.acquire(blocking=False):return None
     try:
         j=dh.JOB
-        if j and str(j["root"])==str(root):
-            state=j["state"]
-            return item("health","attention" if state=="stale" else "in_progress" if state=="running" else "unknown",detail="Open Dataset Health to inspect current results",resume=True)
+        if not j or str(j["root"])!=str(root) or j["state"]!="done":return None
+        r=j.get("report")
+        if not r or not r.get("complete") or r.get("stale"):return None
+        s=r["summary"]
+        return dict(path=str(root),state="stale",recursive=bool(r.get("options",{}).get("recursive",True)),summary={k:s.get(k) for k in ("total_images","valid_pairs","missing_txt")},errorGroups=len(r.get("errors",[])),warningGroups=len(r.get("warnings",[])),otherGroups=sum(g.get("code")!="missing_captions" for g in [*r.get("errors",[]),*r.get("warnings",[])]),inspected_at=r.get("inspected_at"))
     finally:dh.LOCK.release()
+
+def health(root,p):
+    current=health_snapshot(root)
+    saved=current or p.get("last_health")
+    if saved and saved.get("path")==str(root):
+        return item("health","attention" if saved["errorGroups"] or saved["warningGroups"] else "unknown",detail="Last recorded inspection; reinspection required for current readiness",snapshot=saved)
     return item("health","unknown",detail="Inspect explicitly")
 
 def summarize(id,allowed):
@@ -77,7 +86,7 @@ def summarize(id,allowed):
     if any(info[k]!=p[k] for k in ("root","dataset","type")):raise ValueError("Workspace layout changed; reopen explicitly")
     root=Path(p["dataset"])
     activities=[]
-    for tool,fn in (("tags",lambda:tagging(p,root)),("culling",lambda:culling(root)),("crop",lambda:crop(root)),("duplicates",lambda:duplicates(root)),("webtoon",lambda:refinement(p,root)),("health",lambda:health(root))):
+    for tool,fn in (("tags",lambda:tagging(p,root)),("culling",lambda:culling(root)),("crop",lambda:crop(root)),("duplicates",lambda:duplicates(root)),("webtoon",lambda:refinement(p,root)),("health",lambda:health(root,p))):
         try:a=fn()
         except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:a=item(tool,"attention",detail=str(exc))
         if tool in p.get("skipped",[]) and a["state"] in {"not_started","unknown"}:a["state"]="not_required"
@@ -85,5 +94,7 @@ def summarize(id,allowed):
     trigger=""
     if p["type"]=="structured":
         prompt=Path(p["root"])/"prompt.txt"
-        if prompt.is_file() and not fs.is_link(prompt) and allowed(prompt) and prompt.stat().st_size<=65536:trigger=tag_editor.extract_trigger_word(prompt)
+        try:
+            if prompt.is_file() and not fs.is_link(prompt) and allowed(prompt) and prompt.stat().st_size<=65536:trigger=tag_editor.extract_trigger_word(prompt)
+        except OSError:pass
     return dict(project=p,activities=activities,trigger=trigger)

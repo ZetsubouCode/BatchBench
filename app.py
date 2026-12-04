@@ -948,7 +948,12 @@ def api_project_hub(action):
         if action=="list":value=pm.library()
         elif action=="blockers":value=pm.blockers()
         elif action=="summary":value=ps.summarize(id,_is_allowed_path)
-        elif action=="record":value=pm.record(id,p.get("tool"),p.get("event"))
+        elif action=="record":value=pm.record(id,p.get("tool"),p.get("event"),p.get("path"))
+        elif action=="recognize":value=pm.recognize(p.get("root"),_is_allowed_path)
+        elif action=="deactivate":
+            busy=pm.blockers()
+            if busy:raise ValueError("Finish active operation: "+", ".join(busy))
+            value=None
         elif action in {"open","activate","edit","forget"}:
             if action in {"open","activate","forget"} or action=="edit" and "root" in p.get("changes",{}):
                 busy=pm.blockers()
