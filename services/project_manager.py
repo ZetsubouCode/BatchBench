@@ -60,6 +60,8 @@ def recognize(raw,allowed):
     if root.name.casefold()=="dataset" and (root.parent/"database").is_dir():
         root=safe_folder(str(root.parent),allowed)
     structured=(root/"dataset").is_dir() and (root/"database").is_dir()
+    if not structured and ((root/"database").exists() or ((root/"dataset").exists() and (root/"prompt.txt").exists())):
+        raise ValueError("Incomplete structured project. Initialize explicitly in Tag Editor, or select a standalone image folder.")
     dataset=safe_folder(str(root/"dataset"),allowed) if structured else root
     if structured:
         safe_folder_ref=root/"database"
@@ -83,6 +85,8 @@ def open_project(raw,allowed):
             if len(data["projects"])>=MAX_PROJECTS: raise ValueError("Project library full; remove unused entries")
             p=dict(id=uuid4().hex,name=Path(info["root"]).name,pinned=False,notes="",last_tool="",last_activity="",activity=[],skipped=[],**info)
             data["projects"].append(p)
+        if any(p.get(k)!=info[k] for k in ("root","dataset","type")):
+            p.update(context_revision=int(p.get("context_revision",0))+1,last_tool="",last_activity="",activity=[],skipped=[],last_health=None)
         p.update(info,last_opened=now())
         write(data)
         return p
@@ -103,7 +107,11 @@ def edit(id,changes,allowed):
             info=recognize(changes["root"],allowed)
             if any(x["id"]!=id and identity(x["root"])==identity(info["root"]) for x in data["projects"]):
                 raise ValueError("Folder already registered")
-            p.update(info,last_tool="",last_activity="",activity=[],skipped=[],last_health=None)
+            p.update(info,context_revision=int(p.get("context_revision",0))+1,last_tool="",last_activity="",activity=[],skipped=[],last_health=None,webtoon_source="")
+        if "webtoon_source" in changes:
+            raw=changes["webtoon_source"]
+            if not isinstance(raw,str):raise ValueError("Invalid source folder")
+            p["webtoon_source"]=str(safe_folder(raw,allowed)) if raw.strip() else ""
         if "name" in changes:
             name=changes["name"]
             if not isinstance(name,str) or not name.strip() or len(name)>120: raise ValueError("Display name required (120 characters maximum)")
@@ -133,7 +141,7 @@ def record(id,tool,event,path=None):
         health=health_snapshot(Path(path or ""))
     with LOCK:
         data=read();p=find(data,id)
-        if path is not None and identity(path) not in {identity(p["root"]),identity(p["dataset"])}:
+        if path is not None and identity(path) not in {identity(p["root"]),identity(p["dataset"]),identity(p.get("webtoon_source") or p["root"])}:
             raise ValueError("Activity does not belong to this project")
         if health is not None and identity(health["path"])==identity(p["dataset"]):p["last_health"]=health
         p["last_tool"]=tool

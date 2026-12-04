@@ -50,8 +50,11 @@ def duplicates(root):
     if not d:return item("duplicates")
     return item("duplicates","in_progress",resume=True,detail="Saved decisions; rescan to verify",reviewed=len(d.get("reviewed",{})),settings=d.get("settings",{}),reference=d.get("reference",""))
 
-def refinement(p,root):
-    for source in dict.fromkeys([root,Path(p["root"])]):
+def refinement(p,root,allowed):
+    sources=[root,Path(p["root"])]
+    if p.get("webtoon_source"):
+        sources.insert(0,pm.safe_folder(p["webtoon_source"],allowed))
+    for source in dict.fromkeys(sources):
         d=read(wr.store_path(source))
         if not d:continue
         if d.get("root")!=str(source):raise ValueError("Session root mismatch")
@@ -60,7 +63,7 @@ def refinement(p,root):
         result["approved"]=sum(r["state"] in {"approved","exported"} for r in rows)
         if any(r["state"] in {"stale","failed"} for r in rows):result["state"]="attention"
         return result
-    return item("webtoon")
+    return item("webtoon",source=p.get("webtoon_source",""),detail="Choose source folder explicitly")
 
 def health_snapshot(root):
     if not dh.LOCK.acquire(blocking=False):return None
@@ -86,7 +89,7 @@ def summarize(id,allowed):
     if any(info[k]!=p[k] for k in ("root","dataset","type")):raise ValueError("Workspace layout changed; reopen explicitly")
     root=Path(p["dataset"])
     activities=[]
-    for tool,fn in (("tags",lambda:tagging(p,root)),("culling",lambda:culling(root)),("crop",lambda:crop(root)),("duplicates",lambda:duplicates(root)),("webtoon",lambda:refinement(p,root)),("health",lambda:health(root,p))):
+    for tool,fn in (("tags",lambda:tagging(p,root)),("culling",lambda:culling(root)),("crop",lambda:crop(root)),("duplicates",lambda:duplicates(root)),("webtoon",lambda:refinement(p,root,allowed)),("health",lambda:health(root,p))):
         try:a=fn()
         except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:a=item(tool,"attention",detail=str(exc))
         if tool in p.get("skipped",[]) and a["state"] in {"not_started","unknown"}:a["state"]="not_required"

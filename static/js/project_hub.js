@@ -6,7 +6,9 @@ const $=id=>document.getElementById(id),read=(k,d='')=>{try{return localStorage.
 let active=json(ACTIVE,null),library=[],summary=null,editing=null,switching=false,epoch=0,pending=0,initialized=false,navigation=null,externalChange=false;
 if(!active||typeof active.id!=='string'||typeof active.root!=='string'||typeof active.dataset!=='string')active=null;
 const adapters=new Map();
-const key=k=>active?'bb.hub.'+active.id+'.'+k:k;
+const key=k=>active?'bb.hub.'+active.id+'.'+(active.context_revision||0)+'.'+k:k;
+const pref=(name,fallback={})=>json(key('prefs.'+name),fallback);
+const savePref=(name,value)=>{try{write(key('prefs.'+name),JSON.stringify(value));}catch(_){}};
 const request=async(a,p={})=>{const r=await fetch(API+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});const d=await r.json();if(!r.ok||d.ok===false)throw Error(d.error||'Project request failed');return d.value;};
 // Observe existing fetch requests without altering payloads or response parsing.
 // Background jobs are separately checked by the server before switching.
@@ -123,10 +125,10 @@ function renderRecent(){
  const w=$('ph-recent');if(!w)return;w.replaceChildren();for(const p of sorted().filter(p=>p.id!==active?.id).slice(0,4))w.append(rowProject(p,true));if(!w.childElementCount)w.append(el('p','small text-muted','No other recent projects.'));
 }
 async function editMeta(p,changes){
- try{const updated=await request('edit',{id:p.id,changes});if(active?.id===p.id){active=updated;write(ACTIVE,JSON.stringify(active));document.dispatchEvent(new CustomEvent('bb:hub-refresh'));}await refreshLibrary();if(active?.id===p.id)await refresh();}catch(e){message(e.message);}
+ try{const updated=await request('edit',{id:p.id,changes});if(!externalChange&&active?.id===p.id){active=updated;write(ACTIVE,JSON.stringify(active));document.dispatchEvent(new CustomEvent('bb:hub-refresh'));}await refreshLibrary();if(active?.id===p.id)await refresh();}catch(e){message(e.message);}
 }
 function editDialog(p){
- editing=p;$('ph-name').value=p.name;$('ph-location').value=p.root;$('ph-notes').value=p.notes||'';text('ph-edit-info','Working dataset: '+p.dataset+(summary?.project.id===p.id&&summary.trigger?' · Trigger: '+summary.trigger:''));text('ph-edit-status','');$('ph-edit').showModal();
+ editing=p;$('ph-name').value=p.name;$('ph-location').value=p.root;$('ph-webtoon-source').value=p.webtoon_source||'';$('ph-notes').value=p.notes||'';text('ph-edit-info','Working dataset: '+p.dataset+(summary?.project.id===p.id&&summary.trigger?' · Trigger: '+summary.trigger:''));text('ph-edit-status','');$('ph-edit').showModal();
 }
 function statusLabel(a){
  if(a.state==='attention')return 'Needs attention';
@@ -141,8 +143,8 @@ function linked(path){
  return !!active&&[active.root,active.dataset].some(x=>same(x,path));
 }
 async function recordActivity(tool,event,path){
- if(!linked(path))return;
- try{const id=active.id;const updated=await request('record',{id,tool,event,path});if(active?.id===id){active=updated;write(ACTIVE,JSON.stringify(active));}}catch(_){/* Activity metadata never changes an operation outcome. */}
+ if(externalChange||!linked(path)&&!(tool==='webtoon'&&active?.webtoon_source&&same(path,active.webtoon_source)))return;
+ try{const id=active.id;const updated=await request('record',{id,tool,event,path});if(!externalChange&&active?.id===id){active=updated;write(ACTIVE,JSON.stringify(active));}}catch(_){/* Activity metadata never changes an operation outcome. */}
 }
 function awaitEvent(type,test,timeout=15000){
  return new Promise((resolve,reject)=>{
@@ -175,7 +177,7 @@ async function openTool(tool,a={},resume=false){
   }else{
    const input=$({culling:'ic-root',crop:'cw-root',duplicates:'df-root',webtoon:'wt_folder'}[tool]);if(input){input.value=data.dataset;input.dispatchEvent(new Event('change',{bubbles:true}));}
   }
-  await recordActivity(tool,resume?'resumed':'opened',data.dataset||data.root);
+  await recordActivity(tool,resume?'resumed':'opened',tool==='webtoon'?(a.source||active?.webtoon_source||data.dataset):data.dataset||data.root);
  }catch(e){message(e.message);alert(e.message);}
  finally{navigation=null;}
 }
@@ -217,7 +219,7 @@ function render(){
  const sug=$('ph-suggestions');sug.replaceChildren();
  const c=items.find(a=>a.tool==='culling'),crop=items.find(a=>a.tool==='crop');
  if(c?.marked)sug.append(btn(c.marked+' saved Needs Crop markers',()=>openTool('crop',{...crop,markedOnly:true},!!crop?.resume)));
- if(active.type==='structured'&&Number(($('bb-home-missing')?.textContent||'').replaceAll(',',''))>0)sug.append(btn('Prepare missing captions',()=>openTool('tags')));
+ if(active.type==='structured'&&['issues','clear'].includes($('bb-home-health-state')?.dataset.state)&&Number(($('bb-home-missing')?.textContent||'').replaceAll(',',''))>0)sug.append(btn('Prepare missing captions',()=>openTool('tags')));
  if($('bb-home-health-state')?.dataset.state==='stale')sug.append(btn('Reinspect dataset',()=>openTool('health',{inspect:true})));
  const history=$('ph-activity');history.replaceChildren();
  for(const e of (active.activity||[]).slice(0,20)){const row=el('div','ph-activity');row.append(el('strong','',names[e.tool]||e.tool),el('div','small text-muted',e.event.replaceAll('_',' ')+' · '+new Date(e.time).toLocaleString()));history.append(row);}
@@ -225,16 +227,16 @@ function render(){
 }
 async function refresh(){
  const id=active?.id,n=++epoch;if(!id){summary=null;render();return;}
- try{const next=await request('summary',{id});if(n!==epoch||active?.id!==id)return;summary=next;active=next.project;write(ACTIVE,JSON.stringify(active));document.dispatchEvent(new CustomEvent('bb:hub-refresh'));const health=next.activities.find(a=>a.tool==='health')?.snapshot;if(health)document.dispatchEvent(new CustomEvent('bb:hub-health-recorded',{detail:{...health,inspectedAt:health.inspected_at?Date.parse(health.inspected_at):undefined}}));render();message('Saved progress only · files are validated when resuming.');}
+ try{const next=await request('summary',{id});if(n!==epoch||active?.id!==id||externalChange)return;summary=next;active=next.project;write(ACTIVE,JSON.stringify(active));document.dispatchEvent(new CustomEvent('bb:hub-refresh'));const health=next.activities.find(a=>a.tool==='health')?.snapshot;if(health)document.dispatchEvent(new CustomEvent('bb:hub-health-recorded',{detail:{...health,inspectedAt:health.inspected_at?Date.parse(health.inspected_at):undefined}}));render();message('Saved progress only · files are validated when resuming.');}
  catch(e){if(n===epoch){summary=null;message(e.message+' · Open Project Library to locate the folder.');render();}}
 }
-window.bbProjectHub={active:()=>active,key,same,contextChanged,bindPath,register:(tool,adapter)=>adapters.set(tool,adapter),openLibrary,openTool,handoff,recordActivity,isHandoff:tool=>navigation===tool};
+window.bbProjectHub={active:()=>active,key,same,contextChanged,bindPath,register:(tool,adapter)=>adapters.set(tool,adapter),openLibrary,openTool,handoff,recordActivity,pref,savePref,isHandoff:tool=>navigation===tool};
 function init(){
  if(initialized||!$('ph-library'))return;initialized=true;
  $('ph-close').onclick=()=>$('ph-library').close();$('ph-deactivate').onclick=()=>transition('deactivate',{});$('ph-deactivate').hidden=!active;$('ph-open').onclick=()=>transition('open',{root:$('ph-folder').value.trim()});$('ph-folder').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('ph-open').click();}});
  $('ph-search').oninput=$('ph-filter').onchange=renderLibrary;
  $('ph-edit-close').onclick=()=>$('ph-edit').close();
- $('ph-edit-save').onclick=async()=>{if(!editing)return;const changes={name:$('ph-name').value,notes:$('ph-notes').value},loc=$('ph-location').value.trim();if(!same(loc,editing.root)){if(!confirm('Relocate the library entry? Existing path-keyed sessions will not be migrated.'))return;changes.root=loc;if(editing.id===active?.id){await transition('edit',{id:editing.id,changes});return;}}await editMeta(editing,changes);$('ph-edit').close();};
+ $('ph-edit-save').onclick=async()=>{if(!editing)return;const changes={name:$('ph-name').value,notes:$('ph-notes').value,webtoon_source:$('ph-webtoon-source').value.trim()},loc=$('ph-location').value.trim();if(!same(loc,editing.root)){if(!confirm('Relocate the library entry? Existing path-keyed sessions will not be migrated.'))return;changes.root=loc;if(editing.id===active?.id){await transition('edit',{id:editing.id,changes});return;}}await editMeta(editing,changes);$('ph-edit').close();};
  $('ph-details').onclick=()=>active&&editDialog(active);$('ph-refresh').onclick=refresh;
  $('ph-primary').onclick=openLibrary;
  document.addEventListener('shown.bs.tab',e=>{if(e.target.dataset.bsTarget==='#tab-home'){refresh();refreshLibrary();}});
