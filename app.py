@@ -937,6 +937,32 @@ def api_drives():
         return jsonify({"drives": drives or [str(default_browse_root())]})
     return jsonify({"drives": [str(default_browse_root())]})
 
+
+@app.post("/api/project-hub/<action>")
+def api_project_hub(action):
+    from services import project_manager as pm, project_summary as ps
+    p=request.get_json(silent=True)
+    if not isinstance(p,dict): return _json_error("Invalid workspace request",400)
+    try:
+        id=p.get("id")
+        if action=="list":value=pm.library()
+        elif action=="blockers":value=pm.blockers()
+        elif action=="summary":value=ps.summarize(id,_is_allowed_path)
+        elif action=="record":value=pm.record(id,p.get("tool"),p.get("event"))
+        elif action in {"open","activate","edit","forget"}:
+            if action in {"open","activate","forget"} or action=="edit" and "root" in p.get("changes",{}):
+                busy=pm.blockers()
+                if busy:raise ValueError("Finish active operation: "+", ".join(busy))
+            if action=="open":value=pm.open_project(p.get("root"),_is_allowed_path)
+            elif action=="activate":value=pm.activate(id,_is_allowed_path)
+            elif action=="edit":value=pm.edit(id,p.get("changes",{}),_is_allowed_path)
+            else:value=pm.forget(id)
+        else:return _json_error("Unknown workspace action",404)
+        return jsonify(ok=True,value=value)
+    except (OSError,ValueError,TypeError,KeyError,RuntimeError) as exc:
+        return _json_error(str(exc),409)
+
+
 @app.get("/api/list-dir")
 def api_list_dir():
     path = request.args.get("path", "")
